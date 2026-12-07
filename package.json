@@ -1,0 +1,29 @@
+{
+  "name": "digifox-neo-technologies-portal",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DIGIFOX NEO TECHNOLOGIES - Enterprise Technology Solutions & Technical Internship Portal",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:mysql": "node scripts/dev.js --mysql",
+    "dev:java": "node scripts/dev.js --java",
+    "start": "node scripts/dev.js",
+    "postinstall": "cd frontend && npm install",
+    "frontend:install": "cd frontend && npm install",
+    "frontend:start": "cd frontend && npm start",
+    "backend:run": "cd backend && mvn spring-boot:run",
+    "backend:run:h2": "cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=h2",
+    "test:integration": "node scratch/verify_integration.js"
+  },
+  "keywords": [
+    "enterprise-solutions",
+    "internship-portal",
+    "spring-boot",
+    "react",
+    "tailwind",
+    "verifiable-credentials",
+    "jwt"
+  ],
+  "author": "DIGIFOX NEO TECHNOLOGIES",
+  "license": "Proprietary"
+}

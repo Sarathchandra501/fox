@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Techiby - The Thought Lab for Impossible Tech</title>
+    <meta name="description" content="Explore the intersection of technology and consciousness through speculative stories, reimagination exercises, and cognitive exploration.">
+    <meta name="keywords" content="technology, consciousness, AI, speculative fiction, future tech, innovation, philosophy">
+    <meta name="author" content="Techiby">
+    
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Quicksand:wght@400;500;600&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Sign-In API -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Custom Cursor -->
+    <div class="custom-cursor"></div>
+    <div class="cursor-trail"></div>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-content">
+            <div class="loading-logo">
+                <span class="logo-text">TECHIBY</span>
+                <div class="loading-bar">
+                    <div class="loading-progress"></div>
+                </div>
+            </div>
+            <p class="loading-subtitle">Initializing Thought Lab...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="main-nav" id="mainNav">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <span class="logo-main">TECHIBY</span>
+                <span class="logo-sub">The Thought Lab</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="#home" class="nav-link active">Home</a>
+                <a href="#about" class="nav-link">About</a>
+                <a href="#contact" class="nav-link">Contact</a>
+            </div>
+            
+            <button class="mobile-menu-btn" id="mobileMenuBtn">
+                <span class="menu-line"></span>
+                <span class="menu-line"></span>
+                <span class="menu-line"></span>
+            </button>
+            
+            <div class="mobile-menu" id="mobileMenu">
+                <div class="mobile-menu-content">
+                    <a href="#home" class="mobile-nav-link active">Home</a>
+                    <a href="#about" class="mobile-nav-link">About</a>
+                    <a href="#contact" class="mobile-nav-link">Contact</a>
+                    <div class="mobile-menu-actions">
+                        <button class="mobile-think-btn" onclick="toggleThinkMode()">
+                            <i class="fas fa-brain"></i>
+                            Think Mode
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-actions">
+                <button class="think-mode-btn" id="thinkModeBtn">
+                    <i class="fas fa-brain"></i>
+                    Think Mode
+                </button>
+                <button class="login-btn">
+                    <i class="fas fa-user"></i>
+                    Login
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Landing Section -->
+        <section id="home" class="landing-section active">
+            <div class="landing-container">
+                <div class="animated-prompt">
+                    <h1 class="prompt-text" id="promptText">
+                        What if the world was written in code, and you had the keyboard?
+                    </h1>
+                    <div class="cursor-blink"></div>
+                </div>
+                
+                <button class="launch-btn" id="launchBtn">
+                    <span class="btn-text">ENTER THE LAB</span>
+                    <div class="btn-glow"></div>
+                </button>
+                
+                <div class="floating-particles"></div>
+            </div>
+        </section>
+
+        <!-- Dimensional Interface -->
+        <section id="dimensional-interface" class="dimensional-interface">
+            <div class="interface-grid">
+                <!-- Beyond Library Portal -->
+                <div class="portal-card" data-zone="beyond-library">
+                    <div class="card-glow"></div>
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <i class="fas fa-book-open"></i>
+                        </div>
+                        <h3 class="card-title">THE BEYOND LIBRARY</h3>
+                        <p class="card-description">Explore speculative stories that challenge reality</p>
+                        <div class="card-stats">
+                            <span>12 Stories</span>
+                            <span>8 Categories</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reimagination Engine Portal -->
+                <div class="portal-card" data-zone="reimagination-engine">
+                    <div class="card-glow"></div>
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <h3 class="card-title">REIMAGINATION ENGINE</h3>
+                        <p class="card-description">Transform ordinary tech into extraordinary visions</p>
+                        <div class="card-stats">
+                            <span>15+ Templates</span>
+                            <span>4 Categories</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cognition Zones Portal -->
+                <div class="portal-card" data-zone="cognition-zones">
+                    <div class="card-glow"></div>
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h3 class="card-title">COGNITION ZONES</h3>
+                        <p class="card-description">Four dimensions of creative thinking</p>
+                        <div class="card-stats">
+                            <span>4 Zones</span>
+                            <span>Interactive</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Thought Journeys Portal -->
+                <div class="portal-card" data-zone="thought-journeys">
+                    <div class="card-glow"></div>
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <i class="fas fa-route"></i>
+                        </div>
+                        <h3 class="card-title">THOUGHT JOURNEYS</h3>
+                        <p class="card-description">Track your evolution through impossible ideas</p>
+                        <div class="card-stats">
+                            <span>10 Achievements</span>
+                            <span>Personal Progress</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Voice Input Portal -->
+                <div class="portal-card voice-portal" id="voicePortal">
+                    <div class="card-glow"></div>
+                    <div class="card-content">
+                        <div class="card-icon">
+                            <i class="fas fa-microphone"></i>
+                        </div>
+                        <h3 class="card-title">VOICE INTERFACE</h3>
+                        <p class="card-description">Speak your thoughts into existence</p>
+                        <button class="voice-btn" id="voiceBtn">
+                            <i class="fas fa-microphone"></i>
+                            Start Listening
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Lab Navigation Bar -->
+            <div class="lab-navigation" id="labNavigation">
+                <div class="lab-nav-container">
+                    <div class="lab-nav-brand">
+                        <span class="lab-nav-logo">🧠</span>
+                        <span class="lab-nav-title">TECHIBY LAB</span>
+                    </div>
+                    <div class="lab-nav-links">
+                        <a href="#beyond-library" class="lab-nav-link" data-section="beyond-library">
+                            <i class="fas fa-book-open"></i>
+                            <span>Library</span>
+                        </a>
+                        <a href="#reimagination-engine" class="lab-nav-link" data-section="reimagination-engine">
+                            <i class="fas fa-cogs"></i>
+                            <span>Engine</span>
+                        </a>
+                        <a href="#cognition-zones" class="lab-nav-link" data-section="cognition-zones">
+                            <i class="fas fa-brain"></i>
+                            <span>Zones</span>
+                        </a>
+                        <a href="#thought-journeys" class="lab-nav-link" data-section="thought-journeys">
+                            <i class="fas fa-route"></i>
+                            <span>Journeys</span>
+                        </a>
+                    </div>
+                    <div class="lab-nav-actions">
+                        <button class="lab-exit-btn" onclick="navigateToSection('home')">
+                            <i class="fas fa-home"></i>
+                            <span>Exit Lab</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Beyond Library Section -->
+        <section id="beyond-library" class="content-section beyond-library">
+            <div class="section-header">
+                <h2 class="section-title">THE BEYOND LIBRARY</h2>
+                <p class="section-subtitle">Speculative stories that bend reality</p>
+            </div>
+            
+            <div class="stories-grid" id="storiesGrid">
+                <!-- Stories will be dynamically loaded -->
+            </div>
+        </section>
+
+        <!-- Reimagination Engine Section -->
+        <section id="reimagination-engine" class="content-section reimagination-engine">
+            <div class="section-header">
+                <h2 class="section-title">REIMAGINATION ENGINE</h2>
+                <p class="section-subtitle">Transform the ordinary into the extraordinary</p>
+            </div>
+            
+            <div class="engine-interface">
+                <div class="input-container">
+                    <input type="text" id="techInput" placeholder="Enter any technology..." class="tech-input">
+                    <button class="reimagine-btn" id="reimagineBtn">
+                        <i class="fas fa-magic"></i>
+                        REIMAGINE
+                    </button>
+                </div>
+                
+                <div class="tag-suggestions">
+                    <div class="tag-category">
+                        <h4 class="tag-category-title">Communication</h4>
+                        <div class="tag-group">
+                            <span class="tag" data-tech="Social Media">Social Media</span>
+                            <span class="tag" data-tech="Email">Email</span>
+                            <span class="tag" data-tech="Dating">Dating</span>
+                            <span class="tag" data-tech="News">News</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tag-category">
+                        <h4 class="tag-category-title">Productivity</h4>
+                        <div class="tag-group">
+                            <span class="tag" data-tech="Calendar">Calendar</span>
+                            <span class="tag" data-tech="Search">Search</span>
+                            <span class="tag" data-tech="Banking">Banking</span>
+                            <span class="tag" data-tech="Shopping">Shopping</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tag-category">
+                        <h4 class="tag-category-title">Experience</h4>
+                        <div class="tag-group">
+                            <span class="tag" data-tech="Maps">Maps</span>
+                            <span class="tag" data-tech="Camera">Camera</span>
+                            <span class="tag" data-tech="Music">Music</span>
+                            <span class="tag" data-tech="Gaming">Gaming</span>
+                        </div>
+                    </div>
+                    
+                    <div class="tag-category">
+                        <h4 class="tag-category-title">Wellness</h4>
+                        <div class="tag-group">
+                            <span class="tag" data-tech="Healthcare">Healthcare</span>
+                            <span class="tag" data-tech="Education">Education</span>
+                            <span class="tag" data-tech="Transportation">Transportation</span>
+                            <span class="tag" data-tech="Weather">Weather</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="reimagination-result" id="reimaginationResult">
+                    <!-- Results will appear here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Cognition Zones Section -->
+        <section id="cognition-zones" class="content-section cognition-zones">
+            <div class="section-header">
+                <h2 class="section-title">COGNITION ZONES</h2>
+                <p class="section-subtitle">Four dimensions of creative thinking</p>
+            </div>
+            
+            <div class="zones-grid">
+                <div class="zone-card speculative-studio" data-zone="speculative">
+                    <div class="zone-icon">🎨</div>
+                    <h3 class="zone-title">SPECULATIVE STUDIO</h3>
+                    <p class="zone-description">Where imagination meets possibility</p>
+                    <div class="zone-overlay">
+                        <button class="zone-enter-btn">ENTER STUDIO</button>
+                    </div>
+                </div>
+                
+                <div class="zone-card dark-lab" data-zone="dark">
+                    <div class="zone-icon">🕳</div>
+                    <h3 class="zone-title">DARK LAB</h3>
+                    <p class="zone-description">Explore the shadows of technology</p>
+                    <div class="zone-overlay">
+                        <button class="zone-enter-btn">ENTER LAB</button>
+                    </div>
+                </div>
+                
+                <div class="zone-card clarity-core" data-zone="clarity">
+                    <div class="zone-icon">🔍</div>
+                    <h3 class="zone-title">CLARITY CORE</h3>
+                    <p class="zone-description">Find truth in complexity</p>
+                    <div class="zone-overlay">
+                        <button class="zone-enter-btn">ENTER CORE</button>
+                    </div>
+                </div>
+                
+                <div class="zone-card create-room" data-zone="create">
+                    <div class="zone-icon">⚡</div>
+                    <h3 class="zone-title">CREATE ROOM</h3>
+                    <p class="zone-description">Build the impossible</p>
+                    <div class="zone-overlay">
+                        <button class="zone-enter-btn">ENTER ROOM</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Thought Journeys Section -->
+        <section id="thought-journeys" class="content-section thought-journeys">
+            <div class="section-header">
+                <h2 class="section-title">THOUGHT JOURNEYS</h2>
+                <p class="section-subtitle">Track your evolution through the impossible</p>
+            </div>
+            
+            <div class="journeys-container">
+                <!-- Journey Stats -->
+                <div class="journey-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon">🧠</div>
+                        <div class="stat-number" id="thoughtsGenerated">0</div>
+                        <div class="stat-label">Thoughts Generated</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">📚</div>
+                        <div class="stat-number" id="storiesRead">0</div>
+                        <div class="stat-label">Stories Explored</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">⚡</div>
+                        <div class="stat-number" id="zonesVisited">0</div>
+                        <div class="stat-label">Zones Visited</div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">🌟</div>
+                        <div class="stat-number" id="insightsUnlocked">0</div>
+                        <div class="stat-label">Insights Unlocked</div>
+                    </div>
+                </div>
+                
+                <!-- Journey Timeline -->
+                <div class="journey-timeline">
+                    <h3 class="timeline-title">Your Thought Evolution</h3>
+                    <div class="timeline-container" id="timelineContainer">
+                        <div class="timeline-item welcome-item">
+                            <div class="timeline-dot"></div>
+                            <div class="timeline-content">
+                                <h4>Welcome to Techiby</h4>
+                                <p>Your journey into impossible technology begins</p>
+                                <span class="timeline-time">Just now</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Saved Thoughts -->
+                <div class="saved-thoughts">
+                    <h3 class="thoughts-title">Saved Reimaginations</h3>
+                    <div class="thoughts-grid" id="savedThoughtsGrid">
+                        <div class="empty-thoughts">
+                            <div class="empty-icon">💭</div>
+                            <p>No saved thoughts yet. Start reimagining technology to build your collection!</p>
+                            <button class="start-thinking-btn" onclick="navigateToSection('reimagination-engine')">
+                                Start Thinking
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Consciousness Map -->
+                <div class="consciousness-map">
+                    <h3 class="map-title">Your Consciousness Map</h3>
+                    <div class="map-container">
+                        <div class="consciousness-node active" data-zone="speculative">
+                            <div class="node-icon">🎨</div>
+                            <span class="node-label">Speculative</span>
+                            <div class="node-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 25%"></div>
+                                </div>
+                                <span class="progress-text">25%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="consciousness-node" data-zone="dark">
+                            <div class="node-icon">🕳</div>
+                            <span class="node-label">Dark Lab</span>
+                            <div class="node-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="progress-text">0%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="consciousness-node" data-zone="clarity">
+                            <div class="node-icon">🔍</div>
+                            <span class="node-label">Clarity</span>
+                            <div class="node-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="progress-text">0%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="consciousness-node" data-zone="create">
+                            <div class="node-icon">⚡</div>
+                            <span class="node-label">Create</span>
+                            <div class="node-progress">
+                                <div class="progress-bar">
+                                    <div class="progress-fill" style="width: 0%"></div>
+                                </div>
+                                <span class="progress-text">0%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Achievement System -->
+                <div class="achievements">
+                    <h3 class="achievements-title">Thought Achievements</h3>
+                    <div class="achievements-grid" id="achievementsGrid">
+                        <!-- Achievements will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="content-section about-section">
+            <div class="about-container">
+                <div class="about-hero">
+                    <h2 class="section-title">ABOUT TECHIBY</h2>
+                    <p class="about-tagline">The Thought Lab for Impossible Tech</p>
+                    <div class="about-description">
+                        <p>Techiby is more than a website—it's a philosophical operating system for the future. We explore the intersection of technology and consciousness, asking not just "what can we build?" but "what should we become?"</p>
+                    </div>
+                </div>
+
+                <div class="about-grid">
+                    <!-- Mission -->
+                    <div class="about-card mission-card">
+                        <div class="card-icon">🎯</div>
+                        <h3 class="card-title">Our Mission</h3>
+                        <p class="card-content">
+                            To reimagine technology through the lens of human consciousness, creating speculative futures that prioritize wisdom over efficiency, connection over consumption, and growth over optimization.
+                        </p>
+                    </div>
+
+                    <!-- Vision -->
+                    <div class="about-card vision-card">
+                        <div class="card-icon">🔮</div>
+                        <h3 class="card-title">Our Vision</h3>
+                        <p class="card-content">
+                            A world where technology serves consciousness rather than consuming it, where innovation is guided by empathy, and where the impossible becomes possible through collective imagination.
+                        </p>
+                    </div>
+
+                    <!-- Philosophy -->
+                    <div class="about-card philosophy-card">
+                        <div class="card-icon">🧠</div>
+                        <h3 class="card-title">Our Philosophy</h3>
+                        <p class="card-content">
+                            We believe that the future of technology lies not in faster processors or smarter algorithms, but in deeper understanding of what it means to be human in an increasingly digital world.
+                        </p>
+                    </div>
+
+                    <!-- Approach -->
+                    <div class="about-card approach-card">
+                        <div class="card-icon">⚡</div>
+                        <h3 class="card-title">Our Approach</h3>
+                        <p class="card-content">
+                            Through speculative storytelling, consciousness exploration, and reimagination exercises, we create safe spaces to explore radical possibilities and challenge conventional thinking.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Features Overview -->
+                <div class="features-overview">
+                    <h3 class="features-title">Explore the Impossible</h3>
+                    <div class="features-grid">
+                        <div class="feature-item">
+                            <div class="feature-icon">📚</div>
+                            <h4>Beyond Library</h4>
+                            <p>Speculative stories that explore AI consciousness, digital ethics, and the future of human-technology relationships.</p>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">⚙️</div>
+                            <h4>Reimagination Engine</h4>
+                            <p>Transform ordinary technologies into extraordinary visions that prioritize human flourishing and consciousness expansion.</p>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">🧠</div>
+                            <h4>Cognition Zones</h4>
+                            <p>Four dimensions of creative thinking: Speculative Studio, Dark Lab, Clarity Core, and Create Room.</p>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">🌟</div>
+                            <h4>Thought Journeys</h4>
+                            <p>Track your evolution through impossible ideas, unlock achievements, and build your personal consciousness map.</p>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">🎤</div>
+                            <h4>Voice Interface</h4>
+                            <p>Speak your thoughts into existence with natural language commands and voice-activated exploration.</p>
+                        </div>
+
+                        <div class="feature-item">
+                            <div class="feature-icon">🧘</div>
+                            <h4>Think Mode</h4>
+                            <p>Immersive contemplation environment with ambient controls and focus enhancement for deep thinking.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Technology Stack -->
+                <div class="tech-stack">
+                    <h3 class="tech-title">Built with Consciousness</h3>
+                    <p class="tech-description">
+                        Techiby is crafted using cutting-edge web technologies, designed for performance, accessibility, and immersive user experience.
+                    </p>
+                    <div class="tech-grid">
+                        <div class="tech-item">
+                            <div class="tech-icon">🎨</div>
+                            <span>Advanced CSS3 & Animations</span>
+                        </div>
+                        <div class="tech-item">
+                            <div class="tech-icon">⚡</div>
+                            <span>Vanilla JavaScript ES6+</span>
+                        </div>
+                        <div class="tech-item">
+                            <div class="tech-icon">🎯</div>
+                            <span>Responsive Design</span>
+                        </div>
+                        <div class="tech-item">
+                            <div class="tech-icon">🔊</div>
+                            <span>Web Speech API</span>
+                        </div>
+                        <div class="tech-item">
+                            <div class="tech-icon">💾</div>
+                            <span>Local Storage</span>
+                        </div>
+                        <div class="tech-item">
+                            <div class="tech-icon">♿</div>
+                            <span>Accessibility First</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Call to Action -->
+                <div class="about-cta">
+                    <h3 class="cta-title">Ready to Explore the Impossible?</h3>
+                    <p class="cta-description">
+                        Join us in reimagining the future of technology through consciousness, creativity, and collective imagination.
+                    </p>
+                    <div class="cta-buttons">
+                        <button class="cta-btn primary" onclick="navigateToSection('beyond-library')">
+                            Start Reading
+                        </button>
+                        <button class="cta-btn secondary" onclick="navigateToSection('reimagination-engine')">
+                            Begin Reimagining
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contact -->
+                <div class="contact-section">
+                    <h3 class="contact-title">Connect with the Lab</h3>
+                    <p class="contact-description">
+                        Have questions, ideas, or want to contribute to the exploration of impossible tech?
+                    </p>
+                    <div class="contact-info">
+                        <div class="contact-item">
+                            <i class="fas fa-envelope"></i>
+                            <span>hello@techiby.com</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-globe"></i>
+                            <span>www.techiby.com</span>
+                        </div>
+                        <div class="contact-item">
+                            <i class="fas fa-brain"></i>
+                            <span>Think with us</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Contact Section -->
+        <section id="contact" class="content-section contact-section">
+            <div class="contact-container">
+                <div class="contact-hero">
+                    <h2 class="section-title">CONNECT WITH THE LAB</h2>
+                    <p class="contact-tagline">Ready to explore impossible technology together?</p>
+                </div>
+
+                <div class="contact-grid">
+                    <div class="contact-info-card">
+                        <h3 class="contact-card-title">Get in Touch</h3>
+                        <div class="contact-methods">
+                            <div class="contact-method">
+                                <div class="method-icon">📧</div>
+                                <div class="method-content">
+                                    <h4>Email</h4>
+                                    <p>hello@techiby.com</p>
+                                    <span class="method-description">For collaborations and inquiries</span>
+                                </div>
+                            </div>
+                            
+                            <div class="contact-method">
+                                <div class="method-icon">🌐</div>
+                                <div class="method-content">
+                                    <h4>Website</h4>
+                                    <p>www.techiby.com</p>
+                                    <span class="method-description">Explore more impossible tech</span>
+                                </div>
+                            </div>
+                            
+                            <div class="contact-method">
+                                <div class="method-icon">🧠</div>
+                                <div class="method-content">
+                                    <h4>Think Lab</h4>
+                                    <p>Join the conversation</p>
+                                    <span class="method-description">Collective consciousness exploration</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="contact-form-card">
+                        <h3 class="contact-card-title">Send a Thought</h3>
+                        <form class="contact-form" id="contactForm">
+                            <div class="form-group">
+                                <label for="contactName">Name</label>
+                                <input type="text" id="contactName" name="name" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="contactEmail">Email</label>
+                                <input type="email" id="contactEmail" name="email" required>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="contactSubject">Subject</label>
+                                <select id="contactSubject" name="subject" required>
+                                    <option value="">Choose a topic...</option>
+                                    <option value="collaboration">Collaboration</option>
+                                    <option value="feedback">Feedback</option>
+                                    <option value="story-submission">Story Submission</option>
+                                    <option value="tech-reimagination">Tech Reimagination</option>
+                                    <option value="philosophy">Philosophy Discussion</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="contactMessage">Your Thought</label>
+                                <textarea id="contactMessage" name="message" rows="5" placeholder="Share your impossible ideas..." required></textarea>
+                            </div>
+                            
+                            <button type="submit" class="contact-submit-btn">
+                                <span class="btn-text">Send Thought</span>
+                                <span class="btn-icon">🚀</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="contact-philosophy">
+                    <h3 class="philosophy-title">Our Communication Philosophy</h3>
+                    <div class="philosophy-grid">
+                        <div class="philosophy-item">
+                            <div class="philosophy-icon">🤝</div>
+                            <h4>Collaborative Thinking</h4>
+                            <p>We believe the best ideas emerge from collective consciousness and shared exploration.</p>
+                        </div>
+                        
+                        <div class="philosophy-item">
+                            <div class="philosophy-icon">🌱</div>
+                            <h4>Growth Mindset</h4>
+                            <p>Every conversation is an opportunity to expand our understanding of what's possible.</p>
+                        </div>
+                        
+                        <div class="philosophy-item">
+                            <div class="philosophy-icon">🔮</div>
+                            <h4>Future Focus</h4>
+                            <p>We're interested in ideas that push the boundaries of conventional thinking.</p>
+                        </div>
+                        
+                        <div class="philosophy-item">
+                            <div class="philosophy-icon">💫</div>
+                            <h4>Conscious Technology</h4>
+                            <p>Technology should serve consciousness, not consume it. Let's build that future together.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal for Stories -->
+    <div class="modal" id="storyModal">
+        <div class="modal-content">
+            <button class="modal-close" id="modalClose">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="modal-body" id="modalBody">
+                <!-- Story content will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal login-modal" id="loginModal">
+        <div class="modal-content login-modal-content">
+            <button class="modal-close" id="loginModalClose">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="login-container">
+                <div class="login-header">
+                    <h2 class="login-title">Welcome to Techiby</h2>
+                    <p class="login-subtitle">Enter the Thought Lab</p>
+                </div>
+                
+                <div class="login-tabs">
+                    <button class="login-tab active" data-tab="login">Login</button>
+                    <button class="login-tab" data-tab="signup">Sign Up</button>
+                </div>
+                
+                <!-- Login Form -->
+                <div class="login-form-container active" id="loginForm">
+                    <form class="auth-form" id="emailLoginForm">
+                        <div class="form-group">
+                            <label for="loginEmail">Email</label>
+                            <input type="email" id="loginEmail" name="email" placeholder="Enter your email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="loginPassword" name="password" placeholder="Enter your password" required>
+                                <button type="button" class="password-toggle" onclick="togglePassword('loginPassword')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-options">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="rememberMe">
+                                <span class="checkmark"></span>
+                                Remember me
+                            </label>
+                            <a href="#" class="forgot-password">Forgot password?</a>
+                        </div>
+                        
+                        <button type="submit" class="auth-submit-btn">
+                            <span class="btn-text">Login</span>
+                            <span class="btn-icon">🚀</span>
+                        </button>
+                    </form>
+                    
+                    <div class="auth-divider">
+                        <span>or</span>
+                    </div>
+                    
+                    <button class="google-login-btn" id="googleLoginBtn">
+                        <svg class="google-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        Continue with Google
+                    </button>
+                </div>
+                
+                <!-- Sign Up Form -->
+                <div class="login-form-container" id="signupForm">
+                    <form class="auth-form" id="emailSignupForm">
+                        <div class="form-group">
+                            <label for="signupName">Full Name</label>
+                            <input type="text" id="signupName" name="name" placeholder="Enter your full name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="signupEmail">Email</label>
+                            <input type="email" id="signupEmail" name="email" placeholder="Enter your email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="signupPassword">Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="signupPassword" name="password" placeholder="Create a password" required>
+                                <button type="button" class="password-toggle" onclick="togglePassword('signupPassword')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="confirmPassword">Confirm Password</label>
+                            <div class="password-input-container">
+                                <input type="password" id="confirmPassword" name="confirmPassword" placeholder="Confirm your password" required>
+                                <button type="button" class="password-toggle" onclick="togglePassword('confirmPassword')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-options">
+                            <label class="checkbox-container">
+                                <input type="checkbox" id="agreeTerms" required>
+                                <span class="checkmark"></span>
+                                I agree to the <a href="#">Terms of Service</a>
+                            </label>
+                        </div>
+                        
+                        <button type="submit" class="auth-submit-btn">
+                            <span class="btn-text">Create Account</span>
+                            <span class="btn-icon">✨</span>
+                        </button>
+                    </form>
+                    
+                    <div class="auth-divider">
+                        <span>or</span>
+                    </div>
+                    
+                    <button class="google-login-btn" id="googleSignupBtn">
+                        <svg class="google-icon" viewBox="0 0 24 24">
+                            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                        </svg>
+                        Sign up with Google
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Think Mode Overlay -->
+    <div class="think-mode-overlay" id="thinkModeOverlay">
+        <div class="ambient-controls">
+            <button class="ambient-btn" id="ambientBtn">
+                <i class="fas fa-music"></i>
+                Ambient Sound
+            </button>
+            <button class="focus-btn" id="focusBtn">
+                <i class="fas fa-eye"></i>
+                Focus Mode
+            </button>
+        </div>
+    </div>
+
+    <!-- Background Audio -->
+    <audio id="ambientAudio" loop>
+        <source src="ambient.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Scripts -->
+    <script src="script.js"></script>
+</body>
+</html>
