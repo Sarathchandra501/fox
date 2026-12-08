@@ -12,81 +12,105 @@ import {
 export const DEFAULT_SERVICES = [
   {
     id: 'web-software-dev',
-    title: 'Website & Software Development',
-    category: 'Engineering',
-    tagline: 'Custom web platforms, internal portals, and cloud backends engineered to hold up under daily traffic.',
-    technologies: ['React', 'Spring Boot', 'Node.js', 'MySQL', 'Docker', 'AWS'],
+    number: '01',
+    title: 'WEB & SOFTWARE DEVELOPMENT',
+    category: 'Software Development',
+    tagline: 'Development of responsive websites, web applications and software solutions, focusing on functionality, performance and maintenance.',
+    featureHeading: 'Key Services',
     features: [
-      'Fast, responsive websites and custom SaaS dashboards',
-      'Clean REST APIs built with Java Spring Boot and Node.js',
-      'Database design, caching, and performance tuning',
-      'Role-based access control and reliable cloud hosting'
-    ]
+      'Development of corporate and business websites',
+      'Development of frontend and backend applications',
+      "Development of databases and integration of API's",
+      'Customized software development'
+    ],
+    techLabel: 'Technologies',
+    technologiesSummary: 'React.js, Java, Spring Boot, Python, Node.js, MySQL and cloud platforms.',
+    technologies: ['React.js', 'Java', 'Spring Boot', 'Python', 'Node.js', 'MySQL', 'Cloud Platforms']
   },
   {
     id: 'digital-marketing',
-    title: 'Digital Marketing & Growth',
-    category: 'Growth',
-    tagline: 'Search and social ad campaigns structured around real customer inquiries—not vanity clicks.',
-    technologies: ['Google Ads', 'Meta Business Suite', 'LinkedIn Ads', 'HubSpot CRM', 'Analytics 4'],
+    number: '02',
+    title: 'DIGITAL MARKETING',
+    category: 'Digital Solutions',
+    tagline: 'Implementation of digital marketing campaigns to increase online visibility, engagement and performance.',
+    featureHeading: 'Key Services',
     features: [
-      'Targeted B2B and local lead-generation campaigns',
-      'Ongoing bid tuning, landing page alignment, and A/B tests',
-      'Email nurturing sequences and CRM tracking',
-      'Straightforward weekly reports on leads and ad spend'
-    ]
+      'Search and social media advertising',
+      'Planning and managing digital marketing campaigns',
+      'Targeting and analyzing audiences',
+      'Marketing analytics and reporting'
+    ],
+    techLabel: 'Platforms',
+    technologiesSummary: 'Google Ads, Meta Ads, LinkedIn and Google Analytics.',
+    technologies: ['Google Ads', 'Meta Ads', 'LinkedIn', 'Google Analytics']
   },
   {
     id: 'seo-visibility',
-    title: 'SEO & Search Visibility',
-    category: 'Search',
-    tagline: 'Clean site architecture, faster page loads, and technical SEO that brings steady organic traffic.',
-    technologies: ['Ahrefs', 'Semrush', 'Search Console', 'Schema.org', 'Core Web Vitals'],
+    number: '03',
+    title: 'SEO & SEARCH VISIBILITY',
+    category: 'Search Visibility',
+    tagline: 'Technical and content optimization to increase website accessibility, indexing by search engines and visibility on organic searches.',
+    featureHeading: 'Key Services',
     features: [
-      'Crawl error fixes, clean URLs, and indexing checks',
-      'Page speed and Core Web Vitals optimization',
-      'Schema markup and search-intent content structure',
-      'Local search and organic visibility improvements'
-    ]
+      'Technical SEO audit',
+      'On-page optimization',
+      'Keyword and content optimization',
+      'Monitoring search performance'
+    ],
+    techLabel: 'Tools',
+    technologiesSummary: 'Google Search Console, Ahrefs and Semrush.',
+    technologies: ['Google Search Console', 'Ahrefs', 'Semrush']
   },
   {
     id: 'social-media',
+    number: '04',
     title: 'Social Media Management',
-    category: 'Brand Presence',
-    tagline: 'Consistent company updates and clear positioning across LinkedIn, Instagram, and X.',
-    technologies: ['LinkedIn', 'Instagram', 'Buffer', 'Figma', 'Canva'],
+    category: 'Digital Solutions',
+    tagline: 'Social media channel management using a systematic approach to content creation, publishing and monitoring of performance.',
+    featureHeading: 'Core Services',
     features: [
-      'Structured monthly calendars aligned to product launches',
-      'Clear founder voice and company storytelling',
-      'Active comment replies and audience engagement',
-      'Short-form graphics and promotional reels'
-    ]
+      'Social media strategies and content planning',
+      'Content creation and publishing',
+      'Channel management',
+      'Performance reporting'
+    ],
+    techLabel: 'Platforms',
+    technologiesSummary: 'Instagram, Facebook, LinkedIn and others.',
+    technologies: ['Instagram', 'Facebook', 'LinkedIn']
   },
   {
     id: 'branding-identity',
-    title: 'Branding & UI/UX Design',
-    category: 'Design',
-    tagline: 'Clean visual identities and straightforward interfaces built for real users on desktop and mobile.',
-    technologies: ['Figma', 'Tailwind CSS', 'Adobe Creative Cloud', 'WCAG 2.1'],
+    number: '05',
+    title: 'Branding & Graphic Design',
+    category: 'Design & UX',
+    tagline: 'Design of coherent brands and user interfaces that help to ensure consistent communication and make the digital experience more usable.',
+    featureHeading: 'Core Services',
     features: [
-      'Consistent UI component kits and reusable design tokens',
-      'Mobile-first user flows tested for clarity and accessibility',
-      'Logos, typography systems, and practical brand manuals',
-      'Usability reviews for existing websites and apps'
-    ]
+      'Branding and logo design',
+      'Website and app interface design',
+      'Research and design of user experience',
+      'Digital graphics and branding guidelines'
+    ],
+    techLabel: 'Tools',
+    technologiesSummary: 'Figma and Adobe Creative Cloud.',
+    technologies: ['Figma', 'Adobe Creative Cloud']
   },
   {
     id: 'automation-integration',
-    title: 'Automation & Integrations',
+    number: '06',
+    title: 'Business Automation & Integration',
     category: 'Automation',
-    tagline: 'Connect your website, CRM, and WhatsApp workflows so routine operations run without manual copy-paste.',
-    technologies: ['Python', 'REST Webhooks', 'Docker', 'Apache Kafka'],
+    tagline: 'Connecting of business systems and automation of processes to increase efficiency of operations and process flow.',
+    featureHeading: 'Core Services',
     features: [
-      'Two-way data sync between forms, databases, and CRMs',
-      'WhatsApp Business alerts, bookings, and billing hooks',
-      'Resilient webhook pipelines with clear failure alerts',
-      'Internal tooling and automated QA checks'
-    ]
+      'APIs development and system integration',
+      'Process automation',
+      'Integration of third-party applications',
+      'Data and process automation'
+    ],
+    techLabel: 'Technologies',
+    technologiesSummary: 'Python, REST APIs, Apache Kafka, Docker and automation platforms.',
+    technologies: ['Python', 'REST APIs', 'Apache Kafka', 'Docker', 'Automation Platforms']
   }
 ];
 
@@ -103,7 +127,7 @@ export const DEFAULT_COURSES = [
     interconnections: {
       prerequisites: [{ id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }],
       nextTracks: [{ id: 4, title: 'Enterprise Automation & Cloud DevOps', curriculumCode: 'DFX-CSE-INT-2026-04' }],
-      linkedService: { id: 'web-software-dev', title: 'Website & Software Development' }
+      linkedService: { id: 'web-software-dev', title: 'WEB & SOFTWARE DEVELOPMENT' }
     }
   },
   {
@@ -118,7 +142,7 @@ export const DEFAULT_COURSES = [
     interconnections: {
       prerequisites: [],
       nextTracks: [{ id: 4, title: 'Enterprise Automation & Cloud DevOps', curriculumCode: 'DFX-CSE-INT-2026-04' }],
-      linkedService: { id: 'automation-integration', title: 'Automation & Integrations' }
+      linkedService: { id: 'automation-integration', title: 'Business Automation & Integration' }
     }
   },
   {
@@ -133,7 +157,7 @@ export const DEFAULT_COURSES = [
     interconnections: {
       prerequisites: [],
       nextTracks: [{ id: 1, title: 'Enterprise Full Stack Java & Cloud Development', curriculumCode: 'DFX-CSE-INT-2026-01' }],
-      linkedService: { id: 'branding-identity', title: 'Branding & UI/UX Design' }
+      linkedService: { id: 'branding-identity', title: 'Branding & Graphic Design' }
     }
   },
   {
@@ -151,7 +175,7 @@ export const DEFAULT_COURSES = [
         { id: 2, title: 'Python Development & Applied AI/ML', curriculumCode: 'DFX-CSE-INT-2026-02' }
       ],
       nextTracks: [],
-      linkedService: { id: 'automation-integration', title: 'Automation & Integrations' }
+      linkedService: { id: 'automation-integration', title: 'Business Automation & Integration' }
     }
   },
   {
@@ -169,7 +193,7 @@ export const DEFAULT_COURSES = [
         { id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }
       ],
       nextTracks: [],
-      linkedService: { id: 'automation-integration', title: 'Automation & Integrations' }
+      linkedService: { id: 'automation-integration', title: 'Business Automation & Integration' }
     }
   }
 ];

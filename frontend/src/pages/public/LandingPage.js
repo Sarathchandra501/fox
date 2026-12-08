@@ -156,25 +156,45 @@ const PORTAL_ROLES = [
 
 const FAQS = [
   {
-    q: 'How is daily internship work reviewed?',
-    a: 'Interns log their daily tasks, hours worked, and a Git commit or pull request link in the portal. Mentors review those submissions before hours count toward attendance and completion.'
+    q: '01. Who qualifies to join the training programs?',
+    a: 'There are varied criteria that determine whether a participant qualifies for a particular program. It is important for the applicant to review the course criteria and required technical background before joining.'
   },
   {
-    q: 'How can colleges set up an MOU with DigiFox Neo?',
-    a: 'Principals, Deans, and Placement Officers can reach out via the College MOUs page. Partner institutions receive Evaluator Console access to monitor their students’ attendance and approved project hours.'
+    q: '02. Can the programs cater to beginners?',
+    a: 'There are different technical backgrounds that are needed for each program. Programs that address basic concepts can be good for beginners, while others might need previous experience in programming or related technologies.'
   },
   {
-    q: 'Where is DigiFox Neo Technologies registered and located?',
-    a: 'We operate from Visakhapatnam, Andhra Pradesh (Sreemitra Heights, Block 1, RRV Puram, 530029) under UDYAM Registration UDYAM-KR-03-0189421, delivering client software projects and cloud-based training cohorts.'
+    q: '03. What technologies are offered in the programs?',
+    a: 'Every program involves a set technical curriculum. Programming languages, frameworks and other tools used in the program are stated in detail in the courses.'
   },
   {
-    q: 'How can students get help if something goes wrong?',
-    a: 'Students can raise a confidential request anytime through the Grievance Cell. Every submission is reviewed and answered within 72 hours.'
+    q: '04. What is the training methodology?',
+    a: 'This may involve various training sessions such as instructor-led training, technical demonstration, exercises, assignments and assessments. The training method and schedule will be outlined during the registration process.'
+  },
+  {
+    q: '05. Is there a certification?',
+    a: 'Participation in any of the courses is expected to yield a certificate from DIGIFOX NEO TECHNOLOGIES provided the participant meets the relevant criteria.'
+  },
+  {
+    q: '06. Does DIGIFOX offer placement support?',
+    a: 'Career preparation may involve technical interview preparation, resume help, and mock interviews, among others. Placement support is not to be seen as a promise of employment.'
+  },
+  {
+    q: '07. How can educational institutions initiate a partnership?',
+    a: 'Authorized representatives from the institution can make an inquiry from the College Partnerships page. The suggested training services and cooperation conditions may be further discussed using the official channels of communication.'
+  },
+  {
+    q: '08. How can students raise program-related issues?',
+    a: 'Students are advised to contact the official Student Support channel or file a complaint using the official submission facility. Information on the enrollment will be useful for the consideration.'
+  },
+  {
+    q: '09. How can businesses make inquiries about software development services?',
+    a: 'The requirements of businesses may be submitted using the Services inquiry page. The requirements will be considered to determine the scope of the service offered.'
   }
 ];
 
 const LandingPage = () => {
-  const [services, setServices] = useState(DEFAULT_SERVICES);
+  const [services] = useState(DEFAULT_SERVICES);
   const [internships, setInternships] = useState(DEFAULT_COURSES);
   const [companyInfo, setCompanyInfo] = useState(null);
   const [apiStatus, setApiStatus] = useState('checking');
@@ -192,22 +212,13 @@ const LandingPage = () => {
 
     Promise.allSettled([
       api.get('/company/info'),
-      api.get('/company/services'),
       api.get('/internships/catalog')
-    ]).then(([infoRes, srvRes, intRes]) => {
+    ]).then(([infoRes, intRes]) => {
       if (!active) return;
       let online = false;
 
       if (infoRes.status === 'fulfilled' && infoRes.value?.data?.data) {
         setCompanyInfo(infoRes.value.data.data);
-        online = true;
-      }
-      if (
-        srvRes.status === 'fulfilled' &&
-        Array.isArray(srvRes.value?.data?.data) &&
-        srvRes.value.data.data.length > 0
-      ) {
-        setServices(srvRes.value.data.data);
         online = true;
       }
       if (
@@ -262,9 +273,14 @@ const LandingPage = () => {
                 <span className="text-sky-300">production.</span>
               </h1>
 
-              <p className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
-                We build reliable web applications, cloud backends, and growth systems for clients—and train engineering students inside real workflows with daily Git reviews.
-              </p>
+              <div className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
+                <p>
+                  DIGIFOX NEO TECHNOLOGIES offers a range of services in technology training, software development, and digital solutions in line with modern technological advancements and business needs.
+                </p>
+                <p>
+                  These include services in software engineering, website development, cloud technologies, digital marketing, and business automation. We focus on technical expertise, process management, and practical application in our services.
+                </p>
+              </div>
 
               {/* Concise Snapshot Strip (No seat counts) */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl pt-1">
@@ -429,14 +445,14 @@ const LandingPage = () => {
                   <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
                     <Terminal className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">Software &amp; Digital Delivery</h3>
+                  <h3 className="text-lg font-bold text-[#0a3d62]">SOFTWARE DEVELOPMENT</h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    We build websites, custom portals, APIs, and search campaigns that businesses rely on every day.
+                    Design and development of websites, web applications and software solutions through the use of modern technologies and methodologies of software development.
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
                   <span>{services.length} Service Practices</span>
-                  <Link to="/services" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
+                  <Link to="/services#web-software-dev" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
                     Explore Services <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -447,9 +463,9 @@ const LandingPage = () => {
                   <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
                     <GitCommit className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">Mentor-Guided Training</h3>
+                  <h3 className="text-lg font-bold text-[#0a3d62]">TECHNOLOGY TRAINING</h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Students work in 12–16 week cohorts, commit code daily, maintain 75%+ attendance, and get direct code reviews.
+                    Technical training programs in software engineering, programming, cloud technologies, DevOps and applied artificial intelligence.
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
@@ -465,15 +481,15 @@ const LandingPage = () => {
                   <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
                     <School className="w-5 h-5" />
                   </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">College Partnerships</h3>
+                  <h3 className="text-lg font-bold text-[#0a3d62]">DIGITAL SOLUTIONS</h3>
                   <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Partner colleges get live visibility into student attendance, approved hours, and progress through the Evaluator Console.
+                    Digital solutions for branding, user experience, marketing, and business automation.
                   </p>
                 </div>
                 <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
-                  <span>Academic MOUs</span>
-                  <Link to="/mous" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
-                    College MOUs <ArrowRight className="w-3.5 h-3.5" />
+                  <span>Branding &amp; Automation</span>
+                  <Link to="/services#branding-identity" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
+                    Explore Solutions <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
               </PerspectiveCard3D>
@@ -486,7 +502,7 @@ const LandingPage = () => {
       <section className="py-16 sm:py-20 bg-slate-50/92 backdrop-blur-md border-b border-slate-200/70">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-2xl mx-auto mb-12 space-y-3"
+            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
             initial={{ opacity: 0, y: 18 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
@@ -496,10 +512,10 @@ const LandingPage = () => {
               Our Services
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62]">
-              Practical engineering and growth services
+              SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
             </h2>
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Clear scopes, dependable code, and measurable outcomes across software, SEO, design, and automation.
+              Development and digital services to fulfill the technological and operational needs of business clients. Services provided include all aspects of digital presence, application development and process integration.
             </p>
           </motion.div>
 
@@ -515,13 +531,13 @@ const LandingPage = () => {
                       <div className="w-11 h-11 rounded-xl bg-[#0a3d62]/5 group-hover:bg-[#0a3d62] flex items-center justify-center transition-colors shrink-0">
                         {getServiceIcon(service.id)}
                       </div>
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-[#1F4E5F]">
-                        {service.category || 'Services'}
+                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-[#1F4E5F]">
+                        {service.number ? `${service.number} • ` : ''}{service.category || 'Services'}
                       </span>
                     </div>
 
                     <h3 className="text-lg font-bold text-slate-900 group-hover:text-[#0a3d62] transition-colors mb-2">
-                      {service.title}
+                      {service.number ? `${service.number}. ` : ''}{service.title}
                     </h3>
 
                     <p className="text-sm leading-relaxed text-slate-600 mb-4">
@@ -529,14 +545,26 @@ const LandingPage = () => {
                     </p>
 
                     {service.features && service.features.length > 0 && (
-                      <ul className="space-y-2 mb-5 pt-3 border-t border-slate-100">
-                        {service.features.slice(0, 3).map((feat, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
-                            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
+                      <div className="mb-4 pt-3 border-t border-slate-100">
+                        <div className="text-xs font-bold uppercase tracking-wider text-[#0a3d62] mb-2">
+                          {service.featureHeading || 'Key Services'}
+                        </div>
+                        <ul className="space-y-1.5">
+                          {service.features.map((feat, idx) => (
+                            <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {service.technologiesSummary && (
+                      <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-100 mb-4 leading-relaxed">
+                        <strong className="text-[#0a3d62]">{service.techLabel || 'Technologies'}:</strong>{' '}
+                        {service.technologiesSummary}
+                      </p>
                     )}
                   </div>
 
