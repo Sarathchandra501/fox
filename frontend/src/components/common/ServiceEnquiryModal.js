@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
 import api from '../../services/api';
+import { DEFAULT_SERVICES } from '../../data/catalogData';
 
 const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [] }) => {
   const [form, setForm] = useState({
@@ -131,7 +132,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               </div>
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#C68A2B]" />
-                <span>DIGIFOXNEOTECH@GMAIL.COM</span>
+                <span>digifoxneotech@gmail.com</span>
               </div>
             </div>
             <button
@@ -145,14 +146,14 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="pr-8">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#C68A2B]">
-                DIGIFOX NEO TECHNOLOGIES • OUR SERVICES
+              <span className="text-xs font-bold uppercase tracking-wider text-[#C68A2B]">
+                Our Services
               </span>
               <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-[#0a3d62] mt-1">
                 Enquire Now
               </h3>
-              <p className="text-xs text-slate-500 mt-1">
-                Share your requirements and our engineering team will respond within 24 hours.
+              <p className="text-sm text-slate-500 mt-1">
+                Share your requirements and our team will get back to you within 24 hours.
               </p>
             </div>
 
@@ -164,16 +165,9 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
                 className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62]"
               >
                 {(servicesList.length > 0
-                  ? servicesList.map((s) => s.title)
-                  : [
-                      'Website & Software Development',
-                      'Digital Marketing & Growth Campaigns',
-                      'SEO & Online Visibility Engineering',
-                      'Social Media Management & Reputation',
-                      'Branding, UI/UX & Corporate Identity',
-                      'Automation & Enterprise Integration'
-                    ]
-                ).map((title) => (
+                  ? servicesList
+                  : DEFAULT_SERVICES
+                ).map((s) => s.title).map((title) => (
                   <option key={title} value={title}>
                     {title}
                   </option>

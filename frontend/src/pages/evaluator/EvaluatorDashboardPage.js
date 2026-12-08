@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   ShieldCheck,
   Printer,
-  Award,
   Search,
   CheckCircle2,
   GitBranch,
@@ -14,7 +13,6 @@ import {
   X
 } from 'lucide-react';
 import api from '../../services/api';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 
@@ -166,16 +164,10 @@ const EvaluatorDashboardPage = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold border border-white/20 transition flex items-center gap-2"
+              className="h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold transition shadow inline-flex items-center gap-2"
             >
-              <Printer className="w-4 h-4 text-[#C68A2B]" /> Export Audit Report
+              <Printer className="w-4 h-4" /> Export Report
             </button>
-            <Link
-              to="/verify"
-              className="px-4 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold transition shadow flex items-center gap-1.5"
-            >
-              <Award className="w-4 h-4" /> Live Ledger Check
-            </Link>
           </div>
         </div>
 

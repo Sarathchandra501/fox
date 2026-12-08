@@ -824,9 +824,6 @@ const AdminDashboardPage = () => {
                   <div className="text-emerald-700 font-bold">✓ Certificate Successfully Published</div>
                   <div>ID: <strong className="font-mono">{issuedCert.certificateId}</strong></div>
                   <div>SHA-256 Hash: <span className="font-mono text-[10px] break-all">{issuedCert.uniqueHash}</span></div>
-                  <Link to={`/verify?id=${issuedCert.certificateId}`} className="text-[#3c6382] font-bold hover:underline block pt-1">
-                    Open in Public Verification Ledger →
-                  </Link>
                 </div>
               )}
             </div>

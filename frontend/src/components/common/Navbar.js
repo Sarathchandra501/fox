@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import {
   ShieldCheck,
   Menu,
   X,
-  Award,
   Briefcase,
   LayoutDashboard,
   LogOut,
@@ -14,16 +14,32 @@ import {
 } from 'lucide-react';
 import ContactUsModal from './ContactUsModal';
 
+const NAV_ITEMS = [
+  { to: '/', label: 'Home' },
+  { to: '/services', label: 'Services' },
+  { to: '/internships', label: 'Training' },
+  { to: '/mous', label: 'College MOUs' },
+  { to: '/grievance', label: 'Grievance' }
+];
+
 const Navbar = () => {
   const { isAuthenticated, logout, isAdmin, isStudent, isEvaluator } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -33,299 +49,321 @@ const Navbar = () => {
   const isActive = (path) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-50 bg-[#0a3d62] text-white shadow-md border-b border-[#3c6382]/40 print:hidden">
-      {/* Top Statutory & Operations Bar */}
-      <div className="bg-[#1F4E5F] text-[11px] sm:text-xs py-1.5 px-4 text-center border-b border-[#3c6382]/30 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 font-semibold text-[#e0a648] leading-tight">
-          <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-          <span>DIGIFOX NEO TECHNOLOGIES • ENTERPRISE TECHNOLOGY &amp; TRAINING PORTAL</span>
-        </span>
-        <span className="hidden md:inline text-slate-300">|</span>
-        <span className="hidden md:inline text-slate-300">
-          UDYAM: UDYAM-KR-03-0189421
-        </span>
-        <button
-          type="button"
-          onClick={() => setContactOpen(true)}
-          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-[11px] transition shadow-sm cursor-pointer"
-        >
-          <Phone className="w-3 h-3 shrink-0" />
-          <span>Contact Us</span>
-        </button>
-      </div>
-
+    <motion.header
+      initial={{ y: -16, opacity: 0 }}
+      animate={{ y: 0, opacity: 1 }}
+      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      className={`sticky top-0 z-50 text-white border-b transition-all duration-300 print:hidden ${
+        scrolled
+          ? 'bg-[#041526]/92 backdrop-blur-xl border-white/15 shadow-lg shadow-slate-950/25'
+          : 'bg-[#061e33]/75 backdrop-blur-md border-white/10 shadow-sm'
+      }`}
+    >
       <nav className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8" aria-label="Primary Navigation">
-        <div className="flex items-center justify-between h-20 gap-3">
+        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-4">
           {/* Brand Logo */}
-          <Link to="/" className="flex items-center gap-3 group shrink-0">
-            <img
-              src="/digifox-icon.jpg"
-              alt="DigiFox Neo Icon"
-              className="w-11 h-11 rounded-full object-cover border border-[#C68A2B]/60 shadow-sm group-hover:border-[#C68A2B] transition-colors shrink-0"
-            />
-            <div>
-              <div className="font-heading font-bold text-base sm:text-lg tracking-wider text-white flex items-center gap-1.5">
-                DIGIFOX <span className="text-[#C68A2B]">NEO</span>
+          <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="shrink-0">
+            <Link to="/" className="flex items-center gap-3 group">
+              <img
+                src="/digifox-icon.jpg"
+                alt="DigiFox Neo"
+                className="w-10 h-10 rounded-full object-cover border border-[#C68A2B]/60 group-hover:border-[#e0a648] transition-colors shrink-0"
+              />
+              <div className="leading-tight">
+                <div className="font-heading font-bold text-base sm:text-lg tracking-wide text-white">
+                  DIGIFOX <span className="text-[#C68A2B]">NEO</span>
+                </div>
+                <div className="text-[11px] text-slate-300 tracking-wider font-medium">
+                  Technologies
+                </div>
               </div>
-              <div className="text-[10px] text-slate-300 tracking-widest uppercase font-medium">
-                Technologies
-              </div>
-            </div>
-          </Link>
-
-          {/* Desktop Navigation Links */}
-          <div className="hidden lg:flex items-center space-x-1">
-            <Link
-              to="/"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              Home
             </Link>
+          </motion.div>
 
-            <Link
-              to="/services"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/services') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              Our Services
-            </Link>
-
-            <Link
-              to="/internships"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/internships') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              Training Centre
-            </Link>
-
-            <Link
-              to="/verify"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium inline-flex items-center gap-1 transition-colors ${
-                isActive('/verify') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              <Award className="w-4 h-4 text-[#C68A2B]" /> Verify Certificate
-            </Link>
-
-            <Link
-              to="/mous"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/mous') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              Institutional MOUs
-            </Link>
-
-            <Link
-              to="/grievance"
-              className={`whitespace-nowrap px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                isActive('/grievance') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:text-white hover:bg-[#3c6382]/20'
-              }`}
-            >
-              Grievance Cell
-            </Link>
+          {/* Desktop Navigation Links with Sliding Active Pill */}
+          <div className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+            {NAV_ITEMS.map((item) => {
+              const active = isActive(item.to);
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className={`relative whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
+                    active ? 'text-[#e0a648]' : 'text-slate-200 hover:text-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="navbar-active-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white/12 border border-white/10"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </Link>
+              );
+            })}
           </div>
 
-          {/* User Status / Action Button */}
-          <div className="hidden lg:flex items-center gap-3 shrink-0">
+          {/* Desktop Actions */}
+          <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setContactOpen(true)}
+              className="h-9 px-3.5 rounded-lg border border-white/15 hover:border-white/30 hover:bg-white/10 text-slate-200 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <Phone className="w-3.5 h-3.5 text-[#C68A2B]" />
+              <span>Contact</span>
+            </motion.button>
+
             {isAuthenticated ? (
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 {isStudent && (
-                  <Link
-                    to="/student/dashboard"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#3c6382] hover:bg-[#1F4E5F] text-white text-xs font-semibold transition shadow-sm"
-                  >
-                    <LayoutDashboard className="w-3.5 h-3.5" /> Intern Dashboard
-                  </Link>
+                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <Link
+                      to="/student/dashboard"
+                      className="h-9 px-3.5 rounded-lg bg-[#3c6382] hover:bg-[#2a6980] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                    >
+                      <LayoutDashboard className="w-3.5 h-3.5" />
+                      <span>Dashboard</span>
+                    </Link>
+                  </motion.div>
                 )}
 
                 {isEvaluator && (
-                  <Link
-                    to="/evaluator/dashboard"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold transition shadow-sm"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5" /> Evaluator Console
-                  </Link>
+                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <Link
+                      to="/evaluator/dashboard"
+                      className="h-9 px-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Evaluator</span>
+                    </Link>
+                  </motion.div>
                 )}
 
                 {isAdmin && (
-                  <Link
-                    to="/admin/dashboard"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition shadow-sm"
-                  >
-                    <Briefcase className="w-3.5 h-3.5" /> Admin Console
-                  </Link>
+                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <Link
+                      to="/admin/dashboard"
+                      className="h-9 px-3.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                    >
+                      <Briefcase className="w-3.5 h-3.5" />
+                      <span>Admin</span>
+                    </Link>
+                  </motion.div>
                 )}
 
-                <button
+                <motion.button
                   type="button"
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
                   onClick={handleLogout}
-                  className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-[#3c6382]/30 transition"
-                  title="Logout"
-                  aria-label="Logout"
+                  className="h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center transition"
+                  title="Sign Out"
+                  aria-label="Sign Out"
                 >
                   <LogOut className="w-4 h-4" />
-                </button>
+                </motion.button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-white hover:bg-[#3c6382]/40 transition"
-                >
-                  <LogIn className="w-4 h-4" /> Portal Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold tracking-wide transition shadow-sm"
-                >
-                  Apply Training
-                </Link>
+                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/login"
+                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white hover:bg-white/10 inline-flex items-center gap-1.5 transition"
+                  >
+                    <LogIn className="w-3.5 h-3.5" />
+                    <span>Sign In</span>
+                  </Link>
+                </motion.div>
+                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                  <Link
+                    to="/register"
+                    className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold inline-flex items-center justify-center transition shadow-sm"
+                  >
+                    Apply Now
+                  </Link>
+                </motion.div>
               </div>
             )}
           </div>
 
-          {/* Mobile Menu Button */}
-          <div className="flex lg:hidden">
-            <button
+          {/* Mobile Controls */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <motion.button
               type="button"
+              whileTap={{ scale: 0.92 }}
+              onClick={() => setContactOpen(true)}
+              aria-label="Contact Us"
+              className="h-10 w-10 inline-flex items-center justify-center rounded-lg border border-white/15 text-[#e0a648] hover:bg-white/10 transition"
+            >
+              <Phone className="w-4 h-4" />
+            </motion.button>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.92 }}
               onClick={() => setIsOpen(!isOpen)}
               aria-label="Toggle navigation menu"
               aria-expanded={isOpen}
-              className="p-2.5 min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md text-slate-200 hover:text-white hover:bg-[#3c6382]/30 focus:outline-none"
+              className="h-10 w-10 inline-flex items-center justify-center rounded-lg text-slate-200 hover:text-white hover:bg-white/10 focus:outline-none transition"
             >
-              {isOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-            </button>
+              <AnimatePresence mode="wait" initial={false}>
+                {isOpen ? (
+                  <motion.span
+                    key="close"
+                    initial={{ rotate: -90, opacity: 0 }}
+                    animate={{ rotate: 0, opacity: 1 }}
+                    exit={{ rotate: 90, opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <X className="w-5 h-5" />
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="menu"
+                    initial={{ rotate: 90, opacity: 0 }}
+                    animate={{ rotate: 0, opacity: 1 }}
+                    exit={{ rotate: -90, opacity: 0 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    <Menu className="w-5 h-5" />
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </motion.button>
           </div>
         </div>
 
-        {/* Mobile Dropdown */}
-        {isOpen && (
-          <div className="lg:hidden pb-4 pt-2 border-t border-[#3c6382]/40 space-y-1 animate-fade-in">
-            <Link
-              to="/"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
+        {/* Animated Mobile Drawer */}
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              key="mobile-nav-drawer"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:hidden overflow-hidden border-t border-white/10"
             >
-              Home
-            </Link>
-            <Link
-              to="/services"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/services') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
-            >
-              Our Services
-            </Link>
-            <Link
-              to="/internships"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/internships') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
-            >
-              Training Centre
-            </Link>
-            <Link
-              to="/verify"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/verify') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
-            >
-              Verify Certificate
-            </Link>
-            <Link
-              to="/mous"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/mous') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
-            >
-              Institutional Accreditations &amp; MOUs
-            </Link>
-            <Link
-              to="/grievance"
-              onClick={() => setIsOpen(false)}
-              className={`block px-3 py-2.5 rounded-md text-base font-medium transition-colors ${
-                isActive('/grievance') ? 'text-[#C68A2B] bg-[#3c6382]/30' : 'text-slate-200 hover:bg-[#3c6382]/30'
-              }`}
-            >
-              Grievance Redressal
-            </Link>
+              <div className="pb-5 pt-3 space-y-1.5">
+                {NAV_ITEMS.map((item, idx) => (
+                  <motion.div
+                    key={item.to}
+                    initial={{ x: -12, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ duration: 0.22, delay: idx * 0.04 }}
+                  >
+                    <Link
+                      to={item.to}
+                      onClick={() => setIsOpen(false)}
+                      className={`block px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                        isActive(item.to)
+                          ? 'text-[#e0a648] bg-white/10'
+                          : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                      }`}
+                    >
+                      {item.label}
+                    </Link>
+                  </motion.div>
+                ))}
 
-            <div className="pt-3 border-t border-[#3c6382]/40 flex flex-col gap-2">
-              {isAuthenticated ? (
-                <>
-                  {isStudent && (
-                    <Link
-                      to="/student/dashboard"
-                      onClick={() => setIsOpen(false)}
-                      className="px-4 py-2.5 rounded-md bg-[#3c6382] text-white text-center font-semibold inline-flex items-center justify-center gap-1.5"
-                    >
-                      <LayoutDashboard className="w-4 h-4" /> Intern Dashboard
-                    </Link>
-                  )}
-                  {isEvaluator && (
-                    <Link
-                      to="/evaluator/dashboard"
-                      onClick={() => setIsOpen(false)}
-                      className="px-4 py-2.5 rounded-md bg-[#C68A2B] text-slate-950 text-center font-bold inline-flex items-center justify-center gap-1.5"
-                    >
-                      <ShieldCheck className="w-4 h-4" /> Evaluator Console
-                    </Link>
-                  )}
-                  {isAdmin && (
-                    <Link
-                      to="/admin/dashboard"
-                      onClick={() => setIsOpen(false)}
-                      className="px-4 py-2.5 rounded-md bg-emerald-700 text-white text-center font-bold inline-flex items-center justify-center gap-1.5"
-                    >
-                      <Briefcase className="w-4 h-4" /> Admin Console
-                    </Link>
-                  )}
+                <motion.div
+                  initial={{ x: -12, opacity: 0 }}
+                  animate={{ x: 0, opacity: 1 }}
+                  transition={{ duration: 0.22, delay: NAV_ITEMS.length * 0.04 }}
+                >
                   <button
                     type="button"
                     onClick={() => {
-                      handleLogout();
                       setIsOpen(false);
+                      setContactOpen(true);
                     }}
-                    className="px-4 py-2.5 rounded-md text-slate-300 hover:text-white hover:bg-[#3c6382]/20 text-center inline-flex items-center justify-center gap-1.5"
+                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white flex items-center gap-2 transition-colors"
                   >
-                    <LogOut className="w-4 h-4" /> Logout
+                    <Phone className="w-4 h-4 text-[#C68A2B]" />
+                    <span>Contact Us</span>
                   </button>
-                </>
-              ) : (
-                <div className="flex gap-2">
-                  <Link
-                    to="/login"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 py-2.5 text-center rounded-md border border-[#3c6382] text-sm font-semibold"
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setIsOpen(false)}
-                    className="flex-1 py-2.5 text-center rounded-md bg-[#C68A2B] text-slate-950 text-sm font-bold"
-                  >
-                    Register
-                  </Link>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
+                </motion.div>
+
+                <motion.div
+                  initial={{ y: 8, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ duration: 0.24, delay: (NAV_ITEMS.length + 1) * 0.04 }}
+                  className="pt-3 mt-2 border-t border-white/10 flex flex-col gap-2.5"
+                >
+                  {isAuthenticated ? (
+                    <>
+                      {isStudent && (
+                        <Link
+                          to="/student/dashboard"
+                          onClick={() => setIsOpen(false)}
+                          className="h-11 px-4 rounded-xl bg-[#3c6382] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                        >
+                          <LayoutDashboard className="w-4 h-4" />
+                          <span>Student Dashboard</span>
+                        </Link>
+                      )}
+                      {isEvaluator && (
+                        <Link
+                          to="/evaluator/dashboard"
+                          onClick={() => setIsOpen(false)}
+                          className="h-11 px-4 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>Evaluator Console</span>
+                        </Link>
+                      )}
+                      {isAdmin && (
+                        <Link
+                          to="/admin/dashboard"
+                          onClick={() => setIsOpen(false)}
+                          className="h-11 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                        >
+                          <Briefcase className="w-4 h-4" />
+                          <span>Admin Console</span>
+                        </Link>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          handleLogout();
+                          setIsOpen(false);
+                        }}
+                        className="h-11 px-4 rounded-xl border border-white/15 text-slate-200 hover:bg-white/10 text-sm font-semibold inline-flex items-center justify-center gap-2"
+                      >
+                        <LogOut className="w-4 h-4" />
+                        <span>Sign Out</span>
+                      </button>
+                    </>
+                  ) : (
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <Link
+                        to="/login"
+                        onClick={() => setIsOpen(false)}
+                        className="h-11 rounded-xl border border-white/20 text-sm font-semibold inline-flex items-center justify-center hover:bg-white/10 transition"
+                      >
+                        Sign In
+                      </Link>
+                      <Link
+                        to="/register"
+                        onClick={() => setIsOpen(false)}
+                        className="h-11 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-semibold inline-flex items-center justify-center hover:bg-[#a16f21] transition"
+                      >
+                        Apply Now
+                      </Link>
+                    </div>
+                  )}
+                </motion.div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </nav>
       <ContactUsModal isOpen={contactOpen} onClose={() => setContactOpen(false)} />
-    </header>
+    </motion.header>
   );
 };
 

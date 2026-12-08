@@ -314,19 +314,10 @@ const StudentDashboardPage = () => {
             <button
               type="button"
               onClick={openCreateModal}
-              className="px-5 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold uppercase tracking-wider transition shadow flex items-center gap-2"
+              className="h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold transition shadow inline-flex items-center gap-2"
             >
               <PlusCircle className="w-4 h-4" /> Log Daily Work
             </button>
-
-            {selectedEnrollment?.status === 'COMPLETED' && (
-              <Link
-                to={selectedEnrollment?.certificateId ? `/verify?id=${selectedEnrollment.certificateId}` : '/verify'}
-                className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow flex items-center gap-1.5"
-              >
-                <Award className="w-4 h-4" /> View Verifiable Certificate
-              </Link>
-            )}
           </div>
         </div>
 

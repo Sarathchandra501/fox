@@ -46,9 +46,11 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
     }
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.25;
+    renderer.domElement.style.background = 'transparent';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -432,11 +434,11 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
 
   if (!webglReady) {
     return (
-      <div className="w-full h-full flex items-center justify-center rounded-3xl bg-[#072740]/60 border border-white/15 p-8">
+      <div className="w-full h-full flex items-center justify-center bg-transparent p-8">
         <img
           src="/digifox-icon.jpg"
           alt="DigiFox 3D Crest"
-          className="w-40 h-40 rounded-full object-cover border-2 border-[#38bdf8]/60 shadow-2xl"
+          className="w-36 h-36 sm:w-40 sm:h-40 rounded-full object-cover border-2 border-[#38bdf8]/60 shadow-2xl"
         />
       </div>
     );
@@ -446,7 +448,7 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
     <div
       ref={containerRef}
       title="Drag to orbit the 3D DigiFox Core"
-      className="w-full h-full touch-pan-y cursor-grab active:cursor-grabbing"
+      className="w-full h-full bg-transparent touch-pan-y cursor-grab active:cursor-grabbing"
     />
   );
 };

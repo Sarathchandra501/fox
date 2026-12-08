@@ -12,7 +12,6 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 import LandingPage from './pages/public/LandingPage';
 import ServicesPage from './pages/public/ServicesPage';
 import InternshipCatalogPage from './pages/public/InternshipCatalogPage';
-import CertificateVerifyPage from './pages/public/CertificateVerifyPage';
 import MOUAccreditationPage from './pages/public/MOUAccreditationPage';
 import GrievanceRedressalPage from './pages/public/GrievanceRedressalPage';
 import LoginPage from './pages/public/LoginPage';
@@ -25,7 +24,6 @@ import StudentDashboardPage from './pages/student/StudentDashboardPage';
 import EvaluatorDashboardPage from './pages/evaluator/EvaluatorDashboardPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 
-// Protected / Utility
 function ScrollManager() {
   const { pathname, hash } = useLocation();
 
@@ -58,15 +56,15 @@ function App() {
     <AuthProvider>
       <Router>
         <ScrollManager />
-        <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">`n          <Ambient3DBackground />
+        <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
+          <Ambient3DBackground />
           <Navbar />
           <main className="flex-grow relative z-10">
             <Routes>
-              {/* Public Corporate & Compliance Routes */}
+              {/* Public Routes */}
               <Route path="/" element={<LandingPage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/internships" element={<InternshipCatalogPage />} />
-              <Route path="/verify" element={<CertificateVerifyPage />} />
               <Route path="/mous" element={<MOUAccreditationPage />} />
               <Route path="/grievance" element={<GrievanceRedressalPage />} />
               <Route path="/login" element={<LoginPage />} />
@@ -116,4 +114,3 @@ function App() {
 }
 
 export default App;
-

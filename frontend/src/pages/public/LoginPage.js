@@ -15,8 +15,6 @@ import {
   CheckCircle2,
   KeyRound,
   ArrowRight,
-  Award,
-  FileText,
   UserCheck
 } from 'lucide-react';
 
@@ -25,44 +23,44 @@ const ROLE_PORTALS = [
     key: 'STUDENT',
     roleCode: 'ROLE_STUDENT',
     label: 'Student Intern',
-    title: 'Student Intern Portal',
+    title: 'Student Workspace',
     route: '/student/dashboard',
-    provisioning: 'Self-register via Official Student Onboarding Portal.',
+    provisioning: 'Students can register directly through the Apply Now page.',
     permissions: [
-      'Enroll in curriculum-mapped engineering internship tracks',
-      'Submit daily technical work logs with Git commit / PR evidence',
-      'Monitor mentor log approvals and 75%+ attendance compliance',
-      'Lodge tickets with the Statutory Grievance Redressal Cell'
+      'Enroll in software and AI internship tracks',
+      'Submit daily work logs with Git commit links',
+      'Track mentor feedback and 75%+ attendance progress',
+      'Reach the Student Grievance Cell when support is needed'
     ],
     icon: GraduationCap
   },
   {
     key: 'EVALUATOR',
     roleCode: 'ROLE_EVALUATOR',
-    label: 'Academic Evaluator',
-    title: 'Academic Evaluator Console',
+    label: 'College Evaluator',
+    title: 'Evaluator Console',
     route: '/evaluator/dashboard',
-    provisioning: 'Credentials provisioned by DIGIFOX Corporate Administrator.',
+    provisioning: 'Accounts are provisioned for partner college faculty coordinators.',
     permissions: [
-      'Inspect live registered student rosters across affiliated colleges',
-      'Audit verified attendance percentages and mentor-approved log counts',
-      'Review completed technical hours and grievance queue metrics',
-      'Generate print-ready institutional evaluation audit reports'
+      'Review student rosters across partner colleges',
+      'Check attendance ratios and mentor-approved hours',
+      'Record academic evaluation remarks for university credits',
+      'Export clean, print-ready audit reports'
     ],
     icon: ShieldCheck
   },
   {
     key: 'ADMIN',
     roleCode: 'ROLE_ADMIN',
-    label: 'Corporate Admin',
-    title: 'Corporate Mentor & Admin Console',
+    label: 'Mentor & Admin',
+    title: 'Admin Console',
     route: '/admin/dashboard',
-    provisioning: 'Restricted to authorized DIGIFOX NEO TECHNOLOGIES executives.',
+    provisioning: 'Restricted to authorized DigiFox Neo mentors and administrators.',
     permissions: [
-      'Approve or request revisions on student daily technical logs',
-      'Issue tamper-proof SHA-256 internship certificates to public ledger',
-      'Review and resolve student grievance tickets with Ombudsman notes',
-      'Provision Evaluator / Admin accounts and manage user access status'
+      'Review and approve student daily work logs',
+      'Manage courses, student rosters, and college MOUs',
+      'Respond to student support and grievance tickets',
+      'Manage evaluator and staff portal access'
     ],
     icon: Briefcase
   }
@@ -94,7 +92,7 @@ const LoginPage = () => {
     setError('');
 
     if (!acknowledgedPolicy) {
-      setError('Please acknowledge the Authorized Access & Governance Policy before signing in.');
+      setError('Please accept the Terms of Service and Privacy Policy before signing in.');
       return;
     }
 
@@ -124,62 +122,58 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20">
+    <div className="min-h-screen bg-slate-50/92 backdrop-blur-md pb-16">
 
-      {/* Official Corporate Authentication Banner */}
-      <section className="bg-gradient-to-r from-[#072740] via-[#0a3d62] to-[#1F4E5F] text-white py-12 border-b-4 border-[#C68A2B]">
+      {/* Header Banner */}
+      <section className="bg-gradient-to-r from-[#072740] via-[#0a3d62] to-[#1F4E5F] text-white py-10 sm:py-12 border-b-4 border-[#C68A2B]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2.5 max-w-3xl">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#C68A2B]/40 text-[#e0a648] text-[11px] font-bold uppercase tracking-wider">
+            <div className="space-y-2 max-w-2xl">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-[#C68A2B]/40 text-[#e0a648] text-xs font-semibold">
                 <KeyRound className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
-                Role-Enforced RBAC Authentication • Form DFX-AUTH-SSO-2026
+                <span>Role-Based Portal Access</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold font-heading tracking-tight">
-                Enterprise & Academic Portal Sign In
+                Portal Sign In
               </h1>
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
-                Select your assigned portal role and authenticate with registered credentials. Role authorization is strictly verified by the server before issuing signed JWT session tokens.
+              <p className="text-sm text-slate-200 leading-relaxed">
+                Choose your role and sign in with your registered email and password.
               </p>
             </div>
 
-            <div className="bg-white/10 backdrop-blur-md border border-white/20 rounded-xl p-4 text-xs space-y-1.5 shrink-0">
-              <div className="font-bold text-[#e0a648] uppercase tracking-wider text-[10px]">
-                Verified Portal Operator
-              </div>
+            <div className="bg-white/10 backdrop-blur-md border border-white/15 rounded-xl p-4 text-xs space-y-1 shrink-0">
               <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES</div>
-              <div className="text-slate-300 font-mono text-[11px]">UDYAM: UDYAM-KR-03-0189421</div>
-              <div className="text-slate-300 text-[11px]">Sreemitra Heights, Block 1, RRV Puram, 530029</div>
+              <div className="text-slate-300 font-mono">UDYAM: UDYAM-KR-03-0189421</div>
+              <div className="text-slate-300">RRV Puram, Visakhapatnam 530029</div>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-10">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 sm:mt-10">
 
-        {/* Active Session Notice if already authenticated */}
+        {/* Active Session Notice */}
         {isAuthenticated && user && (
-          <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="mb-8 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs sm:text-sm">
             <div className="flex items-center gap-3 text-emerald-900">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
               <div>
-                <strong className="block">Active Authenticated Session: {user.name}</strong>
-                <span className="text-emerald-700">
-                  Authorized Role: <span className="font-mono font-semibold">{user.role}</span> ({user.email})
-                </span>
+                <strong className="block">Signed in as {user.name}</strong>
+                <span className="text-emerald-700 text-xs">{user.email}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <Link
                 to={currentDashboardPath}
-                className="px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold inline-flex items-center gap-1.5 transition"
+                className="h-9 px-4 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
               >
-                Open Console <ArrowRight className="w-3.5 h-3.5" />
+                <span>Open Dashboard</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
               <button
                 type="button"
                 onClick={logout}
-                className="px-3 py-2 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 font-semibold transition"
+                className="h-9 px-4 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition"
               >
                 Sign Out
               </button>
@@ -189,83 +183,82 @@ const LoginPage = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-          {/* LEFT COLUMN: ACTIVE ROLE AUTHORIZATION SCOPE & SECURITY DISCLOSURES */}
-          <aside className="lg:col-span-5 space-y-6">
+          {/* LEFT COLUMN: ROLE DETAILS */}
+          <aside className="lg:col-span-5 space-y-6 order-2 lg:order-1">
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
-              <div className="flex items-center gap-2.5 border-b border-slate-100 pb-4">
-                <div className="w-9 h-9 rounded-lg bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center shrink-0">
+              <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+                <div className="w-10 h-10 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center shrink-0">
                   <UserCheck className="w-5 h-5" />
                 </div>
                 <div>
-                  <h2 className="font-bold text-sm text-[#0a3d62]">
-                    {activePortal.title} Scope
+                  <h2 className="font-bold text-base text-[#0a3d62]">
+                    {activePortal.title}
                   </h2>
-                  <span className="font-mono text-[11px] text-[#1F4E5F] font-semibold">
-                    Required Claim: {activePortal.roleCode}
+                  <span className="text-xs text-slate-500">
+                    {activePortal.label} Access
                   </span>
                 </div>
               </div>
 
               <div className="space-y-2.5">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  Authorized Capabilities Upon Sign-In:
+                <div className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  What you can do here
                 </div>
                 {activePortal.permissions.map((perm, idx) => (
-                  <div key={idx} className="flex items-start gap-2.5 text-xs text-slate-700 leading-relaxed">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <div key={idx} className="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
                     <span>{perm}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-[11px] text-slate-600 space-y-1">
-                <strong className="text-[#0a3d62] block">Account Provisioning Policy:</strong>
+              <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1 leading-relaxed">
+                <strong className="text-[#0a3d62] block">Account Note</strong>
                 <span>{activePortal.provisioning}</span>
               </div>
             </div>
 
-            {/* Security & Public Gateway Card */}
-            <div className="bg-[#0a3d62] text-white rounded-2xl p-6 shadow-md border-b-4 border-[#C68A2B] space-y-4">
-              <div className="flex items-center gap-2 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
-                <FileText className="w-4 h-4" /> Cryptographic & RBAC Enforcement
+            <div className="bg-[#0a3d62] text-white rounded-2xl p-6 shadow-md border-b-4 border-[#C68A2B] space-y-3">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
+                Need Help?
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Every protected API route validates both your signed JWT signature and your account’s role claim. Cross-role logins and unauthorized endpoint requests are automatically rejected (`HTTP 403`).
+              <p className="text-sm text-slate-200 leading-relaxed">
+                If you are having trouble signing in or need support with your cohort account, reach out to our team.
               </p>
-              <div className="pt-2 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-[11px]">
-                <Link to="/verify" className="text-[#e0a648] hover:underline font-bold inline-flex items-center gap-1">
-                  <Award className="w-3.5 h-3.5" /> Public Certificate Ledger →
-                </Link>
-                <Link to="/grievance" className="text-slate-200 hover:underline font-semibold">
+              <div className="pt-2 border-t border-white/15 flex items-center justify-between text-xs">
+                <Link to="/grievance" className="text-[#e0a648] hover:underline font-semibold">
                   Grievance Support →
+                </Link>
+                <Link to="/mous" className="text-slate-200 hover:underline font-medium">
+                  College MOUs →
                 </Link>
               </div>
             </div>
           </aside>
 
-          {/* RIGHT COLUMN: ROLE-SPECIFIC AUTHENTICATION FORM */}
-          <div className="lg:col-span-7">
+          {/* RIGHT COLUMN: SIGN IN FORM */}
+          <div className="lg:col-span-7 order-1 lg:order-2">
             <motion.div
-              initial={{ opacity: 0, y: 16 }}
+              initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.45 }}
-              className="bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"
+              transition={{ duration: 0.4 }}
+              className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden"
             >
-              <div className="bg-slate-50 px-6 sm:px-8 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <div className="bg-slate-50 px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-bold text-[#0a3d62] uppercase tracking-wider">
                   <Lock className="w-4 h-4 text-[#C68A2B]" />
-                  Step 1: Select Role & Authenticate
+                  <span>Select Role &amp; Sign In</span>
                 </div>
-                <span className="text-[11px] font-mono text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 font-semibold">
-                  RBAC ENFORCED
+                <span className="text-xs text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200 font-semibold">
+                  Secure Login
                 </span>
               </div>
 
-              <div className="p-6 sm:p-8 space-y-6">
-                {/* Role Channel Selector */}
+              <div className="p-5 sm:p-8 space-y-6">
+                {/* Role Selector */}
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                    Select Authorized Portal Role <span className="text-red-600">*</span>
+                    Your Role <span className="text-red-600">*</span>
                   </label>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     {ROLE_PORTALS.map((role) => {
@@ -279,20 +272,13 @@ const LoginPage = () => {
                             setSelectedRoleCode(role.roleCode);
                             setError('');
                           }}
-                          className={`p-3.5 rounded-xl border text-left transition flex flex-col gap-1.5 ${
+                          className={`p-3.5 rounded-xl border text-left transition flex items-center sm:flex-col sm:items-start gap-3 sm:gap-2 ${
                             isSelected
                               ? 'bg-[#0a3d62] text-white border-[#0a3d62] shadow-md'
                               : 'bg-slate-50 hover:bg-slate-100 border-slate-200 text-slate-800'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <IconComp className={`w-4 h-4 ${isSelected ? 'text-[#C68A2B]' : 'text-[#3c6382]'}`} />
-                            <span className={`font-mono text-[9px] font-bold px-1.5 py-0.5 rounded ${
-                              isSelected ? 'bg-white/15 text-[#e0a648]' : 'bg-white text-slate-500 border border-slate-200'
-                            }`}>
-                              {role.roleCode}
-                            </span>
-                          </div>
+                          <IconComp className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#C68A2B]' : 'text-[#3c6382]'}`} />
                           <div className="text-xs font-bold">{role.label}</div>
                         </button>
                       );
@@ -301,7 +287,7 @@ const LoginPage = () => {
                 </div>
 
                 {error && (
-                  <div className="p-4 rounded-xl bg-red-50 text-red-800 text-xs border border-red-200 flex items-start gap-2.5 animate-fade-in">
+                  <div className="p-4 rounded-xl bg-red-50 text-red-800 text-sm border border-red-200 flex items-start gap-2.5 animate-fade-in">
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
                     <span>{error}</span>
                   </div>
@@ -310,7 +296,7 @@ const LoginPage = () => {
                 <form onSubmit={handleSubmit} className="space-y-5">
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Registered Email Address <span className="text-red-600">*</span>
+                      Email Address <span className="text-red-600">*</span>
                     </label>
                     <div className="relative">
                       <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -318,17 +304,17 @@ const LoginPage = () => {
                         type="email"
                         required
                         autoComplete="email"
-                        placeholder="Enter your registered email"
+                        placeholder="you@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
-                        className="w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0a3d62] focus:ring-2 focus:ring-[#0a3d62]/10 transition"
+                        className="w-full h-11 pl-10 pr-3.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62] focus:ring-2 focus:ring-[#0a3d62]/10 transition"
                       />
                     </div>
                   </div>
 
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                      Portal Password <span className="text-red-600">*</span>
+                      Password <span className="text-red-600">*</span>
                     </label>
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -339,20 +325,19 @@ const LoginPage = () => {
                         placeholder="Enter your password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-10 pr-10 py-2.5 border border-slate-300 rounded-xl text-xs text-slate-800 focus:outline-none focus:border-[#0a3d62] focus:ring-2 focus:ring-[#0a3d62]/10 transition"
+                        className="w-full h-11 pl-10 pr-10 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62] focus:ring-2 focus:ring-[#0a3d62]/10 transition"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
                         aria-label="Toggle password visibility"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
                   </div>
 
-                  {/* Authorized Portal Usage Formality */}
                   <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 text-xs text-slate-700">
                     <label className="flex items-start gap-3 cursor-pointer">
                       <input
@@ -361,13 +346,13 @@ const LoginPage = () => {
                         onChange={() => setAcknowledgedPolicy(!acknowledgedPolicy)}
                         className="mt-0.5 rounded border-slate-300 text-[#0a3d62] focus:ring-[#0a3d62]"
                       />
-                      <span className="leading-relaxed text-[11px]">
-                        <strong>Authorized Role Access Declaration:</strong> I confirm I am signing in strictly under my assigned role (<span className="font-mono font-semibold">{selectedRoleCode}</span>) in compliance with DIGIFOX NEO TECHNOLOGIES{' '}
-                        <Link to="/terms" target="_blank" className="text-[#0a3d62] font-bold hover:underline">
+                      <span className="leading-relaxed">
+                        I agree to the{' '}
+                        <Link to="/terms" target="_blank" className="text-[#0a3d62] font-semibold hover:underline">
                           Terms of Service
                         </Link>{' '}
                         and{' '}
-                        <Link to="/privacy" target="_blank" className="text-[#0a3d62] font-bold hover:underline">
+                        <Link to="/privacy" target="_blank" className="text-[#0a3d62] font-semibold hover:underline">
                           Privacy Policy
                         </Link>.
                       </span>
@@ -379,24 +364,24 @@ const LoginPage = () => {
                     disabled={submitting || !acknowledgedPolicy}
                     whileHover={acknowledgedPolicy && !submitting ? { scale: 1.01 } : {}}
                     whileTap={acknowledgedPolicy && !submitting ? { scale: 0.99 } : {}}
-                    className="w-full py-3.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold text-xs uppercase tracking-wider transition shadow-md flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-full h-11 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-semibold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <LogIn className="w-4 h-4 text-[#C68A2B]" />
-                    {submitting
-                      ? `Verifying ${activePortal.label} Credentials...`
-                      : `Sign In to ${activePortal.title}`}
+                    <span>
+                      {submitting ? 'Signing in...' : `Sign In to ${activePortal.title}`}
+                    </span>
                   </motion.button>
                 </form>
 
                 <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                   <span>
-                    New student intern?{' '}
-                    <Link to="/register" className="font-bold text-[#0a3d62] hover:underline">
-                      Complete Official Student Registration →
+                    New student?{' '}
+                    <Link to="/register" className="font-semibold text-[#0a3d62] hover:underline">
+                      Apply Now →
                     </Link>
                   </span>
                   <Link to="/grievance" className="text-slate-600 hover:text-[#0a3d62] font-medium">
-                    Account / Ombudsman Support
+                    Need help?
                   </Link>
                 </div>
               </div>
