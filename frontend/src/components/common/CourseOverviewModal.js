@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
   X,
@@ -13,6 +14,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { COMMON_PROGRAM_HIGHLIGHTS, getCourseOverview } from '../../data/courseOverviews';
+import { useModalLock } from './useModalLock';
 
 const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuthenticated, enrolling }) => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -27,18 +29,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
     }
   }, [isOpen, overview]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
+  useModalLock(isOpen, onClose);
 
   if (!isOpen || !program) return null;
 
@@ -59,16 +50,16 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
     setExpandedModules(new Set());
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="course-overview-modal-title"
-      className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden text-slate-800 field-transition-forward"
+        className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden overscroll-contain text-slate-800 field-transition-forward"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Modal Header */}
@@ -333,7 +324,8 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

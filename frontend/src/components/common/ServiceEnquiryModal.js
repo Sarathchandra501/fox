@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
 import api from '../../services/api';
 import { DEFAULT_SERVICES } from '../../data/catalogData';
+import { useModalLock } from './useModalLock';
 
 const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [] }) => {
   const [form, setForm] = useState({
@@ -26,18 +28,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
     }
   }, [isOpen, initialService, servicesList]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    document.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [isOpen, onClose]);
+  useModalLock(isOpen, onClose);
 
   if (!isOpen) return null;
 
@@ -88,16 +79,16 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
     }
   };
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="service-enquiry-title"
-      className="fixed inset-0 z-[100] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto p-6 sm:p-8 relative text-slate-800"
+        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain p-6 sm:p-8 relative text-slate-800"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -238,7 +229,8 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

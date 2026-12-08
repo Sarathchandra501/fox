@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Clock,
   CheckCircle2,
@@ -19,6 +20,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import { useModalLock } from '../../components/common/useModalLock';
 
 const StudentDashboardPage = () => {
   const { user } = useAuth();
@@ -57,6 +59,8 @@ const StudentDashboardPage = () => {
 
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [warningMsg, setWarningMsg] = useState('');
+
+  useModalLock(showLogModal, () => setShowLogModal(false));
 
   const loadEnrollmentDetails = useCallback(async (enrollmentId) => {
     try {
@@ -920,9 +924,9 @@ const StudentDashboardPage = () => {
         )}
 
         {/* Modal: Create / Edit Daily Work Log */}
-        {showLogModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-            <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 relative">
+        {showLogModal && createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overscroll-contain">
+            <div className="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 relative">
               <div className="flex items-center justify-between border-b pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-[#0a3d62]">
@@ -1019,7 +1023,8 @@ const StudentDashboardPage = () => {
                 </div>
               </form>
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
     </div>

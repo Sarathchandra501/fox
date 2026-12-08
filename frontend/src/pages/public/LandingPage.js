@@ -13,7 +13,6 @@ import {
   ChevronDown,
   Terminal,
   UserCheck,
-  Activity,
   School
 } from 'lucide-react';
 import api from '../../services/api';
@@ -197,7 +196,6 @@ const LandingPage = () => {
   const [services] = useState(DEFAULT_SERVICES);
   const [internships, setInternships] = useState(DEFAULT_COURSES);
   const [companyInfo, setCompanyInfo] = useState(null);
-  const [apiStatus, setApiStatus] = useState('checking');
 
   const [activeFieldIdx, setActiveFieldIdx] = useState(0);
   const [fieldDir, setFieldDir] = useState('forward');
@@ -215,11 +213,9 @@ const LandingPage = () => {
       api.get('/internships/catalog')
     ]).then(([infoRes, intRes]) => {
       if (!active) return;
-      let online = false;
 
       if (infoRes.status === 'fulfilled' && infoRes.value?.data?.data) {
         setCompanyInfo(infoRes.value.data.data);
-        online = true;
       }
       if (
         intRes.status === 'fulfilled' &&
@@ -227,10 +223,7 @@ const LandingPage = () => {
         intRes.value.data.data.length > 0
       ) {
         setInternships(dedupeCourses(intRes.value.data.data).slice(0, 5));
-        online = true;
       }
-
-      setApiStatus(online ? 'live' : 'standby');
     });
 
     return () => {
@@ -280,33 +273,6 @@ const LandingPage = () => {
                 <p>
                   These include services in software engineering, website development, cloud technologies, digital marketing, and business automation. We focus on technical expertise, process management, and practical application in our services.
                 </p>
-              </div>
-
-              {/* Concise Snapshot Strip (No seat counts) */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-xl pt-1">
-                <div className="rounded-xl bg-[#061e33]/60 backdrop-blur-md border border-white/15 px-4 py-3">
-                  <div className="flex items-center gap-1.5 text-xs font-medium text-sky-300">
-                    <Activity className="w-3.5 h-3.5" />
-                    <span>{apiStatus === 'live' ? 'Systems Live' : 'Active Studio'}</span>
-                  </div>
-                  <div className="text-lg font-bold font-heading text-white mt-0.5">
-                    {services.length} Services
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-[#061e33]/60 backdrop-blur-md border border-white/15 px-4 py-3">
-                  <div className="text-xs font-medium text-[#e0a648]">Training Centre</div>
-                  <div className="text-lg font-bold font-heading text-white mt-0.5">
-                    {internships.length} Core Tracks
-                  </div>
-                </div>
-
-                <div className="rounded-xl bg-[#061e33]/60 backdrop-blur-md border border-white/15 px-4 py-3">
-                  <div className="text-xs font-medium text-emerald-300">UDYAM Registered</div>
-                  <div className="text-sm font-semibold font-mono text-white mt-1 truncate">
-                    {companyInfo?.registrationId || 'UDYAM-KR-03-0189421'}
-                  </div>
-                </div>
               </div>
 
               {/* Hero CTA Buttons */}

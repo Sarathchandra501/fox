@@ -4,7 +4,6 @@ import {
   MapPin,
   Mail,
   Phone,
-  ShieldCheck,
   FileText,
   Lock,
   Scale,
@@ -38,19 +37,6 @@ const Footer = () => {
             <p className="text-sm leading-relaxed text-slate-300">
               Full-stack software engineering, digital growth, and mentor-led technical training for engineering students.
             </p>
-
-            <div className="bg-[#1F4E5F]/50 p-3.5 rounded-xl border border-[#3c6382]/50 text-xs space-y-1.5">
-              <div className="flex items-center gap-2 text-white font-semibold">
-                <ShieldCheck className="w-4 h-4 text-[#C68A2B]" />
-                <span>Registered Enterprise</span>
-              </div>
-              <div className="text-slate-300">
-                <strong className="text-slate-200">UDYAM:</strong> UDYAM-KR-03-0189421
-              </div>
-              <div className="text-slate-300">
-                <strong className="text-slate-200">GSTIN:</strong> 29AAFCD1234F1Z8
-              </div>
-            </div>
           </div>
 
           {/* Column 2: Services */}

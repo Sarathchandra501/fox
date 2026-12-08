@@ -275,12 +275,14 @@ const Ambient3DBackground = () => {
     let lastScrollY = window.scrollY;
 
     const onPointerMove = (e) => {
+      if (document.body.dataset.modalOpen === 'true') return;
       pointerX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
       pointerY = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
       pointerPulse = 1;
     };
 
     const onScroll = () => {
+      if (document.body.dataset.modalOpen === 'true') return;
       const y = window.scrollY;
       scrollVel = THREE.MathUtils.clamp((y - lastScrollY) * 0.005, -0.45, 0.45);
       lastScrollY = y;
@@ -309,12 +311,23 @@ const Ambient3DBackground = () => {
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
-    const clock = new THREE.Clock();
+    let elapsedTime = 0;
+    let lastTimestamp = performance.now();
     let frameId = 0;
 
-    const animate = () => {
+    const animate = (now = performance.now()) => {
       frameId = requestAnimationFrame(animate);
-      const t = reducedMotion ? 0 : clock.getElapsedTime();
+      const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = now;
+
+      if (document.body.dataset.modalOpen === 'true') {
+        return;
+      }
+
+      if (!reducedMotion) {
+        elapsedTime += dt;
+      }
+      const t = elapsedTime;
       const route = routeRef.current;
 
       scrollVel = THREE.MathUtils.lerp(scrollVel, 0, 0.08);
