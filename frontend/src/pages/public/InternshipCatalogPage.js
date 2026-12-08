@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import CourseOverviewModal from '../../components/common/CourseOverviewModal';
+import Reveal3DSection from '../../components/common/Reveal3DSection';
+import { COMMON_PROGRAM_HIGHLIGHTS } from '../../data/courseOverviews';
 
 const InternshipCatalogPage = () => {
   const [internships, setInternships] = useState([]);
@@ -21,6 +24,7 @@ const InternshipCatalogPage = () => {
   const [selectedTech, setSelectedTech] = useState('ALL');
   const [enrollingId, setEnrollingId] = useState(null);
   const [enrollError, setEnrollError] = useState('');
+  const [overviewProgram, setOverviewProgram] = useState(null);
   const { isAuthenticated, isStudent } = useAuth();
   const navigate = useNavigate();
 
@@ -118,6 +122,48 @@ const InternshipCatalogPage = () => {
               nextTracks: [],
               linkedService: { id: 'automation-integration', title: 'Automation & Enterprise Integration' }
             }
+          },
+          {
+            id: 5,
+            title: 'Forward Deployed Engineering (FDE) & Applied AI Solutions',
+            technology: 'Python / FastAPI / React / LangGraph / AWS',
+            duration: '16 Weeks',
+            level: 'Advanced Applied Engineering',
+            description: 'Comprehensive engineering program combining software development, Generative & Agentic AI, enterprise system integrations (Salesforce, ServiceNow, SAP), workflow automation, and cloud-native observability.',
+            prerequisites: 'Basic programming knowledge, familiarity with Python or any language, and web/database basics',
+            syllabusSummary: 'Module 1: FDE Fundamentals; Module 2-3: Full Stack & Enterprise APIs; Module 4-5: Applied RAG & Agentic AI (LangGraph); Module 6-8: Cloud, Observability & Client Delivery',
+            maxSeats: 45,
+            curriculumCode: 'DFX-CSE-INT-2026-05',
+            isActive: true,
+            interconnections: {
+              prerequisites: [
+                { id: 2, title: 'Python Development & Applied AI/ML', curriculumCode: 'DFX-CSE-INT-2026-02' },
+                { id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }
+              ],
+              nextTracks: [],
+              linkedService: { id: 'automation-integration', title: 'Automation & Enterprise Integration' }
+            }
+          },
+          {
+            id: 5,
+            title: 'Forward Deployed Engineering (FDE) & Applied AI Solutions',
+            technology: 'Python / FastAPI / React / LangGraph / AWS',
+            duration: '16 Weeks',
+            level: 'Advanced Applied Engineering',
+            description: 'Comprehensive engineering program combining software development, Generative & Agentic AI, enterprise system integrations (Salesforce, ServiceNow, SAP), workflow automation, and cloud-native observability.',
+            prerequisites: 'Basic programming knowledge, familiarity with Python or any language, and web/database basics',
+            syllabusSummary: 'Module 1: FDE Fundamentals; Module 2-3: Full Stack & Enterprise APIs; Module 4-5: Applied RAG & Agentic AI (LangGraph); Module 6-8: Cloud, Observability & Client Delivery',
+            maxSeats: 45,
+            curriculumCode: 'DFX-CSE-INT-2026-05',
+            isActive: true,
+            interconnections: {
+              prerequisites: [
+                { id: 2, title: 'Python Development & Applied AI/ML', curriculumCode: 'DFX-CSE-INT-2026-02' },
+                { id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }
+              ],
+              nextTracks: [],
+              linkedService: { id: 'automation-integration', title: 'Automation & Enterprise Integration' }
+            }
           }
         ]);
       });
@@ -133,11 +179,12 @@ const InternshipCatalogPage = () => {
     if (selectedTech === 'PYTHON') return matchesSearch && (item.technology || '').toLowerCase().includes('python');
     if (selectedTech === 'WEB') return matchesSearch && (item.technology || '').toLowerCase().includes('react');
     if (selectedTech === 'DEVOPS') return matchesSearch && (item.technology || '').toLowerCase().includes('docker');
+    if (selectedTech === 'FDE') return matchesSearch && ((item.title || '').toLowerCase().includes('forward deployed') || (item.technology || '').toLowerCase().includes('langgraph'));
     return matchesSearch;
   });
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12">
+    <div className="min-h-screen bg-slate-50/84 backdrop-blur-md py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Header */}
@@ -146,7 +193,7 @@ const InternshipCatalogPage = () => {
             <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Interconnected Courses & Technical Pathways
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0a3d62]">
-            Courses & Internship Programs
+            Training Centre — Courses & Programs
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
             Structured, interconnected engineering tracks linking prerequisite skills, modular deliverables, commercial service practices, and advanced specializations.
@@ -172,7 +219,8 @@ const InternshipCatalogPage = () => {
               { id: 'JAVA', label: 'Full Stack Java' },
               { id: 'PYTHON', label: 'Python & AI' },
               { id: 'WEB', label: 'Web Engineering' },
-              { id: 'DEVOPS', label: 'Cloud DevOps' }
+              { id: 'DEVOPS', label: 'Cloud DevOps' },
+              { id: 'FDE', label: 'FDE & Applied AI' }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -315,28 +363,39 @@ const InternshipCatalogPage = () => {
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="bg-slate-50 px-7 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                  <div className="bg-slate-50 px-6 sm:px-7 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2.5">
                     <div className="text-xs text-emerald-700 font-bold flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 shrink-0" /> Academic Credit & Certificate Eligible
+                      <CheckCircle className="w-4 h-4 shrink-0" /> Credit &amp; Certificate Eligible
                     </div>
 
-                    {isAuthenticated && isStudent ? (
+                    <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        disabled={enrollingId === program.id}
-                        onClick={() => handleEnroll(program.id)}
-                        className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold transition shadow-sm disabled:opacity-50 shrink-0"
+                        onClick={() => setOverviewProgram(program)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold transition shadow-sm shrink-0"
                       >
-                        {enrollingId === program.id ? 'Enrolling...' : 'Enroll in Course'} <ArrowRight className="w-3.5 h-3.5" />
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>Course Overview</span>
                       </button>
-                    ) : (
-                      <Link
-                        to="/register"
-                        className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold transition shadow-sm shrink-0"
-                      >
-                        Register to Enroll <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    )}
+
+                      {isAuthenticated && isStudent ? (
+                        <button
+                          type="button"
+                          disabled={enrollingId === program.id}
+                          onClick={() => handleEnroll(program.id)}
+                          className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold transition shadow-sm disabled:opacity-50 shrink-0"
+                        >
+                          {enrollingId === program.id ? 'Enrolling...' : 'Enroll in Course'} <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      ) : (
+                        <Link
+                          to="/register"
+                          className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold transition shadow-sm shrink-0"
+                        >
+                          Register to Enroll <ArrowRight className="w-3.5 h-3.5" />
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
@@ -360,7 +419,51 @@ const InternshipCatalogPage = () => {
             </button>
           </div>
         )}
+
+        {/* Common Training Methodology & Program Highlights across Courses 1-4 */}
+        <Reveal3DSection delayMs={80}>
+          <div className="mt-14 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 lg:p-10">
+            <div className="max-w-3xl mb-8">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-[#C68A2B]">
+                Standardized Across All 5 Training Tracks
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a3d62] mt-1">
+                {COMMON_PROGRAM_HIGHLIGHTS.title}
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+              {COMMON_PROGRAM_HIGHLIGHTS.sections.map((section) => (
+                <div
+                  key={section.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-5"
+                >
+                  <h3 className="text-sm font-extrabold text-[#0a3d62] border-l-4 border-[#C68A2B] pl-2.5 mb-3">
+                    {section.title}
+                  </h3>
+                  <ul className="space-y-2">
+                    {section.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2 text-xs text-slate-700">
+                        <CheckCircle className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Reveal3DSection>
       </div>
+
+      <CourseOverviewModal
+        isOpen={Boolean(overviewProgram)}
+        onClose={() => setOverviewProgram(null)}
+        program={overviewProgram}
+        isStudentAuthenticated={isAuthenticated && isStudent}
+        enrolling={overviewProgram ? enrollingId === overviewProgram.id : false}
+        onEnroll={handleEnroll}
+      />
     </div>
   );
 };

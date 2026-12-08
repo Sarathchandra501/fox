@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,10 +25,15 @@ import {
   FileCheck,
   Terminal,
   UserCheck,
-  Users
+  Users,
+  Activity
 } from 'lucide-react';
 import api from '../../services/api';
-import ParticleBackground from '../../components/common/ParticleBackground';
+import Digifox3DStage from '../../components/common/Digifox3DStage';
+import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
+import Reveal3DSection from '../../components/common/Reveal3DSection';
+import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
+import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 
 const DEFAULT_SERVICES = [
   {
@@ -145,6 +150,59 @@ const DEFAULT_INTERNSHIPS = [
     curriculumCode: 'DFX-CSE-INT-2026-04',
     description: 'Infrastructure automation, multi-stage containerization, automated CI/CD pipelines, and resilient cloud release management.',
     syllabusSummary: 'Linux & Shell Scripting • Docker Multi-Stage Builds • GitHub Actions & Jenkins • Kubernetes Orchestration'
+  },
+  {
+    id: 5,
+    title: 'Forward Deployed Engineering (FDE) & Applied AI Solutions',
+    technology: 'Python / FastAPI / React / LangGraph / AWS',
+    duration: '16 Weeks',
+    maxSeats: 45,
+    curriculumCode: 'DFX-CSE-INT-2026-05',
+    description: 'Translating real-world business requirements into production full-stack software, RAG & Agentic AI workflows, enterprise CRM/ERP integrations, and cloud deployments.',
+    syllabusSummary: 'FDE Solution Architecture • Full Stack (FastAPI / Next.js) • Enterprise APIs (Salesforce/SAP) • RAG, LangGraph & OpenTelemetry'
+  }
+];
+
+const FIELD_PROFILES = [
+  {
+    id: 'software',
+    label: 'Software & Cloud',
+    eyebrow: 'Division 01 • Engineering Practice',
+    title: 'Full-Stack Web, Mobile & Enterprise Systems',
+    summary: 'We architect production portals, SaaS platforms, admin dashboards, and REST/microservices built with React, Spring Boot, Node.js, and AWS.',
+    highlights: ['Business & Custom Websites', 'Admin Panels & ERP Modules', 'Secure JWT & Cloud APIs'],
+    ctaText: 'Explore Software Services',
+    ctaTo: '/services#web-software-dev'
+  },
+  {
+    id: 'growth',
+    label: 'Growth & SEO',
+    eyebrow: 'Division 02 • Digital Acquisition',
+    title: 'Performance Marketing, Google Ads & Technical SEO',
+    summary: 'Measurable lead generation through Google Search, Meta campaigns, Local SEO, Google Business Profile optimization, and Core Web Vitals tuning.',
+    highlights: ['Google & Meta Ad Funnels', 'Local & Technical SEO Audits', 'Conversion & Keyword Strategy'],
+    ctaText: 'Explore Growth Services',
+    ctaTo: '/services#digital-marketing'
+  },
+  {
+    id: 'creative',
+    label: 'Brand & Automation',
+    eyebrow: 'Division 03 • Identity & Workflows',
+    title: 'Branding, Social Creatives & Business Automation',
+    summary: 'Cohesive brand identities, social reels, promotional collateral, and zero-drop WhatsApp Business, booking, and CRM API integrations.',
+    highlights: ['Brand Identity, Logos & Reels', 'WhatsApp Business & Booking', 'Workflow & API Integration'],
+    ctaText: 'Explore Brand & Automation',
+    ctaTo: '/services#automation-integration'
+  },
+  {
+    id: 'training',
+    label: 'Training Centre',
+    eyebrow: 'Division 04 • Accredited Academy',
+    title: 'Mentor-Audited Technical Training & Internships',
+    summary: 'Engineering students train inside real cloud software labs with daily Git commit logging, evaluator oversight, and SHA-256 verifiable credentials.',
+    highlights: ['Live Cohort Labs & Code Reviews', '75%+ Attendance Audit Standard', 'SHA-256 Public Ledger Certs'],
+    ctaText: 'Open Training Centre',
+    ctaTo: '/internships'
   }
 ];
 
@@ -187,7 +245,7 @@ const PORTAL_ROLES = [
     label: 'Student Intern Portal',
     badge: 'ROLE_STUDENT',
     title: 'Daily Work Logbook, Attendance Tracking & Career Credentials',
-    summary: 'Built to give engineering students a structured, portfolio-grade internship workflow with full transparency toward university credit evaluation.',
+    summary: 'Built to give engineering students a structured, portfolio-grade training workflow with full transparency toward university credit evaluation.',
     highlights: [
       'Real-time attendance percentage compliance indicator (75%+ institutional benchmark)',
       'Structured daily logging modal capturing hours, outcomes, and Git commit / PR URLs',
@@ -205,7 +263,7 @@ const PORTAL_ROLES = [
     summary: 'Designed specifically for university deans, placement officers, and external academic evaluators to audit student progress independently.',
     highlights: [
       'Live aggregate counters: registered students, active interns, completion rate, MOUs & grievances',
-      'Searchable student internship roster filtered by college, student name, or technical domain',
+      'Searchable student roster filtered by college, student name, or technical domain',
       'Verified attendance percentage, approved log count, and approved technical hours per intern',
       'Print-ready audit report export and direct link to public cryptographic certificate check'
     ],
@@ -246,12 +304,12 @@ const PORTAL_ROLES = [
 
 const FAQS = [
   {
-    q: 'How does DIGIFOX NEO TECHNOLOGIES verify daily student internship work?',
+    q: 'How does DIGIFOX NEO TECHNOLOGIES verify daily student training & internship work?',
     a: 'Every enrolled student submits daily logs through the Intern Portal specifying the date, hours worked, technical modules completed, learning outcomes, and a verifiable Git commit or Pull Request link. Senior technical mentors review each entry before crediting hours to the student’s attendance and completion record.'
   },
   {
-    q: 'How are internship certificates protected against forgery or tampering?',
-    a: 'Upon internship and capstone completion, the Admin console generates a unique Certificate ID paired with a SHA-256 cryptographic hash derived from the credential metadata. Anyone—universities, evaluators, or recruiters—can validate both the ID and hash anytime via our Public Verification Ledger.'
+    q: 'How are certificates protected against forgery or tampering?',
+    a: 'Upon training and capstone completion, the Admin console generates a unique Certificate ID paired with a SHA-256 cryptographic hash derived from the credential metadata. Anyone—universities, evaluators, or recruiters—can validate both the ID and hash anytime via our Public Verification Ledger.'
   },
   {
     q: 'What is DIGIFOX NEO TECHNOLOGIES’s operational model and registered address?',
@@ -266,26 +324,6 @@ const FAQS = [
     a: 'We maintain a dedicated Grievance & Redressal Portal overseen by our designated Statutory Grievance Officer (Dr. Vikramaditya Rao). Students can lodge concerns regarding mentorship, log approvals, certification, or ethics, with documented committee review and resolution tracking.'
   }
 ];
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-      delayChildren: 0.08
-    }
-  }
-};
-
-const itemFadeUp = {
-  hidden: { opacity: 0, y: 24 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] }
-  }
-};
 
 const getServiceIcon = (id) => {
   switch (id) {
@@ -309,28 +347,74 @@ const getServiceIcon = (id) => {
 const LandingPage = () => {
   const [services, setServices] = useState(DEFAULT_SERVICES);
   const [internships, setInternships] = useState(DEFAULT_INTERNSHIPS);
+  const [companyInfo, setCompanyInfo] = useState(null);
+  const [apiStatus, setApiStatus] = useState('checking');
+  const [lastSyncedAt, setLastSyncedAt] = useState('');
+
+  const [activeFieldIdx, setActiveFieldIdx] = useState(0);
+  const [fieldDir, setFieldDir] = useState('forward');
   const [certQuery, setCertQuery] = useState('');
   const [activeRoleTab, setActiveRoleTab] = useState('student');
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [enquiryService, setEnquiryService] = useState('');
+  const [overviewCourse, setOverviewCourse] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
-    api.get('/company/services')
-      .then((res) => {
-        if (Array.isArray(res.data?.data) && res.data.data.length > 0) {
-          setServices(res.data.data);
-        }
-      })
-      .catch(() => {});
+    let active = true;
 
-    api.get('/internships/catalog')
-      .then((res) => {
-        if (Array.isArray(res.data?.data) && res.data.data.length > 0) {
-          setInternships(res.data.data.slice(0, 4));
-        }
-      })
-      .catch(() => {});
+    Promise.allSettled([
+      api.get('/company/info'),
+      api.get('/company/services'),
+      api.get('/internships/catalog')
+    ]).then(([infoRes, srvRes, intRes]) => {
+      if (!active) return;
+      let online = false;
+
+      if (infoRes.status === 'fulfilled' && infoRes.value?.data?.data) {
+        setCompanyInfo(infoRes.value.data.data);
+        online = true;
+      }
+      if (
+        srvRes.status === 'fulfilled' &&
+        Array.isArray(srvRes.value?.data?.data) &&
+        srvRes.value.data.data.length > 0
+      ) {
+        setServices(srvRes.value.data.data);
+        online = true;
+      }
+      if (
+        intRes.status === 'fulfilled' &&
+        Array.isArray(intRes.value?.data?.data) &&
+        intRes.value.data.data.length > 0
+      ) {
+        setInternships(intRes.value.data.data.slice(0, 5));
+        online = true;
+      }
+
+      setApiStatus(online ? 'live' : 'standby');
+      setLastSyncedAt(
+        new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      );
+    });
+
+    return () => {
+      active = false;
+    };
   }, []);
+
+  const totalTrainingSeats = useMemo(
+    () => internships.reduce((sum, item) => sum + (Number(item.maxSeats) || 50), 0),
+    [internships]
+  );
+
+  const activeField = FIELD_PROFILES[activeFieldIdx] || FIELD_PROFILES[0];
+
+  const handleFieldChange = (nextIdx) => {
+    setFieldDir(nextIdx >= activeFieldIdx ? 'forward' : 'backward');
+    setActiveFieldIdx(nextIdx);
+  };
 
   const handleCertSearchSubmit = (e) => {
     e.preventDefault();
@@ -341,250 +425,327 @@ const LandingPage = () => {
   const currentRole = PORTAL_ROLES.find((r) => r.id === activeRoleTab) || PORTAL_ROLES[0];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 overflow-x-hidden">
+    <div className="min-h-screen bg-transparent text-slate-800 overflow-x-hidden">
 
-      {/* 1. EXCLUSIVE HERO SECTION */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-[#072740] via-[#0a3d62] to-[#072740] text-white pt-16 sm:pt-20 pb-24">
-        <ParticleBackground />
-
-        <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#C68A2B_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
-
-        <motion.div
+      {/* 1. HOME HERO — WHO WE ARE + INTERACTIVE 3D STAGE */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#041221]/55 via-[#072740]/50 to-[#0a3d62]/45 backdrop-blur-[1px] text-white pt-10 sm:pt-14 pb-20">
+        <div
           aria-hidden="true"
-          className="absolute -top-32 -left-32 w-96 h-96 bg-[#C68A2B]/15 rounded-full blur-3xl pointer-events-none"
-          animate={{ scale: [1, 1.2, 1], opacity: [0.12, 0.22, 0.12] }}
-          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-0 opacity-15 bg-[radial-gradient(#38bdf8_1px,transparent_1px)] [background-size:26px_26px] pointer-events-none"
         />
-        <motion.div
+        <div
           aria-hidden="true"
-          className="absolute -bottom-32 -right-32 w-96 h-96 bg-[#1F4E5F]/40 rounded-full blur-3xl pointer-events-none"
-          animate={{ scale: [1.2, 1, 1.2], opacity: [0.15, 0.28, 0.15] }}
-          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-[#38bdf8]/15 blur-3xl pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -bottom-24 -right-24 w-96 h-96 rounded-full bg-[#C68A2B]/15 blur-3xl pointer-events-none"
         />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <motion.div
-            className="text-center max-w-4xl mx-auto space-y-6"
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-          >
-            {/* Enterprise Badge */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+
+            {/* Left 7 cols: Who We Are Editorial & Real-Time Summary */}
             <motion.div
-              variants={itemFadeUp}
-              className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#1F4E5F]/90 border border-[#C68A2B]/50 text-[#e0a648] text-xs font-semibold uppercase tracking-wider shadow-md"
+              className="lg:col-span-7 space-y-6"
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
             >
-              <ShieldCheck className="w-4 h-4 text-[#C68A2B] animate-pulse shrink-0" />
-              <span>DIGIFOX NEO TECHNOLOGIES • UDYAM Registered Software & Internship Enterprise</span>
-            </motion.div>
+              <div className="inline-flex flex-wrap items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/20 text-xs font-semibold tracking-wide">
+                <span className="inline-flex items-center gap-1.5 text-[#e0a648] uppercase tracking-wider">
+                  <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" />
+                  Who We Are
+                </span>
+                <span className="text-slate-400">•</span>
+                <span className="text-slate-200">
+                  {companyInfo?.companyName || 'DIGIFOX NEO TECHNOLOGIES'}
+                </span>
+              </div>
 
-            {/* Main Headline */}
-            <motion.h1
-              variants={itemFadeUp}
-              className="text-4xl sm:text-5xl lg:text-6xl font-extrabold font-heading tracking-tight leading-[1.12]"
-            >
-              Enterprise Technology Solutions &{' '}
-              <span className="text-[#C68A2B] relative inline-block">
-                Verifiable
-                <motion.span
-                  className="absolute bottom-1 left-0 w-full h-[3px] bg-[#C68A2B]/50 rounded"
-                  initial={{ scaleX: 0 }}
-                  animate={{ scaleX: 1 }}
-                  transition={{ delay: 0.7, duration: 0.8, ease: 'easeOut' }}
-                />
-              </span>{' '}
-              Industry Internships
-            </motion.h1>
+              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-extrabold font-heading tracking-tight leading-[1.08]">
+                Engineers who ship{' '}
+                <span className="text-[#C68A2B]">production software.</span>
+                <br />
+                Mentors who train{' '}
+                <span className="text-sky-300">verified talent.</span>
+              </h1>
 
-            {/* Executive Summary */}
-            <motion.p
-              variants={itemFadeUp}
-              className="text-base sm:text-lg text-slate-200 max-w-3xl mx-auto font-normal leading-relaxed"
-            >
-              DIGIFOX NEO TECHNOLOGIES engineers full-stack cloud software, automation pipelines, and digital growth ecosystems—while empowering engineering institutions and students with mentor-audited, Git-evidenced technical internships backed by SHA-256 public credential verification.
-            </motion.p>
+              <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
+                We are a dual-division technology enterprise combining commercial software
+                engineering, digital growth, and branding with an accredited{' '}
+                <strong className="text-white">Training Centre</strong>. Students learn inside real
+                engineering workflows backed by Git audit trails and SHA-256 public credential
+                verification.
+              </p>
 
-            {/* Quick Action Buttons */}
-            <motion.div
-              variants={itemFadeUp}
-              className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 pt-3"
-            >
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <Link
-                  to="/internships"
-                  className="px-6 py-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-sm tracking-wide transition shadow-lg inline-flex items-center gap-2 group"
-                >
-                  Explore Internship Tracks
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              </motion.div>
+              {/* Real-Time Production Summary Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+                <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-300">
+                    <Activity className="w-3.5 h-3.5" />
+                    <span>{apiStatus === 'live' ? 'Gateway Live' : 'Portal Ready'}</span>
+                  </div>
+                  <div className="text-xl font-extrabold font-heading text-white mt-1">
+                    {services.length} Practices
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    {lastSyncedAt ? `Synced ${lastSyncedAt}` : 'Real-time catalog'}
+                  </div>
+                </div>
 
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                <Link
-                  to="/verify"
-                  className="px-6 py-3.5 rounded-lg bg-[#3c6382]/50 hover:bg-[#3c6382]/70 text-white border border-slate-300/30 font-semibold text-sm transition inline-flex items-center gap-2"
-                >
-                  <Award className="w-4 h-4 text-[#C68A2B]" />
-                  Verify Student Certificate
-                </Link>
-              </motion.div>
+                <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+                  <div className="text-[11px] font-semibold text-[#e0a648]">Training Centre</div>
+                  <div className="text-xl font-extrabold font-heading text-white mt-1">
+                    {totalTrainingSeats} Seats
+                  </div>
+                  <div className="text-[10px] text-slate-300">
+                    Across {internships.length} active tracks
+                  </div>
+                </div>
 
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
+                <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+                  <div className="text-[11px] font-semibold text-emerald-300">Audit Standard</div>
+                  <div className="text-xl font-extrabold font-heading text-white mt-1">
+                    SHA-256
+                  </div>
+                  <div className="text-[10px] text-slate-300">Public verification ledger</div>
+                </div>
+
+                <div className="rounded-xl bg-white/10 backdrop-blur-md border border-white/15 p-3.5">
+                  <div className="text-[11px] font-semibold text-slate-300">UDYAM Reg.</div>
+                  <div className="text-sm font-bold font-mono text-white mt-2 truncate">
+                    {companyInfo?.registrationId || 'UDYAM-KR-03-0189421'}
+                  </div>
+                  <div className="text-[10px] text-emerald-300 mt-0.5">Active Enterprise</div>
+                </div>
+              </div>
+
+              {/* Primary Hero Actions */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
                   to="/services"
-                  className="px-6 py-3.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-100 border border-white/15 font-semibold text-sm transition inline-flex items-center gap-2"
+                  className="px-6 py-3 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-sm transition shadow-lg inline-flex items-center gap-2"
                 >
-                  Enterprise Services Portfolio
+                  <span>Our Services</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
-              </motion.div>
-
-              <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
                 <Link
-                  to="/mous"
-                  className="px-5 py-3.5 rounded-lg hover:bg-white/10 text-[#e0a648] font-semibold text-sm transition inline-flex items-center gap-1.5"
+                  to="/internships"
+                  className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm transition inline-flex items-center gap-2"
                 >
-                  <Building2 className="w-4 h-4" /> College MOUs
+                  <GraduationCap className="w-4 h-4 text-sky-300" />
+                  <span>Training Centre</span>
                 </Link>
-              </motion.div>
-            </motion.div>
-
-            {/* Quick Certificate Search Bar */}
-            <motion.div variants={itemFadeUp} className="pt-6 max-w-2xl mx-auto">
-              <form
-                onSubmit={handleCertSearchSubmit}
-                className="bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/25 shadow-2xl flex items-center gap-2 focus-within:border-[#C68A2B] transition-colors"
-              >
-                <Search className="w-5 h-5 text-[#C68A2B] ml-2 sm:ml-3 shrink-0" />
-                <input
-                  type="text"
-                  aria-label="Certificate ID or SHA-256 Hash"
-                  placeholder="Verify Credential ID (e.g., DFX-2026-CERT-1001) or 64-char SHA-256 Hash..."
-                  value={certQuery}
-                  onChange={(e) => setCertQuery(e.target.value)}
-                  className="bg-transparent border-none focus:outline-none text-sm text-white placeholder-slate-300 w-full min-w-0 px-2"
-                />
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.04 }}
-                  whileTap={{ scale: 0.96 }}
-                  className="px-5 py-2.5 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold shrink-0 transition"
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEnquiryService(services[0]?.title || '');
+                    setEnquiryOpen(true);
+                  }}
+                  className="px-5 py-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-400/30 font-semibold text-sm transition"
                 >
-                  Verify Ledger
-                </motion.button>
-              </form>
-              <p className="text-[11px] text-slate-300 mt-2.5 text-center">
-                Zero-login cryptographic audit gateway for Universities, Academic Evaluators, and Corporate Recruiters.
-              </p>
-            </motion.div>
-          </motion.div>
-
-          {/* Exclusive Three-Pillar Value Architecture Strip inside Hero */}
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.55, duration: 0.65 }}
-            className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-5"
-          >
-            <div className="bg-white/5 backdrop-blur-md border border-white/15 rounded-2xl p-5 hover:border-[#C68A2B]/60 transition-colors">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-[#C68A2B]/20 text-[#e0a648] flex items-center justify-center shrink-0">
-                  <Terminal className="w-5 h-5" />
-                </div>
-                <h3 className="font-bold text-sm text-white">Commercial Software Delivery</h3>
+                  Enquire Now
+                </button>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Production engineering across React, Spring Boot, Node.js, cloud automation, SEO, and growth marketing—giving interns live architecture context.
-              </p>
-            </div>
+            </motion.div>
 
-            <div className="bg-white/5 backdrop-blur-md border border-white/15 rounded-2xl p-5 hover:border-[#C68A2B]/60 transition-colors">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-[#C68A2B]/20 text-[#e0a648] flex items-center justify-center shrink-0">
-                  <GitCommit className="w-5 h-5" />
+            {/* Right 5 cols: Interactive 3D WebGL Stage + Smooth 3D Field Switcher */}
+            <motion.div
+              className="lg:col-span-5 space-y-4"
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.12 }}
+            >
+              <div className="relative bg-transparent">
+                {/* Transparent Integrated 3D Canvas */}
+                <div className="h-[280px] sm:h-[330px] w-full">
+                  <Digifox3DStage activeField={activeField.id} />
                 </div>
-                <h3 className="font-bold text-sm text-white">Evidenced Daily Engineering Logs</h3>
-              </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Every intern’s attendance percentage and technical hours are backed by daily task descriptions, learning outcomes, and Git commit / PR links.
-              </p>
-            </div>
 
-            <div className="bg-white/5 backdrop-blur-md border border-white/15 rounded-2xl p-5 hover:border-[#C68A2B]/60 transition-colors">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="w-9 h-9 rounded-lg bg-[#C68A2B]/20 text-[#e0a648] flex items-center justify-center shrink-0">
-                  <Lock className="w-5 h-5" />
+                {/* 4-Field Smooth 3D Switcher Tabs */}
+                <div className="px-3 pb-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-white/5 p-1.5 rounded-2xl border border-white/10">
+                    {FIELD_PROFILES.map((field, idx) => {
+                      const selected = idx === activeFieldIdx;
+                      return (
+                        <button
+                          key={field.id}
+                          type="button"
+                          onClick={() => handleFieldChange(idx)}
+                          className={`px-2 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                            selected
+                              ? 'bg-[#C68A2B] text-slate-950 shadow'
+                              : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                          }`}
+                        >
+                          {field.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <h3 className="font-bold text-sm text-white">SHA-256 Cryptographic Ledger</h3>
               </div>
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Completed internships generate immutable certificates sealed with SHA-256 fingerprints for instant public verification and credit audit.
-              </p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
 
-      {/* 2. OPERATIONAL & GOVERNANCE VERIFICATION BANNER */}
-      <section className="bg-white border-y border-slate-200 shadow-sm py-9 relative z-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-center">
-            <motion.div
-              className="p-5 rounded-xl border border-slate-100 bg-slate-50/80"
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, delay: 0.05 }}
-              whileHover={{ y: -3 }}
-            >
-              <div className="text-3xl font-extrabold text-[#0a3d62] font-heading">100%</div>
-              <div className="text-xs font-bold text-slate-700 mt-1 uppercase tracking-wider">Git-Evidenced Logs</div>
-              <div className="text-[11px] text-slate-500 mt-1">Daily task & PR tracking reviewed by mentors</div>
+              {/* 3D Transitioning Field Brief Card */}
+              <div className="rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md p-5 overflow-hidden">
+                <div
+                  key={activeField.id}
+                  className={
+                    fieldDir === 'forward' ? 'field-transition-forward' : 'field-transition-backward'
+                  }
+                >
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#e0a648] block">
+                    {activeField.eyebrow}
+                  </span>
+                  <h2 className="text-lg font-bold text-white mt-1">{activeField.title}</h2>
+                  <p className="text-xs text-slate-200 mt-1.5 leading-relaxed">
+                    {activeField.summary}
+                  </p>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {activeField.highlights.map((item) => (
+                      <span
+                        key={item}
+                        className="text-[10px] px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-slate-100"
+                      >
+                        {item}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between">
+                    <Link
+                      to={activeField.ctaTo}
+                      className="text-xs font-bold text-sky-300 hover:text-white inline-flex items-center gap-1.5 transition"
+                    >
+                      <span>{activeField.ctaText}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEnquiryService(services[0]?.title || '');
+                        setEnquiryOpen(true);
+                      }}
+                      className="text-xs font-bold text-[#e0a648] hover:underline"
+                    >
+                      Enquire Now →
+                    </button>
+                  </div>
+                </div>
+              </div>
             </motion.div>
 
-            <motion.div
-              className="p-5 rounded-xl border border-slate-100 bg-slate-50/80"
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, delay: 0.12 }}
-              whileHover={{ y: -3 }}
-            >
-              <div className="text-3xl font-extrabold text-[#1F4E5F] font-heading">75%+</div>
-              <div className="text-xs font-bold text-slate-700 mt-1 uppercase tracking-wider">Attendance Standard</div>
-              <div className="text-[11px] text-slate-500 mt-1">Automated institutional compliance audit bar</div>
-            </motion.div>
+          </div>
 
-            <motion.div
-              className="p-5 rounded-xl border border-slate-100 bg-slate-50/80"
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, delay: 0.19 }}
-              whileHover={{ y: -3 }}
+          {/* Quick Certificate Search Bar inside Hero Footer */}
+          <div className="mt-10 max-w-3xl mx-auto">
+            <form
+              onSubmit={handleCertSearchSubmit}
+              className="bg-white/10 backdrop-blur-md p-2 rounded-xl border border-white/25 shadow-2xl flex items-center gap-2 focus-within:border-[#C68A2B] transition-colors"
             >
-              <div className="text-3xl font-extrabold text-[#C68A2B] font-heading">SHA-256</div>
-              <div className="text-xs font-bold text-slate-700 mt-1 uppercase tracking-wider">Tamper-Proof Certs</div>
-              <div className="text-[11px] text-slate-500 mt-1">Cryptographic digest & public verification URL</div>
-            </motion.div>
-
-            <motion.div
-              className="p-5 rounded-xl border border-slate-100 bg-slate-50/80"
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.45, delay: 0.26 }}
-              whileHover={{ y: -3 }}
-            >
-              <div className="text-3xl font-extrabold text-[#3c6382] font-heading">72 Hr SLA</div>
-              <div className="text-xs font-bold text-slate-700 mt-1 uppercase tracking-wider">Ombudsman Redressal</div>
-              <div className="text-[11px] text-slate-500 mt-1">Dedicated statutory student protection cell</div>
-            </motion.div>
+              <Search className="w-5 h-5 text-[#C68A2B] ml-2 sm:ml-3 shrink-0" />
+              <input
+                type="text"
+                aria-label="Certificate ID or SHA-256 Hash"
+                placeholder="Instant Credential Check: Enter Certificate ID (e.g., DFX-2026-CERT-1001) or SHA-256 Hash..."
+                value={certQuery}
+                onChange={(e) => setCertQuery(e.target.value)}
+                className="bg-transparent border-none focus:outline-none text-sm text-white placeholder-slate-300 w-full min-w-0 px-2"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-bold shrink-0 transition"
+              >
+                Verify Ledger
+              </button>
+            </form>
           </div>
         </div>
       </section>
 
-      {/* 3. COMPREHENSIVE ENTERPRISE SERVICES SHOWCASE */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 2. WHO WE ARE — REAL-TIME ENTERPRISE PILLARS (3D CARDS) */}
+      <section className="py-16 bg-white/88 backdrop-blur-md border-b border-slate-200/80 relative z-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+            <div className="max-w-2xl">
+              <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-widest">
+                Who We Are • Production Summary
+              </span>
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62] mt-1.5">
+                Built by Practitioners for Real-World Delivery &amp; Talent
+              </h2>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">
+                100% Git-Evidenced Logs
+              </span>
+              <span className="px-3 py-1.5 rounded-lg bg-slate-100 text-[#0a3d62] border border-slate-200 font-semibold">
+                72 Hr Ombudsman SLA
+              </span>
+            </div>
+          </div>
+
+          <Reveal3DSection><div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm">
+              <div>
+                <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
+                  <Terminal className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-[#0a3d62]">Commercial Engineering Studio</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                  We deliver websites, mobile applications, business automation, SEO, and growth campaigns using strict TypeScript, Java, and cloud DevOps pipelines.
+                </p>
+              </div>
+              <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-[#3c6382]">
+                <span>{services.length} Active Divisions</span>
+                <Link to="/services" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
+                  Our Services <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </PerspectiveCard3D>
+
+            <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm">
+              <div>
+                <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
+                  <GitCommit className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-[#0a3d62]">Accredited Training Centre</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                  Our Training Centre embeds students directly into structured software tracks with 75%+ attendance auditing, daily Git logs, and mentor sign-offs.
+                </p>
+              </div>
+              <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-[#3c6382]">
+                <span>{totalTrainingSeats} Cohort Seats</span>
+                <Link to="/internships" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
+                  Training Centre <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </PerspectiveCard3D>
+
+            <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm">
+              <div>
+                <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
+                  <Lock className="w-5 h-5" />
+                </div>
+                <h3 className="text-lg font-bold text-[#0a3d62]">Verifiable Academic Governance</h3>
+                <p className="text-xs sm:text-sm text-slate-600 mt-2 leading-relaxed">
+                  Universities, evaluators, and recruiters audit live attendance and verify completion certificates anytime via our public SHA-256 ledger.
+                </p>
+              </div>
+              <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-[#3c6382]">
+                <span>Zero-Login Audit</span>
+                <Link to="/verify" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
+                  Verify Ledger <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </PerspectiveCard3D>
+          </div></Reveal3DSection>
+        </div>
+      </section>
+
+      {/* 3. OUR SERVICES SHOWCASE (3D PERSPECTIVE CARDS + ENQUIRE NOW) */}
+      <section className="py-20 bg-slate-50/86 backdrop-blur-md border-b border-slate-200/70"
+        ><div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           className="text-center max-w-3xl mx-auto mb-14 space-y-3"
           initial={{ opacity: 0, y: 20 }}
@@ -597,23 +758,18 @@ const LandingPage = () => {
             Core Commercial Divisions
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0a3d62]">
-            Comprehensive Enterprise Services
+            Our Services
           </h2>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            DIGIFOX NEO TECHNOLOGIES operates six specialized digital engineering and growth practices—exposing student interns to authentic production standards, code reviews, and client-grade workflows.
+            DIGIFOX NEO TECHNOLOGIES operates specialized digital engineering and growth practices—delivering production client systems while mentoring interns on authentic workflows.
           </p>
         </motion.div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {services.map((service, index) => (
-            <motion.div
+        <Reveal3DSection><div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {services.map((service) => (
+            <PerspectiveCard3D
               key={service.id}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.45, delay: index * 0.06, ease: 'easeOut' }}
-              whileHover={{ y: -6, transition: { duration: 0.2 } }}
-              className="bg-white rounded-2xl p-7 border border-slate-200/90 hover:border-[#3c6382] shadow-sm hover:shadow-xl flex flex-col justify-between group transition-all duration-300"
+              className="bg-white rounded-2xl p-7 border border-slate-200/90 hover:border-[#3c6382] shadow-sm hover:shadow-xl group transition-colors duration-300"
             >
               <div>
                 <div className="flex items-center justify-between gap-3 mb-5">
@@ -621,7 +777,7 @@ const LandingPage = () => {
                     {getServiceIcon(service.id)}
                   </div>
                   <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-[#1F4E5F] border border-slate-200">
-                    {service.category || 'Enterprise Practice'}
+                    {service.category || 'Our Services'}
                   </span>
                 </div>
 
@@ -657,29 +813,52 @@ const LandingPage = () => {
                   ))}
                 </div>
 
-                <Link
-                  to={`/services#${service.id}`}
-                  className="text-xs font-bold text-[#3c6382] group-hover:text-[#0a3d62] inline-flex items-center gap-1.5 transition-colors"
-                >
-                  Explore Capabilities & Stack <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                </Link>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+                  <Link
+                    to={`/services#${service.id}`}
+                    className="text-xs font-bold text-[#3c6382] group-hover:text-[#0a3d62] inline-flex items-center gap-1 transition-colors"
+                  >
+                    Explore Stack <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEnquiryService(service.title);
+                      setEnquiryOpen(true);
+                    }}
+                    className="px-3.5 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs transition shadow-sm"
+                  >
+                    Enquire Now
+                  </button>
+                </div>
               </div>
-            </motion.div>
+            </PerspectiveCard3D>
           ))}
-        </div>
+        </div></Reveal3DSection>
 
-        <div className="mt-12 text-center">
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              setEnquiryService(services[0]?.title || '');
+              setEnquiryOpen(true);
+            }}
+            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-md"
+          >
+            Enquire Now <ArrowRight className="w-4 h-4" />
+          </button>
           <Link
             to="/services"
             className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold text-xs uppercase tracking-wider transition shadow-md"
           >
-            View Complete Service Specifications <ArrowRight className="w-4 h-4" />
+            View All Our Services <ArrowRight className="w-4 h-4" />
           </Link>
+        </div>
         </div>
       </section>
 
-      {/* 4. EXCLUSIVE INTERNSHIP TRACKS & CURRICULUM PREVIEW */}
-      <section className="py-20 bg-white border-y border-slate-200">
+      {/* 4. TRAINING CENTRE TRACKS PREVIEW */}
+      <section className="py-20 bg-white/88 backdrop-blur-md border-y border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12"
@@ -691,13 +870,13 @@ const LandingPage = () => {
             <div className="max-w-2xl space-y-3">
               <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-widest bg-[#1F4E5F]/10 px-3 py-1 rounded-full border border-[#1F4E5F]/20 inline-flex items-center gap-1.5">
                 <GraduationCap className="w-4 h-4 text-[#C68A2B]" />
-                Structured Engineering Tracks
+                Training Centre
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0a3d62]">
-                Curriculum-Mapped Internship Programs
+                Training Centre Programs
               </h2>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Four specialized 12-to-16 week industry cohorts tailored for Computer Science, IT, and allied engineering undergraduates—combining foundational theory with supervised capstone builds.
+                Specialized 12-to-16 week industry cohorts tailored for engineering undergraduates—combining foundational architecture with supervised capstone builds.
               </p>
             </div>
 
@@ -705,20 +884,17 @@ const LandingPage = () => {
               to="/internships"
               className="px-5 py-3 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-sm inline-flex items-center gap-2 self-start md:self-auto shrink-0"
             >
-              Full Syllabus Catalog <ArrowRight className="w-4 h-4" />
+              Open Training Centre <ArrowRight className="w-4 h-4" />
             </Link>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-7">
             {internships.map((track, idx) => (
-              <motion.div
+              <PerspectiveCard3D
                 key={track.id}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, amount: 0.1 }}
-                transition={{ duration: 0.45, delay: idx * 0.08 }}
-                whileHover={{ y: -4 }}
-                className="bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200 hover:border-[#3c6382] p-7 shadow-sm hover:shadow-lg transition-all flex flex-col justify-between space-y-5"
+                className={`bg-slate-50/70 hover:bg-white rounded-2xl border border-slate-200 hover:border-[#3c6382] p-7 shadow-sm hover:shadow-lg transition-colors space-y-5 ${
+                  idx === 4 && internships.length === 5 ? 'md:col-span-2' : ''
+                }`}
               >
                 <div className="space-y-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
@@ -730,13 +906,9 @@ const LandingPage = () => {
                     </span>
                   </div>
 
-                  <h3 className="text-xl font-bold text-[#0a3d62]">
-                    {track.title}
-                  </h3>
+                  <h3 className="text-xl font-bold text-[#0a3d62]">{track.title}</h3>
 
-                  <p className="text-xs text-slate-600 leading-relaxed">
-                    {track.description}
-                  </p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{track.description}</p>
 
                   {track.syllabusSummary && (
                     <div className="bg-white p-3.5 rounded-xl border border-slate-200/80 text-[11px] text-slate-600">
@@ -760,21 +932,32 @@ const LandingPage = () => {
                     </span>
                   </div>
 
-                  <Link
-                    to="/internships"
-                    className="text-xs font-bold text-[#0a3d62] hover:text-[#C68A2B] inline-flex items-center gap-1 transition-colors"
-                  >
-                    Enroll / View Track <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+                  <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setOverviewCourse(track)}
+                      className="px-3.5 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>Course Overview</span>
+                    </button>
+                    <Link
+                      to="/internships"
+                      className="text-xs font-bold text-[#0a3d62] hover:text-[#C68A2B] inline-flex items-center gap-1 transition-colors"
+                    >
+                      Enroll <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
                 </div>
-              </motion.div>
+              </PerspectiveCard3D>
             ))}
           </div>
         </div>
       </section>
 
-      {/* 5. END-TO-END 5-STAGE LIFECYCLE & AUDIT PIPELINE */}
-      <section className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 5. 5-STAGE EXECUTION & VERIFICATION LIFECYCLE */}
+      <section className="py-20 bg-slate-50/86 backdrop-blur-md">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <motion.div
           className="text-center max-w-3xl mx-auto mb-14 space-y-3"
           initial={{ opacity: 0, y: 20 }}
@@ -786,7 +969,7 @@ const LandingPage = () => {
             Transparent Operational Workflow
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#0a3d62]">
-            5-Stage Execution & Verification Lifecycle
+            5-Stage Execution &amp; Verification Lifecycle
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
             From initial enrollment through daily Git verification to tamper-proof credential issuance, every step is logged and auditable.
@@ -795,13 +978,9 @@ const LandingPage = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
           {LIFECYCLE_STEPS.map((item, idx) => (
-            <motion.div
+            <PerspectiveCard3D
               key={item.step}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.1 }}
-              transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md hover:border-[#C68A2B]/60 transition-all flex flex-col justify-between"
+              className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md hover:border-[#C68A2B]/60 transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -812,23 +991,20 @@ const LandingPage = () => {
                     Stage {idx + 1}
                   </span>
                 </div>
-                <h3 className="text-base font-bold text-[#0a3d62] mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
-                  {item.desc}
-                </p>
+                <h3 className="text-base font-bold text-[#0a3d62] mb-2">{item.title}</h3>
+                <p className="text-xs text-slate-600 leading-relaxed">{item.desc}</p>
               </div>
               <div className="mt-5 pt-3 border-t border-slate-100 text-[11px] font-semibold text-[#3c6382]">
                 {item.meta}
               </div>
-            </motion.div>
+            </PerspectiveCard3D>
           ))}
+        </div>
         </div>
       </section>
 
       {/* 6. INTERACTIVE PORTAL ARCHITECTURE PREVIEW (ROLE SWITCHER) */}
-      <section className="py-20 bg-slate-100/80 border-y border-slate-200">
+      <section className="py-20 bg-slate-100/86 backdrop-blur-md border-y border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10 space-y-3">
             <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-widest bg-white px-3.5 py-1 rounded-full border border-slate-200 inline-flex items-center gap-1.5">
@@ -843,7 +1019,6 @@ const LandingPage = () => {
             </p>
           </div>
 
-          {/* Interactive Role Selector Tabs */}
           <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
             {PORTAL_ROLES.map((role) => (
               <button
@@ -874,12 +1049,8 @@ const LandingPage = () => {
                 <span className="inline-block font-mono text-[11px] font-bold px-2.5 py-1 rounded bg-[#fdf8ee] text-[#C68A2B] border border-[#C68A2B]/30">
                   {currentRole.badge}
                 </span>
-                <h3 className="text-2xl font-extrabold text-[#0a3d62]">
-                  {currentRole.title}
-                </h3>
-                <p className="text-sm text-slate-600 leading-relaxed">
-                  {currentRole.summary}
-                </p>
+                <h3 className="text-2xl font-extrabold text-[#0a3d62]">{currentRole.title}</h3>
+                <p className="text-sm text-slate-600 leading-relaxed">{currentRole.summary}</p>
                 <div className="pt-2">
                   <Link
                     to={currentRole.ctaLink}
@@ -906,48 +1077,42 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* 7. INDUSTRY INTERNSHIP & CORPORATE VERIFICATION SPLIT SECTION */}
-      <section className="bg-gradient-to-br from-slate-900 via-[#0a3d62] to-[#1F4E5F] text-white py-20 relative overflow-hidden">
+      {/* 7. GOVERNANCE & ENTERPRISE PROFILE */}
+      <section className="bg-gradient-to-br from-[#041221]/78 via-[#072740]/75 to-[#11394d]/78 backdrop-blur-md text-white py-20 relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-
-            {/* Left Column: Internship Governance Information */}
             <motion.div
               className="space-y-6"
               initial={{ opacity: 0, x: -30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.65 }}
             >
               <span className="text-xs font-bold text-[#C68A2B] uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full border border-white/20 inline-block">
-                Institutional Readiness & Rigor
+                Institutional Readiness &amp; Rigor
               </span>
-
               <h2 className="text-3xl sm:text-4xl font-extrabold font-heading leading-tight">
-                Authentic, Monitored Technical Internships Built for Auditability
+                Authentic, Monitored Training &amp; Internships Built for Auditability
               </h2>
-
               <p className="text-sm text-slate-300 leading-relaxed">
-                DIGIFOX NEO TECHNOLOGIES replaces informal internship certificates with verifiable engineering proof. Every intern works inside structured curricula under senior architectural supervision.
+                DIGIFOX NEO TECHNOLOGIES replaces informal certificates with verifiable engineering proof. Every trainee works inside structured curricula under senior architectural supervision.
               </p>
 
               <div className="space-y-4 pt-2">
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
                   <div>
-                    <strong className="text-white text-sm block">Daily Technical & Git Logging</strong>
-                    <span className="text-xs text-slate-300">Interns submit daily engineering hours, learning notes, and Git commit / PR links approved by Technical Leads.</span>
+                    <strong className="text-white text-sm block">Daily Technical &amp; Git Logging</strong>
+                    <span className="text-xs text-slate-300">Trainees submit daily engineering hours, learning notes, and Git commit / PR links approved by Technical Leads.</span>
                   </div>
                 </div>
-
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
                   <div>
                     <strong className="text-white text-sm block">Institutional Evaluator Portal</strong>
-                    <span className="text-xs text-slate-300">College faculty coordinators and evaluators audit live attendance ratios, approved log counts, and completion rates anytime.</span>
+                    <span className="text-xs text-slate-300">College faculty coordinators audit live attendance ratios, approved log counts, and completion rates anytime.</span>
                   </div>
                 </div>
-
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
                   <div>
@@ -955,57 +1120,39 @@ const LandingPage = () => {
                     <span className="text-xs text-slate-300">Formal collaboration agreements with colleges enabling structured academic credit mapping and student onboarding.</span>
                   </div>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
-                  <div>
-                    <strong className="text-white text-sm block">Dedicated Statutory Grievance Cell</strong>
-                    <span className="text-xs text-slate-300">Independent Academic Ombudsman review (Dr. Vikramaditya Rao) protecting intern conduct, mentorship quality, and fair grading.</span>
-                  </div>
-                </div>
               </div>
 
               <div className="pt-4 flex flex-wrap gap-4">
-                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                  <Link
-                    to="/internships"
-                    className="px-6 py-3 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-md inline-block"
-                  >
-                    Browse All Programs
-                  </Link>
-                </motion.div>
-                <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.98 }}>
-                  <Link
-                    to="/mous"
-                    className="px-6 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition border border-white/20 inline-block"
-                  >
-                    Institutional MOUs
-                  </Link>
-                </motion.div>
+                <Link
+                  to="/internships"
+                  className="px-6 py-3 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-md inline-block"
+                >
+                  Open Training Centre
+                </Link>
+                <Link
+                  to="/mous"
+                  className="px-6 py-3 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold text-xs transition border border-white/20 inline-block"
+                >
+                  Institutional MOUs
+                </Link>
               </div>
             </motion.div>
 
-            {/* Right Column: Corporate & Operations Card */}
             <motion.div
               className="bg-white text-slate-900 rounded-2xl p-8 shadow-2xl border-2 border-[#C68A2B]/40 relative"
               initial={{ opacity: 0, x: 30 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              whileHover={{ y: -4, transition: { duration: 0.25 } }}
+              transition={{ duration: 0.65 }}
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4 mb-6">
                 <div>
                   <h3 className="font-bold text-[#0a3d62] text-lg">Enterprise Profile</h3>
-                  <span className="text-xs text-slate-500">Corporate & Operational Disclosures</span>
+                  <span className="text-xs text-slate-500">Corporate &amp; Operational Disclosures</span>
                 </div>
-                <motion.div
-                  className="px-3 py-1 rounded bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200"
-                  animate={{ scale: [1, 1.04, 1] }}
-                  transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-                >
+                <span className="px-3 py-1 rounded bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
                   ACTIVE ENTERPRISE
-                </motion.div>
+                </span>
               </div>
 
               <div className="space-y-4 text-xs">
@@ -1015,27 +1162,15 @@ const LandingPage = () => {
                 </div>
                 <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
                   <span className="text-slate-600 font-medium shrink-0">Enterprise Focus:</span>
-                  <span className="font-bold text-[#0a3d62] text-right">Software & Digital Services</span>
+                  <span className="font-bold text-[#0a3d62] text-right">Software &amp; Digital Services</span>
                 </div>
                 <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
                   <span className="text-slate-600 font-medium shrink-0">Govt. Registration (UDYAM):</span>
                   <span className="font-bold text-slate-900 text-right font-mono">UDYAM-KR-03-0189421</span>
                 </div>
                 <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
-                  <span className="text-slate-600 font-medium shrink-0">GSTIN:</span>
-                  <span className="font-bold text-slate-900 text-right font-mono">29AAFCD1234F1Z8</span>
-                </div>
-                <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
-                  <span className="text-slate-600 font-medium shrink-0">Operational Model:</span>
-                  <span className="font-bold text-slate-900 text-right">Cloud Infrastructure & Software Labs</span>
-                </div>
-                <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
                   <span className="text-slate-600 font-medium shrink-0">Registered Address:</span>
                   <span className="font-bold text-slate-900 text-right">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
-                </div>
-                <div className="flex justify-between items-baseline gap-4 py-2 border-b border-slate-100">
-                  <span className="text-slate-600 font-medium shrink-0">Grievance Ombudsman:</span>
-                  <span className="font-bold text-slate-900 text-right">Dr. Vikramaditya Rao (Active)</span>
                 </div>
                 <div className="flex justify-between items-center gap-4 py-2">
                   <span className="text-slate-600 font-medium shrink-0">Institutional Audit:</span>
@@ -1057,24 +1192,19 @@ const LandingPage = () => {
                 </div>
               </div>
             </motion.div>
-
           </div>
         </div>
       </section>
 
-      {/* 8. TRANSPARENCY & GOVERNANCE FAQ ACCORDION */}
-      <section className="py-20 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* 8. FAQ ACCORDION */}
+      <section className="py-20 bg-white/88 backdrop-blur-md border-t border-slate-200/80">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center space-y-3 mb-12">
           <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-widest bg-[#1F4E5F]/10 px-3.5 py-1 rounded-full border border-[#1F4E5F]/20 inline-flex items-center gap-1.5">
             <BookOpen className="w-3.5 h-3.5 text-[#C68A2B]" />
-            Portal Governance & FAQ
+            Portal Governance &amp; FAQ
           </span>
-          <h2 className="text-3xl font-extrabold text-[#0a3d62]">
-            Frequently Asked Questions
-          </h2>
-          <p className="text-sm text-slate-600">
-            Clear operational details for college placement cells, academic evaluators, corporate partners, and student applicants.
-          </p>
+          <h2 className="text-3xl font-extrabold text-[#0a3d62]">Frequently Asked Questions</h2>
         </div>
 
         <div className="space-y-3">
@@ -1117,52 +1247,56 @@ const LandingPage = () => {
             );
           })}
         </div>
+        </div>
       </section>
 
-      {/* 9. EXCLUSIVE DUAL CALL TO ACTION FOR COLLEGES & STUDENTS */}
-      <motion.section
-        className="py-16 bg-[#f0dae9]/30 border-t border-slate-200"
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.55 }}
-      >
+      {/* 9. DUAL CALL TO ACTION */}
+      <section className="py-16 bg-slate-50/90 backdrop-blur-md border-t border-slate-200/80">
         <div className="max-w-5xl mx-auto px-4 text-center space-y-5">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a3d62]">
             Ready to Partner with DIGIFOX NEO TECHNOLOGIES?
           </h2>
           <p className="text-xs sm:text-sm text-slate-700 max-w-2xl mx-auto leading-relaxed">
-            Whether you represent an engineering college seeking structured bilateral internship MOUs, a student ready to build real-world cloud software, or an enterprise looking for engineering delivery—begin directly through our portal.
+            Whether you represent an engineering college seeking bilateral MOUs, a student ready for hands-on training, or a business needing software and digital growth—start directly below.
           </p>
           <div className="pt-2 flex flex-wrap justify-center gap-4">
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/mous"
-                className="px-6 py-3 rounded-lg bg-[#1F4E5F] hover:bg-[#163743] text-white font-bold text-xs uppercase tracking-wider transition shadow-sm inline-block"
-              >
-                Initiate College Partnership
-              </Link>
-            </motion.div>
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/register"
-                className="px-6 py-3 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-sm inline-block"
-              >
-                Student Self-Registration
-              </Link>
-            </motion.div>
-            <motion.div whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.97 }}>
-              <Link
-                to="/grievance"
-                className="px-6 py-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold text-xs transition inline-block"
-              >
-                Contact Grievance & Liaison Office
-              </Link>
-            </motion.div>
+            <Link
+              to="/mous"
+              className="px-6 py-3 rounded-lg bg-[#1F4E5F] hover:bg-[#163743] text-white font-bold text-xs uppercase tracking-wider transition shadow-sm inline-block"
+            >
+              Initiate College Partnership
+            </Link>
+            <Link
+              to="/register"
+              className="px-6 py-3 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow-sm inline-block"
+            >
+              Student Self-Registration
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setEnquiryService(services[0]?.title || '');
+                setEnquiryOpen(true);
+              }}
+              className="px-6 py-3 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold text-xs transition inline-block"
+            >
+              Enquire Now
+            </button>
           </div>
         </div>
-      </motion.section>
+      </section>
 
+      <CourseOverviewModal
+        isOpen={Boolean(overviewCourse)}
+        onClose={() => setOverviewCourse(null)}
+        program={overviewCourse}
+      />
+      <ServiceEnquiryModal
+        isOpen={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        initialService={enquiryService}
+        servicesList={services}
+      />
     </div>
   );
 };

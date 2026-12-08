@@ -1,17 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Code2, 
-  TrendingUp, 
-  Search, 
-  Share2, 
-  Palette, 
-  Workflow, 
-  CheckCircle2, 
-  ShieldCheck, 
-  Server, 
-  Layers 
+import {
+  Code2,
+  TrendingUp,
+  Search,
+  Share2,
+  Palette,
+  Workflow,
+  CheckCircle2,
+  ShieldCheck,
+  Server,
+  Layers,
+  ArrowRight,
+  MessageSquare
 } from 'lucide-react';
 import api from '../../services/api';
+import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
+import Reveal3DSection from '../../components/common/Reveal3DSection';
 
 const DEFAULT_SERVICES = [
   {
@@ -102,10 +106,12 @@ const DEFAULT_SERVICES = [
 
 const ServicesPage = () => {
   const [services, setServices] = useState(DEFAULT_SERVICES);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
+  const [selectedService, setSelectedService] = useState('');
 
   useEffect(() => {
     api.get('/company/services')
-      .then(res => {
+      .then((res) => {
         if (Array.isArray(res.data?.data) && res.data.data.length > 0) {
           setServices(res.data.data);
         }
@@ -115,8 +121,13 @@ const ServicesPage = () => {
       });
   }, []);
 
+  const openEnquiry = (serviceTitle) => {
+    setSelectedService(serviceTitle);
+    setEnquiryOpen(true);
+  };
+
   const getServiceIcon = (id) => {
-    switch(id) {
+    switch (id) {
       case 'web-software-dev': return <Code2 className="w-8 h-8 text-[#C68A2B]" />;
       case 'digital-marketing': return <TrendingUp className="w-8 h-8 text-[#C68A2B]" />;
       case 'seo-visibility': return <Search className="w-8 h-8 text-[#C68A2B]" />;
@@ -128,33 +139,44 @@ const ServicesPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-12">
+    <div className="min-h-screen bg-slate-50/84 backdrop-blur-md py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        
+
         {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-16 space-y-4">
+        <div className="text-center max-w-3xl mx-auto mb-14 space-y-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1F4E5F]/10 border border-[#1F4E5F]/30 text-[#1F4E5F] text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Corporate Legitimacy & Technical Capabilities
+            <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Corporate Legitimacy &amp; Technical Capabilities
           </div>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0a3d62]">
-            Enterprise Solutions Portfolio
+            Our Services
           </h1>
           <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            DIGIFOX NEO TECHNOLOGIES delivers high-impact commercial solutions to global enterprises. All software engineering practices follow strict engineering standards, ensuring our student interns receive genuine, real-world industry mentoring.
+            DIGIFOX NEO TECHNOLOGIES delivers high-impact commercial solutions across software engineering, digital marketing, SEO, branding, and automation.
           </p>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => openEnquiry(services[0]?.title || '')}
+              className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-sm tracking-wide transition shadow-md"
+            >
+              <MessageSquare className="w-4 h-4" />
+              <span>Enquire Now</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Services Detailed Grid */}
-        <div className="space-y-12">
-          {services.map((service, index) => (
-            <div 
-              key={service.id} 
+        <div className="space-y-10">
+          {services.map((service) => (
+            <Reveal3DSection key={service.id}>
+            <div
               id={service.id}
-              className="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all p-8 lg:p-10 scroll-mt-28"
+              className="bg-white rounded-2xl border border-slate-200 shadow-md hover:shadow-xl transition-all p-6 sm:p-8 lg:p-10 scroll-mt-28"
             >
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                
-                {/* Left 4 cols: Service Header & Tech */}
+
+                {/* Left 5 cols: Service Header & Tech */}
                 <div className="lg:col-span-5 space-y-4">
                   <div className="flex items-center gap-4">
                     <div className="w-14 h-14 rounded-xl bg-[#0a3d62] flex items-center justify-center shadow shrink-0">
@@ -162,7 +184,7 @@ const ServicesPage = () => {
                     </div>
                     <div>
                       <span className="text-[11px] font-bold text-[#C68A2B] uppercase tracking-wider block">
-                        {service.category || 'Enterprise Service'}
+                        {service.category || 'Our Services'}
                       </span>
                       <h2 className="text-xl sm:text-2xl font-bold text-[#0a3d62]">
                         {service.title}
@@ -180,7 +202,7 @@ const ServicesPage = () => {
                     </h4>
                     <div className="flex flex-wrap gap-2">
                       {service.technologies?.map((tech, i) => (
-                        <span 
+                        <span
                           key={i}
                           className="px-2.5 py-1 rounded bg-[#0a3d62]/5 border border-[#3c6382]/20 text-xs font-semibold text-[#0a3d62]"
                         >
@@ -191,10 +213,10 @@ const ServicesPage = () => {
                   </div>
                 </div>
 
-                {/* Right 7 cols: Features & Student Involvement */}
+                {/* Right 7 cols: Features & Enquire Now CTA */}
                 <div className="lg:col-span-7 bg-slate-50/80 rounded-xl p-6 border border-slate-200/80 space-y-4">
                   <h4 className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-[#C68A2B]" /> Production Capabilities & Standards
+                    <Layers className="w-4 h-4 text-[#C68A2B]" /> Production Capabilities &amp; Standards
                   </h4>
 
                   <ul className="space-y-2.5">
@@ -206,25 +228,37 @@ const ServicesPage = () => {
                     ))}
                   </ul>
 
-                  <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                  <div className="pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <div className="text-[11px] text-slate-500">
-                      Internship Domain: <strong className="text-slate-800">{service.category} Track</strong>
+                      Training Track: <strong className="text-slate-800">{service.category}</strong>
                     </div>
-                    <span className="text-xs font-bold text-[#C68A2B] bg-[#fdf8ee] px-2.5 py-1 rounded border border-[#C68A2B]/20">
-                      Live Client Audited
-                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openEnquiry(service.title)}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0a3d62] hover:bg-[#1F4E5F] text-white text-xs font-bold transition shadow-sm"
+                    >
+                      <span>Enquire Now</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
 
               </div>
             </div>
+            </Reveal3DSection>
           ))}
         </div>
 
       </div>
+
+      <ServiceEnquiryModal
+        isOpen={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        initialService={selectedService}
+        servicesList={services}
+      />
     </div>
   );
 };
 
 export default ServicesPage;
-

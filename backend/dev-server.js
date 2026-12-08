@@ -314,6 +314,29 @@ let internships = [
       { id: 'm4-3', title: 'Jenkins & GitHub Actions CI/CD Orchestration', hours: 130 },
       { id: 'm4-4', title: 'Kubernetes Cluster Ops & Cloud Observability', hours: 130 }
     ]
+  },
+  {
+    id: 5,
+    title: 'Forward Deployed Engineering (FDE) & Applied AI Solutions',
+    technology: 'Python / FastAPI / React / LangGraph / AWS',
+    duration: '16 Weeks',
+    level: 'Advanced Applied Engineering',
+    description: 'Comprehensive engineering program combining full-stack development, Generative & Agentic AI, enterprise system integrations (Salesforce, ServiceNow, SAP), and cloud-native observability.',
+    prerequisites: 'Basic programming knowledge, familiarity with Python/JS, and web/database fundamentals',
+    syllabusSummary: 'Module 1: FDE & Solution Engineering; Module 2-3: Full Stack & Enterprise APIs; Module 4-5: Applied RAG & Agentic AI (LangGraph); Module 6-8: Cloud, Observability & Client Delivery',
+    maxSeats: 45,
+    curriculumCode: 'DFX-CSE-INT-2026-05',
+    isActive: true,
+    linkedServiceId: 'automation-integration',
+    linkedServiceTitle: 'Automation & Enterprise Integration',
+    prerequisiteCourseIds: [2, 3],
+    nextCourseIds: [],
+    modules: [
+      { id: 'm5-1', title: 'FDE Solution Engineering & Full Stack (FastAPI / Next.js)', hours: 110 },
+      { id: 'm5-2', title: 'Enterprise APIs & Integrations (Salesforce, ServiceNow, SAP)', hours: 100 },
+      { id: 'm5-3', title: 'Applied RAG, Vector DBs & Agentic AI (LangChain / LangGraph)', hours: 140 },
+      { id: 'm5-4', title: 'Cloud, Observability (OpenTelemetry / Langfuse) & Client Delivery', hours: 130 }
+    ]
   }
 ];
 
@@ -323,6 +346,7 @@ let certificates = [];
 let grievances = [];
 let collegeMous = [];
 let evaluatorRemarks = [];
+let serviceEnquiries = [];
 
 function enrichCourse(course) {
   const prereqTracks = (course.prerequisiteCourseIds || [])
@@ -522,7 +546,8 @@ const server = http.createServer((req, res) => {
         cin: 'UDYAM-KR-03-0189421',
         gstNumber: '29AAFCD1234F1Z8',
         officeAddress: 'Sreemitra Heights, Block 1, RRV Puram, 530029, India',
-        officialEmail: 'compliance@digifoxneo.com',
+        officialEmail: 'digifoxneotech@gmail.com',
+        phone: '7780376984, 8919254335',
         entityStatus: 'ACTIVE_ENTERPRISE',
         industryDomain: 'Information Technology & Software Services'
       });
@@ -615,6 +640,28 @@ const server = http.createServer((req, res) => {
           ]
         }
       ]);
+    }
+
+    if (pathname === '/api/v1/company/enquire' && req.method === 'POST') {
+      const name = (parsedBody.name || '').trim();
+      const email = (parsedBody.email || '').trim();
+      const serviceTitle = (parsedBody.serviceTitle || 'Our Services').trim();
+      const message = (parsedBody.message || '').trim();
+      if (name.length < 2 || !email.includes('@') || message.length < 5) {
+        return sendJson(req, res, 400, false, 'Please provide valid name, email, and requirements.');
+      }
+      const enquiry = {
+        id: serviceEnquiries.length + 1,
+        referenceId: `DFX-ENQ-${1000 + serviceEnquiries.length + 1}`,
+        name,
+        email,
+        phone: (parsedBody.phone || '').trim(),
+        serviceTitle,
+        message,
+        createdAt: new Date().toISOString()
+      };
+      serviceEnquiries.push(enquiry);
+      return sendJson(req, res, 201, true, 'Service enquiry submitted successfully', enquiry);
     }
 
     // =========================================================================

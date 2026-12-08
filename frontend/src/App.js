@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 
 // Common Components
 import Navbar from './components/common/Navbar';
+import Ambient3DBackground from './components/common/Ambient3DBackground';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 
@@ -57,9 +58,9 @@ function App() {
     <AuthProvider>
       <Router>
         <ScrollManager />
-        <div className="flex flex-col min-h-screen bg-slate-50 font-sans selection:bg-[#C68A2B] selection:text-white">
+        <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">`n          <Ambient3DBackground />
           <Navbar />
-          <main className="flex-grow">
+          <main className="flex-grow relative z-10">
             <Routes>
               {/* Public Corporate & Compliance Routes */}
               <Route path="/" element={<LandingPage />} />

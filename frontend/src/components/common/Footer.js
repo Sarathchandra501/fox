@@ -1,29 +1,31 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { 
+import {
   Award,
-  MapPin, 
-  Mail, 
-  Phone, 
-  ShieldCheck, 
-  FileText, 
-  Lock, 
-  Scale, 
-  ExternalLink 
+  MapPin,
+  Mail,
+  Phone,
+  ShieldCheck,
+  FileText,
+  Lock,
+  Scale,
+  ExternalLink
 } from 'lucide-react';
 
 const Footer = () => {
   return (
-    <footer className="bg-[#0a3d62] text-slate-300 pt-16 pb-12 border-t-4 border-[#C68A2B] print:hidden">
+    <footer className="relative z-10 bg-[#061e33]/92 backdrop-blur-md text-slate-300 pt-16 pb-12 border-t-4 border-[#C68A2B] print:hidden">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-slate-700/60">
-          
+
           {/* Column 1: Corporate Identity & Legal Registrations */}
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#3c6382] border border-[#C68A2B] flex items-center justify-center font-heading font-extrabold text-xl text-[#C68A2B]">
-                D
-              </div>
+              <img
+                src="/digifox-icon.jpg"
+                alt="DigiFox Neo Icon"
+                className="w-10 h-10 rounded-full object-cover border border-[#C68A2B]/60 shadow-sm shrink-0"
+              />
               <div>
                 <span className="font-heading font-bold text-lg text-white tracking-wide block">
                   DIGIFOX NEO
@@ -35,7 +37,7 @@ const Footer = () => {
             </div>
 
             <p className="text-xs leading-relaxed text-slate-300">
-              Technology solutions enterprise providing full-stack software development, cloud systems, and structured industry technical internships for engineering students.
+              Technology solutions enterprise providing full-stack software development, cloud systems, and structured industry technical training for engineering students.
             </p>
 
             <div className="bg-[#1F4E5F]/60 p-3 rounded-lg border border-[#3c6382]/60 text-xs space-y-1.5">
@@ -50,59 +52,59 @@ const Footer = () => {
                 <strong className="text-slate-200">GSTIN:</strong> 29AAFCD1234F1Z8
               </div>
               <div className="text-slate-300 text-[11px]">
-                <strong className="text-slate-200">Enterprise Entity:</strong> Technology & Digital Solutions
+                <strong className="text-slate-200">Enterprise Entity:</strong> Technology &amp; Digital Solutions
               </div>
             </div>
           </div>
 
-          {/* Column 2: Corporate Services Showcase */}
+          {/* Column 2: Our Services */}
           <div>
             <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
-              Enterprise Services
+              Our Services
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
                 <Link to="/services#web-software-dev" className="hover:text-[#C68A2B] transition-colors">
-                  Website & Software Development
+                  Website &amp; Software Development
                 </Link>
               </li>
               <li>
                 <Link to="/services#digital-marketing" className="hover:text-[#C68A2B] transition-colors">
-                  Digital Marketing & PPC
+                  Digital Marketing &amp; PPC
                 </Link>
               </li>
               <li>
                 <Link to="/services#seo-visibility" className="hover:text-[#C68A2B] transition-colors">
-                  SEO & Search Optimization
+                  SEO &amp; Search Optimization
                 </Link>
               </li>
               <li>
                 <Link to="/services#social-media" className="hover:text-[#C68A2B] transition-colors">
-                  Social Media Strategy & Management
+                  Social Media Strategy &amp; Management
                 </Link>
               </li>
               <li>
                 <Link to="/services#branding-identity" className="hover:text-[#C68A2B] transition-colors">
-                  Corporate Branding & UI/UX Systems
+                  Corporate Branding &amp; UI/UX Systems
                 </Link>
               </li>
               <li>
                 <Link to="/services#automation-integration" className="hover:text-[#C68A2B] transition-colors">
-                  Automation & Enterprise Integration
+                  Automation &amp; Enterprise Integration
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Academic & Training Links */}
+          {/* Column 3: Training Centre & Programs */}
           <div>
             <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
-              Training & Programs
+              Training Centre
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li>
                 <Link to="/internships" className="hover:text-[#C68A2B] transition-colors">
-                  Technical Training Curriculum
+                  Training Centre Curriculum
                 </Link>
               </li>
               <li>
@@ -151,18 +153,21 @@ const Footer = () => {
 
               <div className="flex items-center gap-2.5">
                 <Phone className="w-4 h-4 text-[#C68A2B] shrink-0" />
-                <span>+91 (080) 4892-0192 / +91 98765 43210</span>
+                <span className="flex flex-wrap items-center gap-x-1.5">
+                  <a href="tel:+917780376984" className="hover:text-[#C68A2B] transition-colors font-medium">7780376984</a>,
+                  <a href="tel:+918919254335" className="hover:text-[#C68A2B] transition-colors font-medium">8919254335</a>
+                </span>
               </div>
 
               <div className="flex items-center gap-2.5">
                 <Mail className="w-4 h-4 text-[#C68A2B] shrink-0" />
-                <span>compliance@digifoxneo.com</span>
+                <a href="mailto:digifoxneotech@gmail.com" className="hover:text-[#C68A2B] transition-colors font-medium break-all">digifoxneotech@gmail.com</a>
               </div>
 
               <div className="bg-[#072740] p-2.5 rounded border border-[#3c6382]/40 text-[11px]">
                 <span className="text-[#e0a648] font-bold block mb-0.5">Statutory Grievance Officer:</span>
                 <span>Dr. Vikramaditya Rao (Lead Architect)</span>
-                <span className="block text-slate-400">grievance.officer@digifoxneo.com</span>
+                <span className="block text-slate-400">digifoxneotech@gmail.com</span>
               </div>
             </div>
           </div>
@@ -171,7 +176,7 @@ const Footer = () => {
         {/* Bottom Legal Disclaimer & Copyright */}
         <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-400 gap-4">
           <div className="text-center md:text-left">
-            © {new Date().getFullYear()} DIGIFOX NEO TECHNOLOGIES. All rights reserved. Enterprise Software Solutions & Internship Portal.
+            © {new Date().getFullYear()} DIGIFOX NEO TECHNOLOGIES. All rights reserved. Enterprise Software Solutions &amp; Training Portal.
           </div>
           <div className="flex items-center gap-6">
             <Link to="/terms" className="hover:text-white transition-colors flex items-center gap-1">
@@ -191,4 +196,3 @@ const Footer = () => {
 };
 
 export default Footer;
-
