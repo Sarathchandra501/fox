@@ -9,11 +9,12 @@ import {
   Scale,
   ExternalLink
 } from 'lucide-react';
+import Reveal3DSection from './Reveal3DSection';
 
 const Footer = () => {
   return (
     <footer className="relative z-10 bg-[#061e33]/95 backdrop-blur-md text-slate-300 pt-14 pb-10 border-t-4 border-[#C68A2B] print:hidden">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <Reveal3DSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 pb-10 border-b border-slate-700/60">
 
           {/* Column 1: Company Info */}
@@ -67,7 +68,7 @@ const Footer = () => {
               </li>
               <li>
                 <Link to="/services#branding-identity" className="hover:text-[#e0a648] transition-colors">
-                  Branding &amp; UI/UX Design
+                  Branding &amp; Graphic Design
                 </Link>
               </li>
               <li>
@@ -166,7 +167,7 @@ const Footer = () => {
             </Link>
           </div>
         </div>
-      </div>
+      </Reveal3DSection>
     </footer>
   );
 };

@@ -1,16 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
 import api from '../../services/api';
 import { DEFAULT_SERVICES } from '../../data/catalogData';
 import { useModalLock } from './useModalLock';
+import { MOTION_EASE } from './MotionPrimitives';
 
 const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [] }) => {
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    serviceTitle: initialService || 'Website & Software Development',
+    serviceTitle: initialService || DEFAULT_SERVICES[0].title,
     message: ''
   });
   const [submitting, setSubmitting] = useState(false);
@@ -29,8 +31,6 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
   }, [isOpen, initialService, servicesList]);
 
   useModalLock(isOpen, onClose);
-
-  if (!isOpen) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -80,45 +80,58 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
   };
 
   return createPortal(
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="service-enquiry-title"
-      className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain p-6 sm:p-8 relative text-slate-800"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          key="enquiry-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="service-enquiry-title"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+          onClick={onClose}
+        >
+          <motion.div
+            key="enquiry-modal-panel"
+            initial={{ opacity: 0, scale: 0.94, y: 18, rotateX: 5 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: 12, rotateX: -3 }}
+            transition={{ duration: 0.28, ease: MOTION_EASE }}
+            style={{ transformPerspective: 1100 }}
+            className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-white/15 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain p-6 sm:p-8 relative text-slate-100"
+            onClick={(e) => e.stopPropagation()}
+          >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close enquiry modal"
-          className="absolute right-4 top-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition"
+          className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
         >
           <X className="w-4 h-4" />
         </button>
 
         {receipt ? (
           <div className="space-y-4 py-2">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <div className="w-12 h-12 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 flex items-center justify-center">
               <CheckCircle2 className="w-7 h-7" />
             </div>
-            <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-[#0a3d62]">
+            <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white">
               Service Enquiry Submitted
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Thank you, <strong className="text-slate-900">{receipt.name}</strong>. Your enquiry for{' '}
-              <strong className="text-[#0a3d62]">{receipt.serviceTitle}</strong> has been registered with reference{' '}
-              <span className="font-mono text-xs bg-slate-100 px-2 py-0.5 rounded border border-slate-200 text-[#C68A2B] font-bold">
+            <p className="text-sm text-slate-300 leading-relaxed">
+              Thank you, <strong className="text-white">{receipt.name}</strong>. Your enquiry for{' '}
+              <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> has been registered with reference{' '}
+              <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
                 {receipt.referenceId}
               </span>
               .
             </p>
-            <div className="bg-slate-50 rounded-xl border border-slate-200 p-4 text-xs text-slate-600 space-y-2">
+            <div className="bg-[#041221]/75 rounded-xl border border-white/10 p-4 text-xs text-slate-300 space-y-2">
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#0a3d62]" />
+                <Phone className="w-4 h-4 text-[#C68A2B]" />
                 <span>Direct Contact: +91 7780376984 / +91 8919254335</span>
               </div>
               <div className="flex items-center gap-2">
@@ -129,7 +142,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             <button
               type="button"
               onClick={onClose}
-              className="w-full py-3 rounded-xl bg-[#0a3d62] hover:bg-[#1F4E5F] text-white font-bold text-sm transition"
+              className="btn-sheen w-full py-3 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold text-sm transition"
             >
               Done
             </button>
@@ -137,29 +150,29 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="pr-8">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#C68A2B]">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
                 Our Services
               </span>
-              <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-[#0a3d62] mt-1">
+              <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white mt-1">
                 Enquire Now
               </h3>
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-slate-300 mt-1">
                 Share your requirements and our team will get back to you within 24 hours.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Selected Service</label>
+              <label className="block text-xs font-bold text-slate-200 mb-1">Selected Service</label>
               <select
                 value={form.serviceTitle}
                 onChange={(e) => setForm({ ...form, serviceTitle: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62]"
+                className="w-full rounded-xl border border-white/15 bg-[#041221]/85 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#C68A2B]"
               >
                 {(servicesList.length > 0
                   ? servicesList
                   : DEFAULT_SERVICES
                 ).map((s) => s.title).map((title) => (
-                  <option key={title} value={title}>
+                  <option className="bg-[#061e33] text-white" key={title} value={title}>
                     {title}
                   </option>
                 ))}
@@ -168,51 +181,51 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <label className="block text-xs font-bold text-slate-200 mb-1">Full Name *</label>
                 <input
                   type="text"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Your name"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0a3d62]"
+                  className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Email *</label>
+                <label className="block text-xs font-bold text-slate-200 mb-1">Email *</label>
                 <input
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="you@company.com"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0a3d62]"
+                  className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Phone / WhatsApp</label>
+              <label className="block text-xs font-bold text-slate-200 mb-1">Phone / WhatsApp</label>
               <input
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
                 placeholder="+91 98765 43210"
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0a3d62]"
+                className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">Project Requirements *</label>
+              <label className="block text-xs font-bold text-slate-200 mb-1">Project Requirements *</label>
               <textarea
                 rows={3}
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
                 placeholder="Tell us about your website, software, marketing, or automation goals..."
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#0a3d62]"
+                className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
               />
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-lg bg-rose-50 border border-rose-200 px-3 py-2 text-xs text-rose-700">
+              <div className="flex items-center gap-2 rounded-lg bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-xs text-rose-200">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
@@ -221,15 +234,17 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-3 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md disabled:opacity-60"
+              className="btn-sheen w-full h-11 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed"
             >
               <Send className="w-4 h-4" />
               <span>{submitting ? 'Submitting...' : 'Submit Enquiry'}</span>
             </button>
           </form>
         )}
-      </div>
-    </div>,
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
     document.body
   );
 };

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import { MOTION_EASE } from './MotionPrimitives';
 
 /**
- * Smooth 3D scroll-triggered article/section entrance with depth perspective.
+ * 3D perspective scroll-triggered section reveal with intersection + reduced-motion safety.
  */
 const Reveal3DSection = ({ children, className = '', delayMs = 0 }) => {
   const ref = useRef(null);
@@ -23,7 +25,7 @@ const Reveal3DSection = ({ children, className = '', delayMs = 0 }) => {
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -30px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
     );
 
     observer.observe(el);
@@ -31,13 +33,23 @@ const Reveal3DSection = ({ children, className = '', delayMs = 0 }) => {
   }, []);
 
   return (
-    <div
+    <motion.div
       ref={ref}
-      style={{ transitionDelay: `${delayMs}ms` }}
-      className={`reveal-3d-article ${visible ? 'is-visible' : ''} ${className}`}
+      initial={false}
+      animate={
+        visible
+          ? { opacity: 1, y: 0 }
+          : { opacity: 0, y: 12 }
+      }
+      transition={{
+        duration: 0.3,
+        delay: delayMs / 1000,
+        ease: MOTION_EASE
+      }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 };
 

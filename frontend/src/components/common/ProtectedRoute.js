@@ -10,8 +10,8 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#0a3d62]"></div>
+      <div className="min-h-screen flex items-center justify-center bg-transparent">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#C68A2B]"></div>
       </div>
     );
   }
@@ -28,30 +28,30 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
       : '/student/dashboard';
 
     return (
-      <div className="min-h-screen bg-slate-50 py-16 px-4 flex items-center justify-center">
-        <div className="max-w-lg w-full bg-white rounded-2xl border-2 border-red-200 shadow-xl p-8 text-center space-y-5">
-          <div className="w-14 h-14 rounded-2xl bg-red-50 border border-red-200 text-red-600 flex items-center justify-center mx-auto">
+      <div className="min-h-screen bg-transparent py-16 px-4 flex items-center justify-center text-slate-100">
+        <div className="max-w-lg w-full bg-[#071c30]/90 backdrop-blur-xl rounded-2xl border border-red-400/40 shadow-2xl p-8 text-center space-y-5">
+          <div className="w-14 h-14 rounded-2xl bg-red-500/15 border border-red-400/35 text-red-300 flex items-center justify-center mx-auto">
             <ShieldAlert className="w-8 h-8" />
           </div>
 
           <div className="space-y-1.5">
-            <span className="text-[11px] font-bold uppercase tracking-widest text-red-600">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-red-300">
               HTTP 403 • Role Authorization Required
             </span>
-            <h1 className="text-2xl font-extrabold text-[#0a3d62] font-heading">
+            <h1 className="text-2xl font-extrabold text-white font-heading">
               Access Restricted for Current Role
             </h1>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Your authenticated account (<strong className="text-slate-900">{user?.email}</strong>) holds role{' '}
-              <span className="font-mono font-bold text-[#0a3d62]">{user?.role}</span>, which is not authorized for this route (Required:{' '}
-              <span className="font-mono font-semibold">{allowedRoles.join(' / ')}</span>).
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Your authenticated account (<strong className="text-white">{user?.email}</strong>) holds role{' '}
+              <span className="font-mono font-bold text-[#e0a648]">{user?.role}</span>, which is not authorized for this route (Required:{' '}
+              <span className="font-mono font-semibold text-slate-100">{allowedRoles.join(' / ')}</span>).
             </p>
           </div>
 
           <div className="pt-2 flex flex-wrap justify-center gap-3">
             <Link
               to={fallbackDashboard}
-              className="px-5 py-2.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold inline-flex items-center gap-1.5 transition shadow-sm"
+              className="btn-sheen px-5 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 transition shadow-sm"
             >
               Go to Authorized Console <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -61,7 +61,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
                 logout();
                 navigate('/login', { replace: true });
               }}
-              className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+              className="px-5 py-2.5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
             >
               <LogOut className="w-3.5 h-3.5" /> Switch Account
             </button>

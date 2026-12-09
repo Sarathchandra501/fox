@@ -303,42 +303,66 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
     );
     scene.add(particles);
 
-    // Interactive Drag + Pointer Parallax
+    // Interactive Drag with Damped Momentum + Touch Pulse + Pointer Parallax
     let pointerX = 0;
     let pointerY = 0;
     let isDragging = false;
+    let activePointerId = null;
     let prevX = 0;
     let prevY = 0;
     let dragRotY = 0;
     let dragRotX = 0;
+    let velY = 0;
+    let velX = 0;
+    let tapPulse = 0;
+
+    const updateNormalizedCoords = (clientX, clientY) => {
+      const rect = container.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        pointerX = THREE.MathUtils.clamp(((clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
+        pointerY = THREE.MathUtils.clamp(((clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
+      }
+    };
 
     const onPointerMove = (e) => {
-      const rect = container.getBoundingClientRect();
-      if (rect.width > 0) {
-        pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-        pointerY = ((e.clientY - rect.top) / rect.height) * 2 - 1;
-      }
-      if (isDragging) {
-        dragRotY += (e.clientX - prevX) * 0.01;
-        dragRotX = Math.max(-0.7, Math.min(0.7, dragRotX + (e.clientY - prevY) * 0.008));
+      if (isDragging && (activePointerId === null || e.pointerId === activePointerId)) {
+        updateNormalizedCoords(e.clientX, e.clientY);
+        const sensitivity = e.pointerType === 'touch' ? 0.014 : 0.011;
+        const dx = (e.clientX - prevX) * sensitivity;
+        const dy = (e.clientY - prevY) * (sensitivity * 0.72);
+        dragRotY += dx;
+        dragRotX = Math.max(-0.75, Math.min(0.75, dragRotX + dy));
+        velY = THREE.MathUtils.clamp(dx * 0.9, -0.22, 0.22);
+        velX = THREE.MathUtils.clamp(dy * 0.65, -0.14, 0.14);
         prevX = e.clientX;
         prevY = e.clientY;
+      } else if (e.pointerType !== 'touch') {
+        updateNormalizedCoords(e.clientX, e.clientY);
       }
     };
 
     const onPointerDown = (e) => {
       isDragging = true;
+      activePointerId = e.pointerId ?? null;
       prevX = e.clientX;
       prevY = e.clientY;
+      velY = 0;
+      velX = 0;
+      tapPulse = 1;
+      updateNormalizedCoords(e.clientX, e.clientY);
     };
 
-    const onPointerUp = () => {
-      isDragging = false;
+    const onPointerEnd = (e) => {
+      if (activePointerId === null || e.pointerId === undefined || e.pointerId === activePointerId) {
+        isDragging = false;
+        activePointerId = null;
+      }
     };
 
-    container.addEventListener('pointerdown', onPointerDown);
+    container.addEventListener('pointerdown', onPointerDown, { passive: true });
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    window.addEventListener('pointerup', onPointerUp, { passive: true });
+    window.addEventListener('pointerup', onPointerEnd, { passive: true });
+    window.addEventListener('pointercancel', onPointerEnd, { passive: true });
 
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
@@ -358,40 +382,61 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
 
     const clock = new THREE.Clock();
     const tempVec = new THREE.Vector3();
+    let elapsedTime = 0;
     let frameId = 0;
 
     const animate = () => {
       frameId = requestAnimationFrame(animate);
-      const t = reducedMotion ? 0 : clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!reducedMotion) {
+        elapsedTime += dt;
+      }
+      const t = elapsedTime;
       const field = fieldRef.current;
+
+      const rotLerp = 1 - Math.exp(-5.2 * dt);
+      const lightLerp = 1 - Math.exp(-4.0 * dt);
+      const slabLerp = 1 - Math.exp(-3.8 * dt);
 
       const fieldAngleOffset =
         field === 'software' ? 0 : field === 'growth' ? 0.6 : field === 'creative' ? -0.6 : 1.1;
 
-      const targetRotY = THREE.MathUtils.clamp(pointerX, -1, 1) * 0.38 + dragRotY + fieldAngleOffset + Math.sin(t * 0.45) * 0.16;
-      const targetRotX = THREE.MathUtils.clamp(pointerY, -1, 1) * 0.22 + dragRotX;
+      if (!isDragging) {
+        const damping60 = Math.pow(0.93, dt * 60);
+        dragRotY += velY * (dt * 60);
+        dragRotX = Math.max(-0.75, Math.min(0.75, dragRotX + velX * (dt * 60)));
+        velY *= damping60;
+        velX *= Math.pow(0.92, dt * 60);
+      }
 
-      foxGroup.rotation.y = THREE.MathUtils.lerp(foxGroup.rotation.y, targetRotY, 0.06);
-      foxGroup.rotation.x = THREE.MathUtils.lerp(foxGroup.rotation.x, targetRotX, 0.06);
-      foxGroup.position.y = Math.sin(t * 1.15) * 0.1;
+      tapPulse = THREE.MathUtils.lerp(tapPulse, 0, 1 - Math.exp(-7 * dt));
+      const scalePulse = 1 + tapPulse * 0.06;
+      foxGroup.scale.setScalar(scalePulse);
+
+      const targetRotY = pointerX * 0.4 + dragRotY + fieldAngleOffset + Math.sin(t * 0.45) * 0.18;
+      const targetRotX = pointerY * 0.24 + dragRotX;
+
+      foxGroup.rotation.y = THREE.MathUtils.lerp(foxGroup.rotation.y, targetRotY, rotLerp);
+      foxGroup.rotation.x = THREE.MathUtils.lerp(foxGroup.rotation.x, targetRotX, rotLerp);
+      foxGroup.position.y = Math.sin(t * 1.15) * 0.11;
 
       if (field === 'growth' || field === 'creative') {
-        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 66, 0.06);
-        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 38, 0.06);
+        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 66 + tapPulse * 18, lightLerp);
+        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 38 + tapPulse * 12, lightLerp);
       } else {
-        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 42, 0.06);
-        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 62, 0.06);
+        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 42 + tapPulse * 14, lightLerp);
+        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 62 + tapPulse * 18, lightLerp);
       }
 
       slabs.forEach((s) => {
         const target = s.layout[field] || s.layout.software;
         tempVec.copy(target);
         tempVec.y += Math.sin(t * 1.0 + s.phase) * 0.09;
-        s.group.position.lerp(tempVec, 0.055);
+        s.group.position.lerp(tempVec, slabLerp);
         s.group.rotation.y = THREE.MathUtils.lerp(
           s.group.rotation.y,
           Math.sin(t * 0.4 + s.phase) * 0.32 + fieldAngleOffset * 0.4,
-          0.05
+          slabLerp
         );
       });
 
@@ -420,7 +465,8 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
       resizeObserver.disconnect();
       container.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerEnd);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());

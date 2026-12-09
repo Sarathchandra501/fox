@@ -1,14 +1,18 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   CheckCircle2,
   ShieldCheck,
   Layers,
   ArrowRight,
-  MessageSquare
+  MessageSquare,
+  GraduationCap
 } from 'lucide-react';
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { DEFAULT_SERVICES, getServiceIcon } from '../../data/catalogData';
+import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const ServicesPage = () => {
   const [services] = useState(DEFAULT_SERVICES);
@@ -21,69 +25,104 @@ const ServicesPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/95 py-10 sm:py-14">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-transparent text-slate-100">
 
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-12 space-y-4">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#1F4E5F]/10 border border-[#1F4E5F]/20 text-[#1F4E5F] text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Our Services
-          </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0a3d62]">
-            SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Development and digital services to fulfill the technological and operational needs of business clients. Services provided include all aspects of digital presence, application development and process integration.
-          </p>
-          <div className="pt-2">
-            <button
-              type="button"
-              onClick={() => openEnquiry(services[0]?.title || '')}
-              className="h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
-            >
-              <MessageSquare className="w-4 h-4" />
-              <span>Enquire Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
+      {/* 1. TRANSPARENT 3D HERO OVERLAY */}
+      <section className="relative bg-transparent text-white pt-10 sm:pt-14 pb-12 sm:pb-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: MOTION_EASE }}
+            className="text-center max-w-3xl mx-auto space-y-4"
+          >
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#e0a648] text-xs font-semibold uppercase tracking-wider">
+              <ShieldCheck className="w-4 h-4 text-[#C68A2B]" />
+              <span>Our Services</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-5xl font-extrabold font-heading tracking-tight leading-tight drop-shadow-sm">
+              SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl mx-auto">
+              Development and digital services to fulfill the technological and operational needs of business clients. Services provided include all aspects of digital presence, application development and process integration.
+            </p>
+
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openEnquiry(services[0]?.title || '')}
+                className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-lg active:scale-[0.98]"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>Enquire Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link
+                to="/internships"
+                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.98]"
+              >
+                <GraduationCap className="w-4 h-4 text-[#e0a648]" />
+                <span>Training Centre</span>
+              </Link>
+            </div>
+
+            {/* Translucent Quick-Jump Service Anchor Strip */}
+            <div className="pt-5 flex flex-wrap items-center justify-center gap-2">
+              {services.map((s) => (
+                <a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  className="h-9 px-3.5 rounded-lg bg-[#071c30]/75 backdrop-blur-md border border-white/[0.08] hover:border-[#C68A2B]/45 hover:bg-[#0a2742]/85 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 shadow-sm transition"
+                >
+                  <span className="font-mono text-[#e0a648]">{s.number}</span>
+                  <span>{s.title}</span>
+                </a>
+              ))}
+            </div>
+          </motion.div>
         </div>
+      </section>
 
-        {/* Services Detailed Grid */}
-        <div className="space-y-8">
+      {/* 2. SERVICES DETAILED SHOWCASE */}
+      <section className="bg-[#041323]/35 backdrop-blur-[2px] py-12 sm:py-16 border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           {services.map((service) => (
             <Reveal3DSection key={service.id}>
-              <div
-                id={service.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition-all p-5 sm:p-8 scroll-mt-24"
+              <DepthSurface3D
+                tiltStrength={2}
+                spotlightColor="rgba(255, 255, 255, 0.04)"
+                className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24"
               >
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+                <div id={service.id} className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
-                  {/* Left 5 cols: Service Header & Tech/Tools/Platforms */}
+                  {/* Left 5 cols: Identity, Description & Stack */}
                   <div className="lg:col-span-5 space-y-4">
                     <div className="flex items-center gap-3.5">
-                      <div className="w-12 h-12 rounded-xl bg-[#0a3d62] flex items-center justify-center shadow shrink-0">
+                      <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shadow-sm shrink-0">
                         {getServiceIcon(service.id, 'w-7 h-7')}
                       </div>
                       <div>
-                        <span className="text-xs font-mono font-semibold text-[#C68A2B] uppercase tracking-wider block">
-                          {service.number ? `${service.number} • ` : ''}{service.category || 'Services'}
+                        <span className="text-[11px] font-mono font-medium text-slate-400 uppercase tracking-wider block">
+                          {service.number ? `${service.number} · ` : ''}{service.category || 'Services'}
                         </span>
-                        <h2 className="text-xl sm:text-2xl font-bold text-[#0a3d62]">
+                        <h2 className="text-xl sm:text-2xl font-bold text-white">
                           {service.number ? `${service.number}. ` : ''}{service.title}
                         </h2>
                       </div>
                     </div>
 
-                    <p className="text-sm text-slate-600 leading-relaxed">
+                    <p className="text-sm text-slate-300 leading-relaxed">
                       {service.tagline}
                     </p>
 
-                    <div className="pt-1 space-y-2">
-                      <h4 className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    <div className="pt-1 space-y-2.5">
+                      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
                         {service.techLabel || 'Technologies'}
                       </h4>
                       {service.technologiesSummary && (
-                        <p className="text-xs text-slate-600 leading-relaxed">
+                        <p className="text-xs text-slate-300 leading-relaxed">
                           {service.technologiesSummary}
                         </p>
                       )}
@@ -91,7 +130,7 @@ const ServicesPage = () => {
                         {service.technologies?.map((tech, i) => (
                           <span
                             key={i}
-                            className="px-2.5 py-1 rounded-md bg-[#0a3d62]/5 border border-[#3c6382]/20 text-xs font-medium text-[#0a3d62]"
+                            className="px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-xs font-medium text-slate-200"
                           >
                             {tech}
                           </span>
@@ -100,29 +139,30 @@ const ServicesPage = () => {
                     </div>
                   </div>
 
-                  {/* Right 7 cols: Key/Core Services & Enquire Now CTA */}
-                  <div className="lg:col-span-7 bg-slate-50/80 rounded-xl p-5 sm:p-6 border border-slate-200/80 space-y-4">
-                    <h4 className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider flex items-center gap-2">
-                      <Layers className="w-4 h-4 text-[#C68A2B]" /> {service.featureHeading || 'Key Services'}
+                  {/* Right 7 cols: Key/Core Services & Action */}
+                  <div className="lg:col-span-7 bg-[#041221]/70 rounded-xl p-5 sm:p-6 border border-white/[0.06] space-y-4">
+                    <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-[#C68A2B]" />
+                      <span>{service.featureHeading || 'Key Services'}</span>
                     </h4>
 
                     <ul className="space-y-2.5">
                       {service.features?.map((feat, i) => (
-                        <li key={i} className="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
+                        <li key={i} className="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
                           <span>{feat}</span>
                         </li>
                       ))}
                     </ul>
 
-                    <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                      <div className="text-xs text-slate-500">
-                        Category: <strong className="text-slate-800">{service.category}</strong>
+                    <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-slate-400">
+                        Category: <strong className="text-slate-200">{service.category}</strong>
                       </div>
                       <button
                         type="button"
                         onClick={() => openEnquiry(service.title)}
-                        className="h-10 px-5 rounded-lg bg-[#0a3d62] hover:bg-[#1F4E5F] text-white text-xs font-semibold inline-flex items-center justify-center gap-2 transition shadow-sm"
+                        className="btn-sheen h-10 px-5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
                       >
                         <span>Enquire Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -131,12 +171,39 @@ const ServicesPage = () => {
                   </div>
 
                 </div>
-              </div>
+              </DepthSurface3D>
             </Reveal3DSection>
           ))}
         </div>
+      </section>
 
-      </div>
+      {/* 3. TRANSLUCENT CONSULTATION CTA BAND */}
+      <section className="bg-[#041221]/55 backdrop-blur-md text-white py-14 sm:py-16 border-t border-white/10">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+          <h2 className="text-2xl sm:text-3xl font-extrabold font-heading">
+            Need a tailored software, SEO, or automation scope?
+          </h2>
+          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
+            Share your project requirements and our engineering team will review the scope and respond promptly.
+          </p>
+          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => openEnquiry(services[0]?.title || '')}
+              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
+            >
+              <span>Enquire Now</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+            <Link
+              to="/mous"
+              className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+            >
+              College Partnerships
+            </Link>
+          </div>
+        </div>
+      </section>
 
       <ServiceEnquiryModal
         isOpen={enquiryOpen}

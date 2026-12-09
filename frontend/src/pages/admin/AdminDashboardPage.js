@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Briefcase,
   CheckCircle,
@@ -22,7 +23,7 @@ const SERVICE_PRACTICES = [
   { id: 'digital-marketing', title: 'Digital Marketing & Growth Campaigns' },
   { id: 'seo-visibility', title: 'SEO & Online Visibility Engineering' },
   { id: 'social-media', title: 'Social Media Management & Reputation' },
-  { id: 'branding-identity', title: 'Branding, UI/UX & Corporate Identity' },
+  { id: 'branding-identity', title: 'Branding & Graphic Design' },
   { id: 'automation-integration', title: 'Automation & Enterprise Integration' }
 ];
 
@@ -368,11 +369,11 @@ const AdminDashboardPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10">
+    <div className="min-h-screen bg-transparent py-10 text-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Header */}
-        <div className="bg-[#0a3d62] text-white rounded-2xl p-6 sm:p-8 shadow-xl flex items-center justify-between border-b-4 border-[#C68A2B]">
+        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl flex items-center justify-between border border-white/[0.08]">
           <div>
             <div className="text-xs uppercase font-bold tracking-widest text-[#e0a648] mb-1">
               DIGIFOX Corporate Administration • ROLE_ADMIN Console
@@ -384,7 +385,7 @@ const AdminDashboardPage = () => {
               Full CRUD control over Courses & Interconnections, Daily Logs, SHA-256 Certificates, College MOUs, Grievances & User Roles
             </p>
           </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#3c6382]/40 border border-slate-400/30 text-xs text-slate-200">
+          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-slate-200">
             <Briefcase className="w-4 h-4 text-[#C68A2B]" /> Role: Executive Admin
           </div>
         </div>
@@ -413,21 +414,21 @@ const AdminDashboardPage = () => {
         />
 
         {statusMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs flex items-center gap-2">
+            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{statusMessage}</span>
           </div>
         )}
 
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+          <div className="p-4 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMessage}</span>
           </div>
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap">
+        <div className="flex border-b border-white/15 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap">
           {[
             { id: 'logs', label: `Daily Logs (${pendingLogs.length})` },
             { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
@@ -440,11 +441,18 @@ const AdminDashboardPage = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`pb-3 text-xs font-bold uppercase tracking-wider transition border-b-2 shrink-0 ${
-                activeTab === tab.id ? 'border-[#0a3d62] text-[#0a3d62]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition shrink-0 ${
+                activeTab === tab.id ? 'text-[#e0a648]' : 'text-slate-400 hover:text-white'
               }`}
             >
               {tab.label}
+              {activeTab === tab.id && (
+                <motion.span
+                  layoutId="admin-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#C68A2B]"
+                />
+              )}
             </button>
           ))}
         </div>
@@ -452,9 +460,9 @@ const AdminDashboardPage = () => {
         {/* TAB 1: DAILY LOGS REVIEW */}
         {activeTab === 'logs' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-[#0a3d62]">Pending Student Technical Logs</h2>
+            <h2 className="text-lg font-bold text-white">Pending Student Technical Logs</h2>
             {pendingLogs.length === 0 ? (
-              <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 text-slate-500 text-xs">
+              <div className="bg-[#071c30]/75 backdrop-blur-xl p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
                 All daily intern work logs have been reviewed and approved.
               </div>
             ) : (
@@ -464,50 +472,50 @@ const AdminDashboardPage = () => {
                   const internshipTitle = log.internship || log.enrollment?.internship?.title || 'Technical Track';
                   const proofUrl = log.gitCommit || log.gitCommitOrPrLink;
                   return (
-                    <div key={log.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                    <div key={log.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                         <div>
-                          <strong className="text-sm text-slate-900 block">{studentName}</strong>
-                          <span className="text-xs text-slate-500">{internshipTitle} • Date: {log.logDate}</span>
+                          <strong className="text-sm text-white block">{studentName}</strong>
+                          <span className="text-xs text-slate-300">{internshipTitle} • Date: {log.logDate}</span>
                         </div>
-                        <div className="font-mono text-xs font-bold text-[#0a3d62] bg-slate-100 px-3 py-1 rounded">
+                        <div className="font-mono text-xs font-bold text-[#e0a648] bg-white/10 border border-white/15 px-3 py-1 rounded">
                           {log.hoursLogged} Hours Claimed
                         </div>
                       </div>
 
-                      <div className="text-xs space-y-2 text-slate-700">
+                      <div className="text-xs space-y-2 text-slate-300">
                         <div>
-                          <strong className="text-slate-900 block mb-0.5">Task Description:</strong>
-                          <p className="bg-slate-50 p-2.5 rounded border border-slate-100">{log.taskDescription}</p>
+                          <strong className="text-white block mb-0.5">Task Description:</strong>
+                          <p className="bg-[#041221]/75 p-2.5 rounded border border-white/10">{log.taskDescription}</p>
                         </div>
                         {log.learningOutcomes && (
                           <div>
-                            <strong className="text-slate-900 block mb-0.5">Learning Outcome:</strong>
-                            <p className="text-slate-600">{log.learningOutcomes}</p>
+                            <strong className="text-white block mb-0.5">Learning Outcome:</strong>
+                            <p className="text-slate-300">{log.learningOutcomes}</p>
                           </div>
                         )}
                         {proofUrl && (
                           <div className="break-all">
-                            <strong className="text-slate-900">Proof of Work: </strong>
-                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#3c6382] font-mono hover:underline">
+                            <strong className="text-white">Proof of Work: </strong>
+                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono hover:underline">
                               {proofUrl}
                             </a>
                           </div>
                         )}
                       </div>
 
-                      <div className="pt-3 border-t flex flex-wrap items-center justify-end gap-3">
+                      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-end gap-3">
                         <button
                           type="button"
                           onClick={() => handleRejectLog(log.id)}
-                          className="px-4 py-2 rounded-lg border border-red-200 text-red-700 text-xs font-bold hover:bg-red-50 transition"
+                          className="px-4 py-2 rounded-lg border border-red-400/35 bg-red-500/10 text-red-200 text-xs font-bold hover:bg-red-500/20 transition"
                         >
                           Request Changes
                         </button>
                         <button
                           type="button"
                           onClick={() => handleApproveLog(log.id)}
-                          className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold uppercase tracking-wider transition shadow"
+                          className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition shadow"
                         >
                           Approve & Credit Hours
                         </button>
@@ -524,16 +532,16 @@ const AdminDashboardPage = () => {
         {activeTab === 'courses' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Course Form */}
-            <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-md space-y-4">
-              <div className="flex items-center justify-between border-b pb-3">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-[#C68A2B]" />
-                  <h2 className="text-base font-bold text-[#0a3d62]">
+                  <h2 className="text-base font-bold text-white">
                     {editingCourseId ? `Edit Course #${editingCourseId}` : 'Create Course & Pathways'}
                   </h2>
                 </div>
                 {editingCourseId && (
-                  <button type="button" onClick={resetCourseForm} className="text-xs text-slate-500 hover:underline">
+                  <button type="button" onClick={resetCourseForm} className="text-xs text-slate-300 hover:text-white hover:underline">
                     Cancel Edit
                   </button>
                 )}
@@ -541,91 +549,91 @@ const AdminDashboardPage = () => {
 
               <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Course Title *</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Course Title *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., Distributed Systems & Microservices"
                     value={courseForm.title}
                     onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Tech Stack *</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Tech Stack *</label>
                     <input
                       type="text"
                       required
                       placeholder="React / Node / Docker"
                       value={courseForm.technology}
                       onChange={(e) => setCourseForm({ ...courseForm, technology: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Duration *</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Duration *</label>
                     <input
                       type="text"
                       required
                       value={courseForm.duration}
                       onChange={(e) => setCourseForm({ ...courseForm, duration: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Curriculum Code</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Curriculum Code</label>
                     <input
                       type="text"
                       placeholder="DFX-CSE-INT-2026-05"
                       value={courseForm.curriculumCode}
                       onChange={(e) => setCourseForm({ ...courseForm, curriculumCode: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 font-mono focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Max Cohort Seats</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Max Cohort Seats</label>
                     <input
                       type="number"
                       min="5"
                       value={courseForm.maxSeats}
                       onChange={(e) => setCourseForm({ ...courseForm, maxSeats: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Description</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Description</label>
                   <textarea
                     rows={2}
                     placeholder="Course scope and project expectations..."
                     value={courseForm.description}
                     onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Linked Enterprise Practice</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Linked Enterprise Practice</label>
                   <select
                     value={courseForm.linkedServiceId}
                     onChange={(e) => setCourseForm({ ...courseForm, linkedServiceId: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                    className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
                   >
                     {SERVICE_PRACTICES.map((s) => (
-                      <option key={s.id} value={s.id}>{s.title}</option>
+                      <option className="bg-[#061e33] text-white" key={s.id} value={s.id}>{s.title}</option>
                     ))}
                   </select>
                 </div>
 
                 {/* Course-to-Course Interconnections */}
-                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                  <div className="font-bold text-[#0a3d62] uppercase flex items-center gap-1.5">
+                <div className="bg-[#041221]/75 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+                  <div className="font-bold text-slate-200 uppercase flex items-center gap-1.5">
                     <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Prerequisite Courses
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -637,7 +645,7 @@ const AdminDashboardPage = () => {
                           type="button"
                           onClick={() => toggleCourseConnection('prerequisiteCourseIds', c.id)}
                           className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
-                            active ? 'bg-[#0a3d62] text-white border-[#0a3d62]' : 'bg-white text-slate-700 border-slate-300'
+                            active ? 'bg-[#C68A2B] text-slate-950 border-[#C68A2B]' : 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10'
                           }`}
                         >
                           ← {c.title}
@@ -646,7 +654,7 @@ const AdminDashboardPage = () => {
                     })}
                   </div>
 
-                  <div className="font-bold text-[#1F4E5F] uppercase pt-1 flex items-center gap-1.5">
+                  <div className="font-bold text-[#e0a648] uppercase pt-1 flex items-center gap-1.5">
                     <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Next / Advanced Courses
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -658,7 +666,7 @@ const AdminDashboardPage = () => {
                           type="button"
                           onClick={() => toggleCourseConnection('nextCourseIds', c.id)}
                           className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
-                            active ? 'bg-[#1F4E5F] text-white border-[#1F4E5F]' : 'bg-white text-slate-700 border-slate-300'
+                            active ? 'bg-[#1F4E5F] text-white border-[#C68A2B]/60' : 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10'
                           }`}
                         >
                           → {c.title}
@@ -668,18 +676,19 @@ const AdminDashboardPage = () => {
                   </div>
                 </div>
 
-                <label className="flex items-center gap-2 font-semibold text-slate-700">
+                <label className="flex items-center gap-2 font-semibold text-slate-200">
                   <input
                     type="checkbox"
                     checked={courseForm.isActive}
                     onChange={(e) => setCourseForm({ ...courseForm, isActive: e.target.checked })}
+                    className="rounded border-white/30 bg-[#041221]"
                   />
                   Course Active & Open for Student Enrollment
                 </label>
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold uppercase tracking-wider transition shadow"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition shadow"
                 >
                   {editingCourseId ? 'Update Course & Interconnections' : 'Publish New Course'}
                 </button>
@@ -689,14 +698,14 @@ const AdminDashboardPage = () => {
             {/* Courses Directory */}
             <div className="lg:col-span-7 space-y-4">
               {courses.map((c) => (
-                <div key={c.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3 text-xs">
+                <div key={c.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-3 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#fdf8ee] text-[#C68A2B] border border-[#C68A2B]/30">
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
                         {c.curriculumCode}
                       </span>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        c.isActive !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+                        c.isActive !== false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'
                       }`}>
                         {c.isActive !== false ? 'ACTIVE' : 'ARCHIVED'}
                       </span>
@@ -706,34 +715,34 @@ const AdminDashboardPage = () => {
                       <button
                         type="button"
                         onClick={() => startEditCourse(c)}
-                        className="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-[#0a3d62] font-bold inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 font-bold inline-flex items-center gap-1"
                       >
                         <Edit3 className="w-3.5 h-3.5" /> Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteCourse(c.id)}
-                        className="px-2.5 py-1 rounded-lg border border-red-200 hover:bg-red-50 text-red-700 font-bold inline-flex items-center gap-1"
+                        className="px-2.5 py-1 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 text-red-200 font-bold inline-flex items-center gap-1"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Delete
                       </button>
                     </div>
                   </div>
 
-                  <h3 className="text-base font-bold text-[#0a3d62]">{c.title}</h3>
-                  <div className="text-slate-600">{c.technology} • {c.duration} • Seats: {c.enrolledCount || 0}/{c.maxSeats}</div>
+                  <h3 className="text-base font-bold text-white">{c.title}</h3>
+                  <div className="text-slate-300">{c.technology} • {c.duration} • Seats: {c.enrolledCount || 0}/{c.maxSeats}</div>
 
-                  <div className="bg-slate-50 p-3 rounded-xl border border-slate-200/80 space-y-1 text-[11px]">
+                  <div className="bg-[#041221]/75 p-3 rounded-xl border border-white/10 space-y-1 text-[11px] text-slate-300">
                     <div>
-                      <strong>Prerequisites:</strong>{' '}
+                      <strong className="text-white">Prerequisites:</strong>{' '}
                       {(c.interconnections?.prerequisites || []).map((p) => p.title).join(', ') || 'None (Foundation)'}
                     </div>
                     <div>
-                      <strong>Next Interconnected Courses:</strong>{' '}
+                      <strong className="text-white">Next Interconnected Courses:</strong>{' '}
                       {(c.interconnections?.nextTracks || []).map((n) => n.title).join(', ') || 'Terminal Capstone'}
                     </div>
                     {c.interconnections?.linkedService && (
-                      <div><strong>Linked Enterprise Service:</strong> {c.interconnections.linkedService.title}</div>
+                      <div><strong className="text-white">Linked Enterprise Service:</strong> {c.interconnections.linkedService.title}</div>
                     )}
                   </div>
                 </div>
@@ -745,27 +754,27 @@ const AdminDashboardPage = () => {
         {/* TAB 3: CERTIFICATES ISSUANCE & LEDGER GOVERNANCE */}
         {activeTab === 'certificates' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-white p-7 rounded-2xl border border-slate-200 shadow-md space-y-5">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
               <div>
-                <h2 className="text-lg font-bold text-[#0a3d62]">Issue Cryptographic Certificate</h2>
-                <span className="text-xs text-slate-500">
+                <h2 className="text-lg font-bold text-white">Issue Cryptographic Certificate</h2>
+                <span className="text-xs text-slate-300">
                   Generates a unique Certificate ID and SHA-256 tamper-proof ledger record
                 </span>
               </div>
 
               <form onSubmit={handleIssueCertificate} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
                     Intern Enrollment *
                   </label>
                   {enrollments.length > 0 ? (
                     <select
                       value={enrollmentIdToCertify}
                       onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
-                      className="w-full px-3 py-2 border rounded-lg text-xs"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
                     >
                       {enrollments.map((enr) => (
-                        <option key={enr.id} value={String(enr.id)}>
+                        <option className="bg-[#061e33] text-white" key={enr.id} value={String(enr.id)}>
                           #{enr.id} — {enr.user?.name || 'Student'} ({enr.internship?.title || 'Track'})
                         </option>
                       ))}
@@ -777,13 +786,13 @@ const AdminDashboardPage = () => {
                       placeholder="Enter Enrollment ID (students must enroll first)"
                       value={enrollmentIdToCertify}
                       onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
-                      className="w-full px-3 py-2 border rounded-lg text-xs"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                     />
                   )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
                     Capstone Project Title *
                   </label>
                   <input
@@ -792,73 +801,73 @@ const AdminDashboardPage = () => {
                     placeholder="e.g., Enterprise Microservices & React Analytics Platform"
                     value={projectTitle}
                     onChange={(e) => setProjectTitle(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:border-[#0a3d62]"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
                     Evaluation Grade *
                   </label>
                   <select
                     value={grade}
                     onChange={(e) => setGrade(e.target.value)}
-                    className="w-full px-3 py-2 border rounded-lg text-xs"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
                   >
-                    <option value="Distinction (A+)">Distinction (A+)</option>
-                    <option value="First Class (A)">First Class (A)</option>
-                    <option value="Second Class (B+)">Second Class (B+)</option>
+                    <option className="bg-[#061e33] text-white" value="Distinction (A+)">Distinction (A+)</option>
+                    <option className="bg-[#061e33] text-white" value="First Class (A)">First Class (A)</option>
+                    <option className="bg-[#061e33] text-white" value="Second Class (B+)">Second Class (B+)</option>
                   </select>
                 </div>
 
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold text-xs uppercase tracking-wider transition shadow"
+                  className="btn-sheen px-6 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow"
                 >
                   Publish Certificate
                 </button>
               </form>
 
               {issuedCert && (
-                <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs space-y-2 mt-4">
-                  <div className="text-emerald-700 font-bold">✓ Certificate Successfully Published</div>
-                  <div>ID: <strong className="font-mono">{issuedCert.certificateId}</strong></div>
-                  <div>SHA-256 Hash: <span className="font-mono text-[10px] break-all">{issuedCert.uniqueHash}</span></div>
+                <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2 mt-4">
+                  <div className="text-emerald-300 font-bold">✓ Certificate Successfully Published</div>
+                  <div>ID: <strong className="font-mono text-[#e0a648]">{issuedCert.certificateId}</strong></div>
+                  <div>SHA-256 Hash: <span className="font-mono text-[10px] break-all text-slate-300">{issuedCert.uniqueHash}</span></div>
                 </div>
               )}
             </div>
 
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+            <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Award className="w-5 h-5 text-[#C68A2B]" />
-                  <h3 className="text-base font-bold text-[#0a3d62]">Issued Certificates Ledger ({certificates.length})</h3>
+                  <h3 className="text-base font-bold text-white">Issued Certificates Ledger ({certificates.length})</h3>
                 </div>
               </div>
               {certificates.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-500">
+                <div className="p-10 text-center text-xs text-slate-400">
                   No certificates issued yet. Select an enrollment on the left to publish a SHA-256 certificate.
                 </div>
               ) : (
-                <div className="divide-y divide-slate-100">
+                <div className="divide-y divide-white/10">
                   {certificates.map((c) => (
                     <div key={c.id} className="p-5 flex flex-wrap items-center justify-between gap-4 text-xs">
                       <div className="space-y-1">
-                        <div className="font-bold text-[#0a3d62]">
-                          {c.studentName} • <span className="font-mono">{c.certificateId}</span>
+                        <div className="font-bold text-white">
+                          {c.studentName} • <span className="font-mono text-[#e0a648]">{c.certificateId}</span>
                         </div>
-                        <div className="text-slate-600">{c.internshipTitle} • {c.gradeOrEvaluation}</div>
+                        <div className="text-slate-300">{c.internshipTitle} • {c.gradeOrEvaluation}</div>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          c.isRevoked ? 'bg-red-100 text-red-800' : 'bg-emerald-100 text-emerald-800'
+                          c.isRevoked ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'
                         }`}>
                           {c.isRevoked ? 'REVOKED' : 'VALID'}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleToggleRevokeCert(c.id)}
-                          className="px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100 font-bold text-[11px]"
+                          className="px-3 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-white font-bold text-[11px]"
                         >
                           {c.isRevoked ? 'Reinstate' : 'Revoke'}
                         </button>
@@ -874,10 +883,10 @@ const AdminDashboardPage = () => {
         {/* TAB 4: INSTITUTIONAL MOUS CRUD */}
         {activeTab === 'mous' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-md space-y-4">
-              <div className="flex items-center gap-2 border-b pb-3">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+              <div className="flex items-center gap-2 border-b border-white/10 pb-3">
                 <School className="w-5 h-5 text-[#C68A2B]" />
-                <h2 className="text-base font-bold text-[#0a3d62]">
+                <h2 className="text-base font-bold text-white">
                   {editingMouId ? `Edit MOU #${editingMouId}` : 'Register Institutional MOU'}
                 </h2>
               </div>
@@ -889,7 +898,7 @@ const AdminDashboardPage = () => {
                   placeholder="College / University Full Name *"
                   value={mouForm.collegeName}
                   onChange={(e) => setMouForm({ ...mouForm, collegeName: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <input
@@ -897,14 +906,14 @@ const AdminDashboardPage = () => {
                     placeholder="Institution Code"
                     value={mouForm.collegeCode}
                     onChange={(e) => setMouForm({ ...mouForm, collegeCode: e.target.value })}
-                    className="px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 font-mono focus:outline-none focus:border-[#C68A2B]"
                   />
                   <input
                     type="number"
                     placeholder="Active Interns"
                     value={mouForm.activeInternsCount}
                     onChange={(e) => setMouForm({ ...mouForm, activeInternsCount: e.target.value })}
-                    className="px-3 py-2 border border-slate-300 rounded-lg"
+                    className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
                 <input
@@ -913,38 +922,38 @@ const AdminDashboardPage = () => {
                   placeholder="Faculty Coordinator / Dean *"
                   value={mouForm.contactPerson}
                   onChange={(e) => setMouForm({ ...mouForm, contactPerson: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
                 <input
                   type="email"
                   placeholder="Coordinator Email"
                   value={mouForm.contactEmail}
                   onChange={(e) => setMouForm({ ...mouForm, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Sign Date</label>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase mb-1">Sign Date</label>
                     <input
                       type="date"
                       value={mouForm.mouSignDate}
                       onChange={(e) => setMouForm({ ...mouForm, mouSignDate: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-500 uppercase mb-1">Valid Until</label>
+                    <label className="block text-[10px] font-bold text-slate-300 uppercase mb-1">Valid Until</label>
                     <input
                       type="date"
                       value={mouForm.validUntil}
                       onChange={(e) => setMouForm({ ...mouForm, validUntil: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                 </div>
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold uppercase tracking-wider transition"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition"
                 >
                   {editingMouId ? 'Update MOU' : 'Publish Institutional MOU'}
                 </button>
@@ -953,15 +962,15 @@ const AdminDashboardPage = () => {
 
             <div className="lg:col-span-7 space-y-4">
               {mous.length === 0 ? (
-                <div className="bg-white p-10 rounded-2xl border border-slate-200 text-center text-xs text-slate-500">
+                <div className="bg-[#071c30]/75 backdrop-blur-xl p-10 rounded-2xl border border-white/15 text-center text-xs text-slate-400">
                   No college MOUs recorded yet. Add executed partner agreements using the form.
                 </div>
               ) : (
                 mous.map((m) => (
-                  <div key={m.id} className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4 text-xs">
+                  <div key={m.id} className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-2xl border border-white/15 shadow-lg flex flex-wrap items-center justify-between gap-4 text-xs">
                     <div className="space-y-1">
-                      <strong className="text-sm text-[#0a3d62] block">{m.collegeName}</strong>
-                      <div className="text-slate-600">{m.contactPerson} • {m.contactEmail}</div>
+                      <strong className="text-sm text-white block">{m.collegeName}</strong>
+                      <div className="text-slate-300">{m.contactPerson} • {m.contactEmail}</div>
                       <div className="text-[11px] text-slate-400">Code: {m.collegeCode} • Valid Until: {m.validUntil}</div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -971,14 +980,14 @@ const AdminDashboardPage = () => {
                           setEditingMouId(m.id);
                           setMouForm(m);
                         }}
-                        className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-100 font-bold text-[#0a3d62]"
+                        className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 font-bold text-slate-200"
                       >
                         Edit
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteMou(m.id)}
-                        className="px-3 py-1.5 rounded-lg border border-red-200 hover:bg-red-50 font-bold text-red-700"
+                        className="px-3 py-1.5 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 font-bold text-red-200"
                       >
                         Delete
                       </button>
@@ -993,30 +1002,30 @@ const AdminDashboardPage = () => {
         {/* TAB 5: GRIEVANCE REDRESSAL */}
         {activeTab === 'grievances' && (
           <div className="space-y-4">
-            <h2 className="text-lg font-bold text-[#0a3d62]">Student Grievance Redressal</h2>
+            <h2 className="text-lg font-bold text-white">Student Grievance Redressal</h2>
             {grievances.length === 0 ? (
-              <div className="bg-white p-12 text-center rounded-2xl border border-slate-200 text-slate-500 text-xs">
+              <div className="bg-[#071c30]/75 backdrop-blur-xl p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
                 No student grievance tickets submitted. All student matters and ombudsman pipelines are clear.
               </div>
             ) : (
               grievances.map((g) => (
-                <div key={g.id} className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-                    <span className="text-xs font-bold text-slate-900">{g.studentName} • Ticket #{g.id}</span>
+                <div key={g.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <span className="text-xs font-bold text-white">{g.studentName} • Ticket #{g.id}</span>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      g.status === 'RESOLVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                      g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
                     }`}>
                       {g.status}
                     </span>
                   </div>
-                  <div className="text-xs text-slate-700 space-y-1">
-                    <div><strong>Category:</strong> {g.category}</div>
-                    <div><strong>Subject:</strong> {g.subject}</div>
-                    <p className="text-slate-600 bg-slate-50 p-2.5 rounded">{g.description}</p>
+                  <div className="text-xs text-slate-300 space-y-1">
+                    <div><strong className="text-white">Category:</strong> {g.category}</div>
+                    <div><strong className="text-white">Subject:</strong> {g.subject}</div>
+                    <p className="text-slate-300 bg-[#041221]/75 p-2.5 rounded border border-white/10">{g.description}</p>
                   </div>
                   {g.adminResponse ? (
-                    <div className="text-xs text-slate-800 bg-[#fdf8ee] p-3 rounded-lg border border-[#C68A2B]/30">
-                      <strong className="text-[#C68A2B] block mb-0.5">Ombudsman Resolution:</strong>
+                    <div className="text-xs text-slate-200 bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35">
+                      <strong className="text-[#e0a648] block mb-0.5">Ombudsman Resolution:</strong>
                       {g.adminResponse}
                     </div>
                   ) : (
@@ -1026,12 +1035,12 @@ const AdminDashboardPage = () => {
                         placeholder="Enter resolution notes for this ticket..."
                         value={resolutionText[g.id] || ''}
                         onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })}
-                        className="flex-1 px-3 py-2 border rounded-lg text-xs"
+                        className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                       />
                       <button
                         type="button"
                         onClick={() => handleResolveGrievance(g.id)}
-                        className="px-4 py-2 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-bold transition shrink-0"
+                        className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-bold transition shrink-0"
                       >
                         Mark Resolved
                       </button>
@@ -1046,56 +1055,56 @@ const AdminDashboardPage = () => {
         {/* TAB 6: USERS & ROLE ACCESS CRUD */}
         {activeTab === 'users' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-white p-6 sm:p-7 rounded-2xl border border-slate-200 shadow-md space-y-5">
-              <div className="flex items-center gap-2 border-b pb-3">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
+              <div className="flex items-center gap-2 border-b border-white/10 pb-3">
                 <UserPlus className="w-5 h-5 text-[#C68A2B]" />
                 <div>
-                  <h2 className="text-base font-bold text-[#0a3d62]">Provision Authorized Account</h2>
-                  <span className="text-[11px] text-slate-500">Create Evaluator, Admin, or Student access</span>
+                  <h2 className="text-base font-bold text-white">Provision Authorized Account</h2>
+                  <span className="text-[11px] text-slate-300">Create Evaluator, Admin, or Student access</span>
                 </div>
               </div>
 
               <form onSubmit={handleProvisionUser} className="space-y-3.5 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Full Name *</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Full Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., Prof. Anita Menon"
                     value={newUserForm.name}
                     onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0a3d62]"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 uppercase mb-1">Official Email *</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Official Email *</label>
                   <input
                     type="email"
                     required
                     placeholder="evaluator@college.edu.in"
                     value={newUserForm.email}
                     onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0a3d62]"
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Assigned Role *</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Assigned Role *</label>
                     <select
                       value={newUserForm.role}
                       onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:border-[#0a3d62]"
+                      className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
                     >
-                      <option value="ROLE_EVALUATOR">ROLE_EVALUATOR (Evaluator)</option>
-                      <option value="ROLE_ADMIN">ROLE_ADMIN (Admin)</option>
-                      <option value="ROLE_STUDENT">ROLE_STUDENT (Student)</option>
+                      <option className="bg-[#061e33] text-white" value="ROLE_EVALUATOR">ROLE_EVALUATOR (Evaluator)</option>
+                      <option className="bg-[#061e33] text-white" value="ROLE_ADMIN">ROLE_ADMIN (Admin)</option>
+                      <option className="bg-[#061e33] text-white" value="ROLE_STUDENT">ROLE_STUDENT (Student)</option>
                     </select>
                   </div>
 
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Initial Password *</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Initial Password *</label>
                     <input
                       type="password"
                       required
@@ -1103,55 +1112,55 @@ const AdminDashboardPage = () => {
                       placeholder="Min 8 characters"
                       value={newUserForm.password}
                       onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0a3d62]"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Institution / Unit</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Institution / Unit</label>
                     <input
                       type="text"
                       placeholder="University or Dept"
                       value={newUserForm.organizationOrCollege}
                       onChange={(e) => setNewUserForm({ ...newUserForm, organizationOrCollege: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0a3d62]"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-700 uppercase mb-1">Staff / Roll ID</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Staff / Roll ID</label>
                     <input
                       type="text"
                       placeholder="e.g., EVAL-2026-01"
                       value={newUserForm.enrollmentNumber}
                       onChange={(e) => setNewUserForm({ ...newUserForm, enrollmentNumber: e.target.value })}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-[#0a3d62]"
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                     />
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  className="w-full py-2.5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-bold uppercase tracking-wider transition shadow"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition shadow"
                 >
                   Authorize & Create Account
                 </button>
               </form>
             </div>
 
-            <div className="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-              <div className="p-5 border-b border-slate-200 flex items-center justify-between">
+            <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-[#C68A2B]" />
-                  <h2 className="text-base font-bold text-[#0a3d62]">Role Access Directory</h2>
+                  <h2 className="text-base font-bold text-white">Role Access Directory</h2>
                 </div>
-                <span className="text-xs text-slate-500">{usersList.length} Accounts</span>
+                <span className="text-xs text-slate-300">{usersList.length} Accounts</span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 uppercase border-b border-slate-200 font-bold">
+                  <thead className="bg-[#041221]/80 text-slate-300 uppercase border-b border-white/10 font-bold">
                     <tr>
                       <th className="py-3 px-4">User</th>
                       <th className="py-3 px-4">Role Assignment</th>
@@ -1159,12 +1168,12 @@ const AdminDashboardPage = () => {
                       <th className="py-3 px-4 text-right">Controls</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/10">
                     {usersList.map((u) => (
-                      <tr key={u.id} className="hover:bg-slate-50/70">
+                      <tr key={u.id} className="hover:bg-white/5">
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-slate-900">{u.name}</div>
-                          <div className="text-[11px] text-slate-500 font-mono">{u.email}</div>
+                          <div className="font-bold text-white">{u.name}</div>
+                          <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
                         </td>
                         <td className="py-3.5 px-4">
                           <select
@@ -1172,16 +1181,16 @@ const AdminDashboardPage = () => {
                             disabled={u.id === user?.id}
                             value={u.role}
                             onChange={(e) => handleRoleChange(u, e.target.value)}
-                            className="px-2 py-1 rounded bg-white border border-slate-200 font-mono text-[10px] font-bold text-[#0a3d62] disabled:opacity-60"
+                            className="px-2 py-1 rounded bg-[#041221] border border-white/15 font-mono text-[10px] font-bold text-slate-200 disabled:opacity-60"
                           >
-                            <option value="ROLE_STUDENT">ROLE_STUDENT</option>
-                            <option value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
-                            <option value="ROLE_ADMIN">ROLE_ADMIN</option>
+                            <option className="bg-[#061e33] text-white" value="ROLE_STUDENT">ROLE_STUDENT</option>
+                            <option className="bg-[#061e33] text-white" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
+                            <option className="bg-[#061e33] text-white" value="ROLE_ADMIN">ROLE_ADMIN</option>
                           </select>
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            u.status === 'ACTIVE' ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                            u.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
                           }`}>
                             {u.status}
                           </span>
@@ -1194,8 +1203,8 @@ const AdminDashboardPage = () => {
                               onClick={() => handleToggleUserStatus(u)}
                               className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition disabled:opacity-40 ${
                                 u.status === 'ACTIVE'
-                                  ? 'border-amber-200 text-amber-800 hover:bg-amber-50'
-                                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                                  ? 'border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
+                                  : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
                               }`}
                             >
                               {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
@@ -1204,7 +1213,7 @@ const AdminDashboardPage = () => {
                               type="button"
                               disabled={u.id === user?.id}
                               onClick={() => handleDeleteUser(u)}
-                              className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                              className="p-1.5 rounded-lg border border-red-400/35 bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-40"
                               title="Delete Account"
                             >
                               <Trash2 className="w-3.5 h-3.5" />

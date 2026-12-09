@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 
 // Common Components
@@ -7,6 +8,7 @@ import Navbar from './components/common/Navbar';
 import Ambient3DBackground from './components/common/Ambient3DBackground';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
 // Public Pages
 import LandingPage from './pages/public/LandingPage';
@@ -40,7 +42,7 @@ function ScrollManager() {
       };
 
       if (!attemptScroll()) {
-        const timer = setTimeout(attemptScroll, 150);
+        const timer = setTimeout(attemptScroll, 180);
         return () => clearTimeout(timer);
       }
     } else {
@@ -51,65 +53,80 @@ function ScrollManager() {
   return null;
 }
 
+function AnimatedRoutes() {
+  const location = useLocation();
+
+  return (
+    <AnimatePresence mode="wait">
+      <PageTransition key={location.pathname}>
+        <Routes location={location}>
+          {/* Public Routes */}
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/services" element={<ServicesPage />} />
+          <Route path="/internships" element={<InternshipCatalogPage />} />
+          <Route path="/mous" element={<MOUAccreditationPage />} />
+          <Route path="/grievance" element={<GrievanceRedressalPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/privacy" element={<PrivacyPolicyPage />} />
+
+          {/* Protected Student Portal */}
+          <Route
+            path="/student/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['ROLE_STUDENT', 'ROLE_ADMIN']}>
+                <StudentDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Protected Evaluator Inspection Portal */}
+          <Route
+            path="/evaluator/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['ROLE_EVALUATOR', 'ROLE_ADMIN']}>
+                <EvaluatorDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Protected Admin Console */}
+          <Route
+            path="/admin/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
+                <AdminDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </PageTransition>
+    </AnimatePresence>
+  );
+}
+
 function App() {
   return (
-    <AuthProvider>
-      <Router>
-        <ScrollManager />
-        <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-          <Ambient3DBackground />
-          <Navbar />
-          <main className="flex-grow relative z-10">
-            <Routes>
-              {/* Public Routes */}
-              <Route path="/" element={<LandingPage />} />
-              <Route path="/services" element={<ServicesPage />} />
-              <Route path="/internships" element={<InternshipCatalogPage />} />
-              <Route path="/mous" element={<MOUAccreditationPage />} />
-              <Route path="/grievance" element={<GrievanceRedressalPage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/terms" element={<TermsOfServicePage />} />
-              <Route path="/privacy" element={<PrivacyPolicyPage />} />
-
-              {/* Protected Student Portal */}
-              <Route
-                path="/student/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['ROLE_STUDENT', 'ROLE_ADMIN']}>
-                    <StudentDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Protected Evaluator Inspection Portal */}
-              <Route
-                path="/evaluator/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['ROLE_EVALUATOR', 'ROLE_ADMIN']}>
-                    <EvaluatorDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Protected Admin Console */}
-              <Route
-                path="/admin/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['ROLE_ADMIN']}>
-                    <AdminDashboardPage />
-                  </ProtectedRoute>
-                }
-              />
-
-              {/* Fallback */}
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-          </main>
-          <Footer />
-        </div>
-      </Router>
-    </AuthProvider>
+    <MotionConfig reducedMotion="user">
+      <AuthProvider>
+        <Router>
+          <ScrollManager />
+          <ScrollProgressBar />
+          <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
+            <Ambient3DBackground />
+            <Navbar />
+            <main className="flex-grow relative z-10">
+              <AnimatedRoutes />
+            </main>
+            <Footer />
+          </div>
+        </Router>
+      </AuthProvider>
+    </MotionConfig>
   );
 }
 

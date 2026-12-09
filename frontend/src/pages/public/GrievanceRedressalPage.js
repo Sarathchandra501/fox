@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShieldAlert,
   Send,
@@ -6,6 +7,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const GrievanceRedressalPage = () => {
   const { isAuthenticated } = useAuth();
@@ -51,36 +53,50 @@ const GrievanceRedressalPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/92 backdrop-blur-md py-10 sm:py-14">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-transparent text-slate-100">
 
-        {/* Header */}
-        <div className="text-center space-y-3 mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#0a3d62]/10 border border-[#0a3d62]/20 text-[#0a3d62] text-xs font-bold uppercase tracking-wider">
+      {/* Translucent 3D Hero Band */}
+      <section className="bg-transparent text-white pt-10 sm:pt-14 pb-10 sm:pb-12">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
             <ShieldAlert className="w-4 h-4 text-[#C68A2B]" /> Student Support Desk
           </div>
-          <h1 className="text-3xl sm:text-4xl font-extrabold text-[#0a3d62]">
+          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white">
             Grievance &amp; Redressal Cell
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-200 max-w-xl mx-auto leading-relaxed">
             If something blocks your training, attendance review, or mentor feedback, raise a ticket here. Every request goes straight to our review desk and receives a response within 72 hours.
           </p>
         </div>
+      </section>
 
-        {/* Success Confirmation */}
+      {/* Translucent Form Content Band */}
+      <section className="bg-[#041323]/35 backdrop-blur-[2px] border-t border-white/10 py-10 sm:py-14">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+
+        {/* Success Confirmation or Submission Form */}
+        <AnimatePresence mode="wait">
         {submittedTicket ? (
-          <div className="bg-white rounded-2xl border-2 border-emerald-500 shadow-xl p-6 sm:p-8 text-center space-y-4">
-            <div className="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <motion.div
+            key="grievance-success"
+            initial={{ opacity: 0, scale: 0.96, y: 14, rotateX: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, y: -10, rotateX: -3 }}
+            transition={{ duration: 0.28, ease: MOTION_EASE }}
+            style={{ transformPerspective: 1100 }}
+            className="bg-[#071c30]/90 backdrop-blur-xl rounded-2xl border border-emerald-400/50 shadow-2xl p-6 sm:p-8 text-center space-y-4"
+          >
+            <div className="w-14 h-14 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-400 flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-bold text-[#0a3d62]">Request Logged</h3>
-            <p className="text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
-              Your ticket is saved under <strong className="text-slate-900 font-mono">#{submittedTicket.id}</strong>. Our review team responds within 72 hours.
+            <h3 className="text-2xl font-bold text-white">Request Logged</h3>
+            <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+              Your ticket is saved under <strong className="text-[#e0a648] font-mono">#{submittedTicket.id}</strong>. Our review team responds within 72 hours.
             </p>
-            <div className="bg-slate-50 p-4 rounded-xl text-xs max-w-md mx-auto text-left space-y-1.5 border border-slate-200">
-              <div><strong>Category:</strong> {submittedTicket.category}</div>
-              <div><strong>Subject:</strong> {submittedTicket.subject}</div>
-              <div><strong>Status:</strong> <span className="text-amber-700 font-bold">{submittedTicket.status}</span></div>
+            <div className="bg-[#041221]/75 p-4 rounded-xl text-xs max-w-md mx-auto text-left space-y-1.5 border border-white/[0.08] text-slate-200">
+              <div><strong className="text-slate-400">Category:</strong> {submittedTicket.category}</div>
+              <div><strong className="text-slate-400">Subject:</strong> {submittedTicket.subject}</div>
+              <div><strong className="text-slate-400">Status:</strong> <span className="text-[#e0a648] font-bold">{submittedTicket.status}</span></div>
             </div>
             <button
               type="button"
@@ -89,23 +105,35 @@ const GrievanceRedressalPage = () => {
                 setSubject('');
                 setDescription('');
               }}
-              className="h-10 px-5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-semibold text-xs transition"
+              className="btn-sheen h-10 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-xs transition"
             >
               Submit Another Request
             </button>
-          </div>
+          </motion.div>
         ) : (
           /* Grievance Submission Form */
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-md p-6 sm:p-8">
-            <h2 className="text-xl font-bold text-[#0a3d62] mb-1">
+          <motion.div
+            key="grievance-form"
+            initial={{ opacity: 0, y: 14, rotateX: 3 }}
+            animate={{ opacity: 1, y: 0, rotateX: 0 }}
+            exit={{ opacity: 0, y: -10, rotateX: -2 }}
+            transition={{ duration: 0.26, ease: MOTION_EASE }}
+            style={{ transformPerspective: 1100 }}
+          >
+          <DepthSurface3D
+            tiltStrength={1.8}
+            spotlightColor="rgba(255, 255, 255, 0.04)"
+            className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl p-6 sm:p-8"
+          >
+            <h2 className="text-xl font-bold text-white mb-1">
               Submit a Request
             </h2>
-            <p className="text-sm text-slate-500 mb-6">
+            <p className="text-sm text-slate-300 mb-6">
               Share clear details below so we can look into it quickly and fairly.
             </p>
 
             {error && (
-              <div className="mb-6 p-4 rounded-xl bg-red-50 text-red-700 text-sm border border-red-200">
+              <div className="mb-6 p-4 rounded-xl bg-red-500/15 text-red-200 text-sm border border-red-400/35">
                 {error}
               </div>
             )}
@@ -113,42 +141,42 @@ const GrievanceRedressalPage = () => {
             <form onSubmit={handleSubmit} className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
                     Category *
                   </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
-                    className="w-full h-11 px-3 border border-slate-300 rounded-xl text-sm text-slate-800 bg-white focus:outline-none focus:border-[#0a3d62]"
+                    className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
                   >
-                    <option value="TECHNICAL_MENTORSHIP">Mentorship &amp; Code Reviews</option>
-                    <option value="ATTENDANCE_LOGS">Attendance &amp; Daily Logs</option>
-                    <option value="CERTIFICATION">Credits &amp; Completion Records</option>
-                    <option value="HARASSMENT_ETHICS">Conduct &amp; Workplace Ethics</option>
-                    <option value="INFRASTRUCTURE">Portal or Tools Access</option>
-                    <option value="OTHER">Other Issue</option>
+                    <option className="bg-[#061e33] text-white" value="TECHNICAL_MENTORSHIP">Mentorship &amp; Code Reviews</option>
+                    <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance &amp; Daily Logs</option>
+                    <option className="bg-[#061e33] text-white" value="CERTIFICATION">Credits &amp; Completion Records</option>
+                    <option className="bg-[#061e33] text-white" value="HARASSMENT_ETHICS">Conduct &amp; Workplace Ethics</option>
+                    <option className="bg-[#061e33] text-white" value="INFRASTRUCTURE">Portal or Tools Access</option>
+                    <option className="bg-[#061e33] text-white" value="OTHER">Other Issue</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
                     Priority *
                   </label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
-                    className="w-full h-11 px-3 border border-slate-300 rounded-xl text-sm text-slate-800 bg-white focus:outline-none focus:border-[#0a3d62]"
+                    className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
                   >
-                    <option value="LOW">Low — General Question</option>
-                    <option value="MEDIUM">Medium — Standard Issue</option>
-                    <option value="HIGH">High — Blocking My Work</option>
-                    <option value="CRITICAL">Critical — Urgent Attention</option>
+                    <option className="bg-[#061e33] text-white" value="LOW">Low — General Question</option>
+                    <option className="bg-[#061e33] text-white" value="MEDIUM">Medium — Standard Issue</option>
+                    <option className="bg-[#061e33] text-white" value="HIGH">High — Blocking My Work</option>
+                    <option className="bg-[#061e33] text-white" value="CRITICAL">Critical — Urgent Attention</option>
                   </select>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
                   Subject *
                 </label>
                 <input
@@ -157,12 +185,12 @@ const GrievanceRedressalPage = () => {
                   placeholder="Short summary of the issue..."
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  className="w-full h-11 px-3.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62]"
+                  className="w-full h-11 px-3.5 bg-[#041221]/80 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
                   Details *
                 </label>
                 <textarea
@@ -171,7 +199,7 @@ const GrievanceRedressalPage = () => {
                   placeholder="Tell us what happened, along with any relevant dates or module names..."
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full p-3.5 border border-slate-300 rounded-xl text-sm text-slate-800 focus:outline-none focus:border-[#0a3d62]"
+                  className="w-full p-3.5 bg-[#041221]/80 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
 
@@ -179,17 +207,20 @@ const GrievanceRedressalPage = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full sm:w-auto h-11 px-6 bg-[#0a3d62] hover:bg-[#3c6382] text-white text-sm font-semibold rounded-xl transition shadow inline-flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="btn-sheen w-full sm:w-auto h-11 px-6 bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-sm font-bold rounded-xl transition shadow inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4 text-[#C68A2B]" />
+                  <Send className="w-4 h-4" />
                   <span>{submitting ? 'Submitting...' : 'Submit Ticket'}</span>
                 </button>
               </div>
             </form>
-          </div>
+          </DepthSurface3D>
+          </motion.div>
         )}
+        </AnimatePresence>
 
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

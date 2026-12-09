@@ -282,7 +282,7 @@ let internships = [
     curriculumCode: 'DFX-CSE-INT-2026-03',
     isActive: true,
     linkedServiceId: 'branding-identity',
-    linkedServiceTitle: 'Branding, UI/UX & Corporate Identity',
+    linkedServiceTitle: 'Branding & Graphic Design',
     prerequisiteCourseIds: [],
     nextCourseIds: [1],
     modules: [
@@ -613,13 +613,13 @@ const server = http.createServer((req, res) => {
         },
         {
           id: 'branding-identity',
-          title: 'Branding, UI/UX & Corporate Identity',
-          category: 'Creative Direction',
-          tagline: 'Comprehensive visual systems, design tokens, human-centered UI/UX, and brand guidelines.',
+          title: 'Branding & Graphic Design',
+          category: 'Graphic Design',
+          tagline: 'Comprehensive visual systems, graphic design, logo craft, and brand guidelines.',
           technologies: ['Figma Design Systems', 'Adobe CC', 'Tailwind CSS', 'Design Tokens'],
           features: [
             'Design System architecture and reusable component libraries',
-            'Human-centered UI/UX design with WCAG 2.1 AA accessibility compliance',
+            'Accessible visual layouts and digital graphics with clear contrast standards',
             'Corporate typography, color theory, and vector logo design',
             'User journey wireframing, high-fidelity prototypes & usability testing',
             'Comprehensive corporate brand governance manuals'

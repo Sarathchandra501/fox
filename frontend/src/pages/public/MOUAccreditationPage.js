@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ShieldCheck,
   FileCheck,
@@ -7,6 +8,8 @@ import {
   School
 } from 'lucide-react';
 import api from '../../services/api';
+import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
+import { StaggerGrid, StaggerItem, DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const MOUAccreditationPage = () => {
   const [mous, setMous] = useState([]);
@@ -23,69 +26,101 @@ const MOUAccreditationPage = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-50/92 backdrop-blur-md py-10 sm:py-14">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-transparent text-slate-100">
 
-        {/* Header */}
-        <div className="text-center max-w-2xl mx-auto mb-12 space-y-3">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#1F4E5F]/10 border border-[#1F4E5F]/20 text-[#1F4E5F] text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Collaborations
+      {/* Translucent 3D Hero Band */}
+      <section className="bg-transparent text-white pt-10 sm:pt-14 pb-10 sm:pb-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="max-w-2xl space-y-3">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Collaborations
+              </div>
+              <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+                College Partnerships &amp; MOUs
+              </h1>
+              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                We partner with engineering colleges and universities to provide structured, mentor-guided technical internships with clear faculty oversight.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="mailto:digifoxneotech@gmail.com?subject=Institutional%20MOU%20Partnership%20Request"
+                className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-md"
+              >
+                Request Partnership
+              </a>
+              <a
+                href="tel:+917780376984"
+                className="h-11 px-5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm inline-flex items-center justify-center transition backdrop-blur-md"
+              >
+                Call Academic Liaison
+              </a>
+            </div>
           </div>
-          <h1 className="text-3xl sm:text-5xl font-extrabold text-[#0a3d62]">
-            College Partnerships &amp; MOUs
-          </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-            We partner with engineering colleges and universities to provide structured, mentor-guided technical internships with clear faculty oversight.
-          </p>
         </div>
+      </section>
+
+      {/* Translucent Content Band */}
+      <section className="bg-[#041323]/35 backdrop-blur-[2px] border-t border-white/10 py-10 sm:py-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Status Notice */}
-        {mouNotice && (
-          <div className="mb-8 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center justify-between gap-3 animate-fade-in">
-            <span className="flex items-center gap-2 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> {mouNotice}
-            </span>
-            <button
-              type="button"
-              onClick={() => setMouNotice('')}
-              className="font-semibold hover:underline shrink-0 text-xs"
+        <AnimatePresence>
+          {mouNotice && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="mb-8 p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-sm flex items-center justify-between gap-3"
             >
-              Close
-            </button>
-          </div>
-        )}
+              <span className="flex items-center gap-2 font-medium">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> {mouNotice}
+              </span>
+              <button
+                type="button"
+                onClick={() => setMouNotice('')}
+                className="font-semibold hover:underline shrink-0 text-xs"
+              >
+                Close
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {mous.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-14">
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 mb-14">
             {mous.map((mou) => (
-              <div
-                key={mou.id}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-lg transition-all duration-300 p-6 flex flex-col justify-between"
+              <StaggerItem key={mou.id} className="h-full">
+              <PerspectiveCard3D
+                className="h-full bg-[#081e34] rounded-2xl border border-white/10 shadow-xl shadow-black/30 hover:border-[#C68A2B]/45 transition-colors duration-200 p-6"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <div className="w-11 h-11 rounded-xl bg-[#0a3d62]/5 border border-[#0a3d62]/10 flex items-center justify-center text-[#0a3d62]">
+                    <div className="w-11 h-11 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center text-white">
                       <School className="w-5 h-5 text-[#C68A2B]" />
                     </div>
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200 inline-flex items-center gap-1">
+                    <span className="text-xs font-semibold text-emerald-300 bg-emerald-500/15 px-2.5 py-1 rounded-full border border-emerald-400/30 inline-flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5" /> Active Partner
                     </span>
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900 leading-snug">
+                    <h3 className="text-lg font-bold text-white leading-snug">
                       {mou.collegeName}
                     </h3>
-                    <span className="text-xs font-mono text-slate-500 block mt-1">
+                    <span className="text-xs font-mono text-slate-400 block mt-1">
                       Code: {mou.collegeCode || mou.code || 'PARTNER'}
                     </span>
                   </div>
 
-                  <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-100 text-xs space-y-1">
-                    <div className="text-slate-800 font-semibold">
+                  <div className="bg-[#041221]/70 p-3.5 rounded-xl border border-white/10 text-xs space-y-1">
+                    <div className="text-slate-100 font-semibold">
                       {mou.contactPerson}
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-500 break-all">
+                    <div className="flex items-center gap-1.5 text-slate-300 break-all">
                       <Mail className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
                       <span>{mou.contactEmail}</span>
                     </div>
@@ -94,18 +129,18 @@ const MOUAccreditationPage = () => {
                   <div className="grid grid-cols-2 gap-3 text-xs pt-1">
                     <div>
                       <span className="text-slate-400 font-semibold block">Signed</span>
-                      <span className="font-semibold text-slate-800">{mou.mouSignDate}</span>
+                      <span className="font-semibold text-slate-200">{mou.mouSignDate}</span>
                     </div>
                     <div>
                       <span className="text-slate-400 font-semibold block">Valid Until</span>
-                      <span className="font-semibold text-[#0a3d62]">{mou.validUntil}</span>
+                      <span className="font-semibold text-[#e0a648]">{mou.validUntil}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="pt-5 border-t border-slate-100 mt-5 flex items-center justify-between gap-3">
-                  <div className="text-xs text-slate-600">
-                    Interns: <strong className="text-[#0a3d62]">{mou.activeInternsCount}</strong>
+                <div className="pt-5 border-t border-white/10 mt-5 flex items-center justify-between gap-3">
+                  <div className="text-xs text-slate-300">
+                    Interns: <strong className="text-white">{mou.activeInternsCount}</strong>
                   </div>
 
                   <a
@@ -116,55 +151,61 @@ const MOUAccreditationPage = () => {
                       e.preventDefault();
                       setMouNotice(`Active MOU record for ${mou.collegeName} is verified and on file.`);
                     }}
-                    className="h-9 px-3.5 rounded-lg bg-[#0a3d62] hover:bg-[#3c6382] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                    className="btn-sheen h-9 px-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 transition"
                   >
-                    <FileCheck className="w-3.5 h-3.5 text-[#C68A2B]" /> View MOU
+                    <FileCheck className="w-3.5 h-3.5" /> View MOU
                   </a>
                 </div>
-              </div>
+              </PerspectiveCard3D>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-8 text-center max-w-2xl mx-auto mb-14 space-y-3">
-            <div className="w-12 h-12 rounded-full bg-[#1F4E5F]/10 text-[#1F4E5F] flex items-center justify-center mx-auto">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-lg p-8 text-center max-w-2xl mx-auto mb-14 space-y-3">
+            <div className="w-12 h-12 rounded-full bg-white/[0.04] border border-white/[0.08] flex items-center justify-center mx-auto">
               <School className="w-6 h-6 text-[#C68A2B]" />
             </div>
-            <h3 className="text-lg font-bold text-[#0a3d62]">
+            <h3 className="text-lg font-bold text-white">
               Open for College Partnerships
             </h3>
-            <p className="text-sm text-slate-600 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed">
               We collaborate with engineering colleges to set up semester-aligned technical internships, mentor reviews, and faculty evaluation dashboards.
             </p>
           </div>
         )}
 
         {/* Partnership Request Box */}
-        <div className="bg-white rounded-2xl border-2 border-[#C68A2B]/40 shadow-lg p-6 sm:p-10">
+        <DepthSurface3D
+          tiltStrength={2}
+          spotlightColor="rgba(255, 255, 255, 0.045)"
+          className="bg-[#071c30]/80 backdrop-blur-xl rounded-2xl border border-white/10 hover:border-[#C68A2B]/40 shadow-xl p-6 sm:p-10 transition-colors"
+        >
           <div className="max-w-3xl">
-            <h2 className="text-2xl font-bold text-[#0a3d62] mb-3">
+            <h2 className="text-2xl font-bold text-white mb-3">
               Partner with DIGIFOX NEO TECHNOLOGIES
             </h2>
-            <p className="text-sm text-slate-600 leading-relaxed mb-6">
+            <p className="text-sm text-slate-300 leading-relaxed mb-6">
               Principals, Placement Directors, and Heads of Department can request an institutional MOU to onboard student cohorts with dedicated Evaluator Console access.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <a
                 href="mailto:digifoxneotech@gmail.com?subject=Institutional%20MOU%20Partnership%20Request"
-                className="h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+                className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
               >
                 Request Partnership
               </a>
               <a
                 href="tel:+917780376984"
-                className="h-11 px-5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-sm inline-flex items-center justify-center transition"
+                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
               >
                 Call Academic Liaison
               </a>
             </div>
           </div>
-        </div>
+        </DepthSurface3D>
 
-      </div>
+        </div>
+      </section>
     </div>
   );
 };

@@ -82,13 +82,13 @@ export const DEFAULT_SERVICES = [
     id: 'branding-identity',
     number: '05',
     title: 'Branding & Graphic Design',
-    category: 'Design & UX',
-    tagline: 'Design of coherent brands and user interfaces that help to ensure consistent communication and make the digital experience more usable.',
+    category: 'Graphic Design',
+    tagline: 'Design of coherent brands and visual interfaces that help ensure consistent communication across digital touchpoints.',
     featureHeading: 'Core Services',
     features: [
       'Branding and logo design',
-      'Website and app interface design',
-      'Research and design of user experience',
+      'Graphic systems and visual identity',
+      'Website and app interface layouts',
       'Digital graphics and branding guidelines'
     ],
     techLabel: 'Tools',

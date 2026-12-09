@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import {
   ShieldCheck,
   Printer,
@@ -143,11 +144,11 @@ const EvaluatorDashboardPage = () => {
     }) || [];
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10">
+    <div className="min-h-screen bg-transparent py-10 text-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Official Evaluator Header */}
-        <div className="bg-[#1F4E5F] text-white rounded-2xl p-6 sm:p-8 shadow-xl border-b-4 border-[#C68A2B] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:bg-[#1F4E5F]">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Evaluation & Institutional Audit Console
@@ -164,7 +165,7 @@ const EvaluatorDashboardPage = () => {
             <button
               type="button"
               onClick={() => window.print()}
-              className="h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold transition shadow inline-flex items-center gap-2"
+              className="btn-sheen h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-semibold transition shadow inline-flex items-center gap-2"
             >
               <Printer className="w-4 h-4" /> Export Report
             </button>
@@ -195,70 +196,70 @@ const EvaluatorDashboardPage = () => {
         />
 
         {statusMessage && (
-          <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2 print:hidden">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs flex items-center gap-2 print:hidden">
+            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span>{statusMessage}</span>
           </div>
         )}
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs print:hidden">
+          <div className="p-4 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs print:hidden">
             {errorMessage}
           </div>
         )}
 
         {/* Counters Matrix */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Students</span>
-            <span className="text-2xl font-extrabold text-[#0a3d62] block mt-1">
+            <span className="text-2xl font-extrabold text-white print:text-[#0a3d62] block mt-1">
               {auditData?.totalRegisteredStudents ?? 0}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">Registered Interns</span>
+            <span className="text-[10px] text-slate-400 font-medium">Registered Interns</span>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/[0.08] shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Active Interns</span>
-            <span className="text-2xl font-extrabold text-[#1F4E5F] block mt-1">
+            <span className="text-2xl font-extrabold text-slate-100 print:text-[#1F4E5F] block mt-1">
               {auditData?.activeInternshipsCount ?? 0}
             </span>
-            <span className="text-[10px] text-emerald-700 font-semibold">Live Daily Logging</span>
+            <span className="text-[10px] text-emerald-400 font-semibold">Live Daily Logging</span>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Completed</span>
-            <span className="text-2xl font-extrabold text-emerald-700 block mt-1">
+            <span className="text-2xl font-extrabold text-emerald-400 print:text-emerald-700 block mt-1">
               {auditData?.totalCompletedInternships ?? 0}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">Credits Awarded</span>
+            <span className="text-[10px] text-slate-400 font-medium">Credits Awarded</span>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Completion Rate</span>
-            <span className="text-2xl font-extrabold text-[#0a3d62] block mt-1">
+            <span className="text-2xl font-extrabold text-white print:text-[#0a3d62] block mt-1">
               {auditData?.overallCompletionRate ?? 0}%
             </span>
-            <span className="text-[10px] text-emerald-700 font-semibold">Live Audit Metric</span>
+            <span className="text-[10px] text-emerald-400 font-semibold">Live Audit Metric</span>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Verified MOUs</span>
-            <span className="text-2xl font-extrabold text-[#C68A2B] block mt-1">
+            <span className="text-2xl font-extrabold text-[#e0a648] block mt-1">
               {auditData?.totalInstitutionalMous ?? 0}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">Signed & Active</span>
+            <span className="text-[10px] text-slate-400 font-medium">Signed & Active</span>
           </div>
 
-          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm text-center">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Open Grievances</span>
-            <span className={`text-2xl font-extrabold block mt-1 ${(auditData?.pendingGrievances ?? 0) > 0 ? 'text-amber-600' : 'text-emerald-600'}`}>
+            <span className={`text-2xl font-extrabold block mt-1 ${(auditData?.pendingGrievances ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-400'}`}>
               {auditData?.pendingGrievances ?? 0}
             </span>
-            <span className="text-[10px] text-slate-500 font-medium">Live Queue Status</span>
+            <span className="text-[10px] text-slate-400 font-medium">Live Queue Status</span>
           </div>
         </div>
 
         {/* Evaluator Workspace Tabs */}
-        <div className="flex border-b border-slate-200 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap print:hidden">
+        <div className="flex border-b border-white/15 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap print:hidden">
           {[
             { id: 'roster', label: `Audit Roster & Remarks (${filteredRecords.length})` },
             { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
@@ -268,11 +269,18 @@ const EvaluatorDashboardPage = () => {
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`pb-3 text-xs font-bold uppercase tracking-wider transition border-b-2 shrink-0 ${
-                activeTab === tab.id ? 'border-[#1F4E5F] text-[#1F4E5F]' : 'border-transparent text-slate-500 hover:text-slate-800'
+              className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition shrink-0 ${
+                activeTab === tab.id ? 'text-[#e0a648]' : 'text-slate-400 hover:text-white'
               }`}
             >
               {tab.label}
+              {activeTab === tab.id && (
+                <motion.span
+                  layoutId="evaluator-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#C68A2B]"
+                />
+              )}
             </button>
           ))}
         </div>
@@ -280,7 +288,7 @@ const EvaluatorDashboardPage = () => {
         {/* TAB 1: AUDIT ROSTER & EVALUATOR REMARKS CRUD */}
         {activeTab === 'roster' && (
           <div className="space-y-6">
-            <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
+            <div className="bg-[#071c30]/75 backdrop-blur-xl p-4 rounded-xl border border-white/15 shadow-lg flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
               <div className="relative w-full sm:w-96">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
@@ -288,30 +296,30 @@ const EvaluatorDashboardPage = () => {
                   placeholder="Search student name, engineering college, or course..."
                   value={searchFilter}
                   onChange={(e) => setSearchFilter(e.target.value)}
-                  className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-[#0a3d62]"
+                  className="w-full pl-9 pr-4 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
-              <div className="text-xs text-slate-500 font-medium">
-                Showing <strong className="text-slate-900">{filteredRecords.length}</strong> audited student records
+              <div className="text-xs text-slate-300 font-medium">
+                Showing <strong className="text-white">{filteredRecords.length}</strong> audited student records
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
-              <div className="p-6 border-b border-slate-200 flex items-center justify-between">
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden print:bg-white print:text-slate-900">
+              <div className="p-6 border-b border-white/10 flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-[#0a3d62]">Auditable Student Internship Roster</h2>
-                  <span className="text-xs text-slate-500">
+                  <h2 className="text-lg font-bold text-white print:text-[#0a3d62]">Auditable Student Internship Roster</h2>
+                  <span className="text-xs text-slate-400">
                     Click Inspect & Evaluate to audit daily Git logs, module completion, and record evaluation remarks
                   </span>
                 </div>
-                <span className="text-[11px] font-mono font-bold text-[#1F4E5F] bg-[#1F4E5F]/10 px-3 py-1 rounded-full border border-[#1F4E5F]/20">
+                <span className="text-[11px] font-mono font-medium text-slate-300 bg-white/[0.05] px-3 py-1 rounded-full border border-white/[0.08]">
                   AUDIT CONSOLE: ACTIVE
                 </span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200 font-bold">
+                  <thead className="bg-[#041221]/80 text-slate-300 uppercase tracking-wider border-b border-white/10 font-bold print:bg-slate-50 print:text-slate-700">
                     <tr>
                       <th className="py-3.5 px-6">Student Intern</th>
                       <th className="py-3.5 px-6">Affiliated College</th>
@@ -322,11 +330,11 @@ const EvaluatorDashboardPage = () => {
                       <th className="py-3.5 px-6 text-right print:hidden">Audit Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-white/10">
                     {filteredRecords.length > 0 ? (
                       filteredRecords.map((item) => (
-                        <tr key={item.enrollmentId} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-4 px-6 font-bold text-slate-900 whitespace-nowrap">
+                        <tr key={item.enrollmentId} className="hover:bg-white/5 transition-colors">
+                          <td className="py-4 px-6 font-bold text-white print:text-slate-900 whitespace-nowrap">
                             {item.studentName}
                             {item.enrollmentNumber && (
                               <span className="block font-mono text-[10px] text-slate-400 font-normal">
@@ -334,24 +342,24 @@ const EvaluatorDashboardPage = () => {
                               </span>
                             )}
                           </td>
-                          <td className="py-4 px-6 text-slate-700">{item.college}</td>
-                          <td className="py-4 px-6 text-[#0a3d62] font-semibold">
+                          <td className="py-4 px-6 text-slate-300">{item.college}</td>
+                          <td className="py-4 px-6 text-slate-200 font-semibold">
                             {item.internshipTitle}
                           </td>
                           <td className="py-4 px-6 font-mono font-bold">
                             <span className={`px-2 py-0.5 rounded text-[11px] ${
-                              item.attendancePercentage >= 75 ? 'bg-emerald-50 text-emerald-800' : 'bg-red-50 text-red-800'
+                              item.attendancePercentage >= 75 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
                             }`}>
                               {item.attendancePercentage}%
                             </span>
                           </td>
-                          <td className="py-4 px-6 font-mono text-slate-700">
+                          <td className="py-4 px-6 font-mono text-slate-300">
                             <div>{item.modulesCompleted || 0}/{item.totalModules || 0} Modules</div>
-                            <div className="text-[11px] text-[#0a3d62] font-bold">{item.totalHoursLogged} hrs • {item.logsApprovedCount} logs</div>
+                            <div className="text-[11px] text-[#e0a648] font-bold">{item.totalHoursLogged} hrs • {item.logsApprovedCount} logs</div>
                           </td>
                           <td className="py-4 px-6">
                             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                              item.status === 'COMPLETED' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
+                              item.status === 'COMPLETED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-200'
                             }`}>
                               {item.status}
                             </span>
@@ -360,7 +368,7 @@ const EvaluatorDashboardPage = () => {
                             <button
                               type="button"
                               onClick={() => openStudentDossier(item.enrollmentId)}
-                              className="px-3 py-1.5 rounded-lg bg-[#1F4E5F] hover:bg-[#163743] text-white text-[11px] font-bold transition"
+                              className="btn-sheen px-3 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-[11px] font-bold transition"
                             >
                               Inspect & Evaluate
                             </button>
@@ -369,9 +377,9 @@ const EvaluatorDashboardPage = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="7" className="py-12 text-center text-slate-500">
+                        <td colSpan="7" className="py-12 text-center text-slate-400">
                           <div className="max-w-md mx-auto space-y-1.5">
-                            <p className="font-semibold text-slate-700 text-sm">No active student audits on record</p>
+                            <p className="font-semibold text-slate-200 text-sm">No active student audits on record</p>
                             <p className="text-xs text-slate-400">
                               Once students enroll in internship courses and submit daily Git logs, their progress metrics appear here for academic auditing.
                             </p>
@@ -386,23 +394,23 @@ const EvaluatorDashboardPage = () => {
 
             {/* Detailed Audit Dossier & Evaluation Remarks Panel */}
             {selectedDossier && (
-              <div className="bg-white rounded-2xl border-2 border-[#1F4E5F] shadow-xl p-6 sm:p-8 space-y-6 animate-fade-in">
-                <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
+              <div className="bg-[#071c30]/90 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/55 shadow-2xl p-6 sm:p-8 space-y-6 animate-fade-in">
+                <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
                   <div>
-                    <span className="text-[10px] font-mono font-bold uppercase text-[#C68A2B]">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[#e0a648]">
                       Student Audit Dossier • Enrollment #{selectedDossier.enrollment.id}
                     </span>
-                    <h3 className="text-xl font-extrabold text-[#0a3d62]">
+                    <h3 className="text-xl font-extrabold text-white">
                       {selectedDossier.enrollment.user?.name} — {selectedDossier.enrollment.internship?.title}
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-300">
                       {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {selectedDossier.enrollment.status}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedDossier(null)}
-                    className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600"
+                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -411,28 +419,28 @@ const EvaluatorDashboardPage = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* Logs Inspection */}
                   <div className="lg:col-span-7 space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#0a3d62]">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
                       Submitted Git & Technical Logs ({selectedDossier.logs.length})
                     </h4>
                     {selectedDossier.logs.length === 0 ? (
-                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+                      <div className="p-4 rounded-xl bg-[#041221]/75 border border-white/10 text-xs text-slate-400">
                         No daily work logs submitted yet for this enrollment.
                       </div>
                     ) : (
                       <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
                         {selectedDossier.logs.map((l) => (
-                          <div key={l.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
-                            <div className="flex items-center justify-between">
+                          <div key={l.id} className="p-3.5 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-1">
+                            <div className="flex items-center justify-between text-white">
                               <strong>{l.logDate} • {l.hoursLogged} hrs</strong>
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                                l.approvalStatus === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                                l.approvalStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
                               }`}>
                                 {l.approvalStatus}
                               </span>
                             </div>
-                            <p className="text-slate-700">{l.taskDescription}</p>
+                            <p className="text-slate-300">{l.taskDescription}</p>
                             {l.gitCommitOrPrLink && (
-                              <a href={l.gitCommitOrPrLink} target="_blank" rel="noreferrer" className="text-[#3c6382] font-mono text-[11px] hover:underline inline-flex items-center gap-1">
+                              <a href={l.gitCommitOrPrLink} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono text-[11px] hover:underline inline-flex items-center gap-1">
                                 <GitCommit className="w-3 h-3 text-[#C68A2B]" /> {l.gitCommitOrPrLink}
                               </a>
                             )}
@@ -443,8 +451,8 @@ const EvaluatorDashboardPage = () => {
                   </div>
 
                   {/* Evaluation Remarks CRUD */}
-                  <div className="lg:col-span-5 space-y-4 bg-slate-50 p-5 rounded-xl border border-slate-200">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#1F4E5F] flex items-center gap-1.5">
+                  <div className="lg:col-span-5 space-y-4 bg-[#041221]/75 p-5 rounded-xl border border-white/10">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#e0a648] flex items-center gap-1.5">
                       <FileText className="w-4 h-4 text-[#C68A2B]" />
                       {editingRemarkId ? `Edit Remark #${editingRemarkId}` : 'Record Academic Evaluation Remark'}
                     </h4>
@@ -453,12 +461,12 @@ const EvaluatorDashboardPage = () => {
                       <select
                         value={remarkForm.recommendation}
                         onChange={(e) => setRemarkForm({ ...remarkForm, recommendation: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221] text-white focus:outline-none focus:border-[#C68A2B]"
                       >
-                        <option value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory — Academic Credit Eligible</option>
-                        <option value="EXCELLENT_DISTINCTION">Commendable / Distinction Recommended</option>
-                        <option value="NEEDS_MORE_HOURS">Needs Additional Logged Hours</option>
-                        <option value="AUDIT_FLAGGED">Audit Attention Required</option>
+                        <option className="bg-[#061e33] text-white" value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory — Academic Credit Eligible</option>
+                        <option className="bg-[#061e33] text-white" value="EXCELLENT_DISTINCTION">Commendable / Distinction Recommended</option>
+                        <option className="bg-[#061e33] text-white" value="NEEDS_MORE_HOURS">Needs Additional Logged Hours</option>
+                        <option className="bg-[#061e33] text-white" value="AUDIT_FLAGGED">Audit Attention Required</option>
                       </select>
 
                       <textarea
@@ -467,13 +475,13 @@ const EvaluatorDashboardPage = () => {
                         placeholder="Enter official university evaluation remark..."
                         value={remarkForm.remarkText}
                         onChange={(e) => setRemarkForm({ ...remarkForm, remarkText: e.target.value })}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                        className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221] text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                       />
 
                       <div className="flex gap-2">
                         <button
                           type="submit"
-                          className="flex-1 py-2 rounded-lg bg-[#1F4E5F] hover:bg-[#163743] text-white font-bold uppercase tracking-wider transition"
+                          className="btn-sheen flex-1 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition"
                         >
                           {editingRemarkId ? 'Update Remark' : 'Save Official Remark'}
                         </button>
@@ -484,7 +492,7 @@ const EvaluatorDashboardPage = () => {
                               setEditingRemarkId(null);
                               setRemarkForm({ recommendation: 'SATISFACTORY_CREDIT_ELIGIBLE', remarkText: '' });
                             }}
-                            className="px-3 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 font-semibold"
+                            className="px-3 py-2 rounded-lg border border-white/20 bg-white/10 text-white font-semibold"
                           >
                             Cancel
                           </button>
@@ -493,11 +501,11 @@ const EvaluatorDashboardPage = () => {
                     </form>
 
                     {(selectedDossier.remarks || []).length > 0 && (
-                      <div className="space-y-2 pt-3 border-t border-slate-200">
+                      <div className="space-y-2 pt-3 border-t border-white/10">
                         {selectedDossier.remarks.map((r) => (
-                          <div key={r.id} className="bg-white p-3 rounded-lg border border-slate-200 text-xs space-y-1">
+                          <div key={r.id} className="bg-white/5 p-3 rounded-lg border border-white/10 text-xs space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] font-bold text-[#0a3d62]">{r.recommendation}</span>
+                              <span className="font-mono text-[10px] font-bold text-[#e0a648]">{r.recommendation}</span>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
@@ -505,7 +513,7 @@ const EvaluatorDashboardPage = () => {
                                     setEditingRemarkId(r.id);
                                     setRemarkForm({ recommendation: r.recommendation, remarkText: r.remarkText });
                                   }}
-                                  className="text-[#0a3d62] hover:underline"
+                                  className="text-slate-200 hover:text-white hover:underline"
                                   title="Edit Remark"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
@@ -513,14 +521,14 @@ const EvaluatorDashboardPage = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteRemark(r.id)}
-                                  className="text-red-600 hover:underline"
+                                  className="text-red-300 hover:underline"
                                   title="Delete Remark"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
-                            <p className="text-slate-700">{r.remarkText}</p>
+                            <p className="text-slate-200">{r.remarkText}</p>
                             <div className="text-[10px] text-slate-400">By {r.evaluatorName}</div>
                           </div>
                         ))}
@@ -533,26 +541,26 @@ const EvaluatorDashboardPage = () => {
 
             {/* Global Evaluator Remarks Log */}
             {remarksList.length > 0 && (
-              <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-3">
-                <h3 className="text-sm font-bold text-[#0a3d62]">Recorded Evaluation Remarks ({remarksList.length})</h3>
+              <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg p-6 space-y-3">
+                <h3 className="text-sm font-bold text-white">Recorded Evaluation Remarks ({remarksList.length})</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {remarksList.map((r) => (
-                    <div key={r.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                    <div key={r.id} className="p-4 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <strong className="text-[#0a3d62]">{r.studentName} — {r.internshipTitle}</strong>
+                        <strong className="text-white">{r.studentName} — {r.internshipTitle}</strong>
                         <button
                           type="button"
                           onClick={() => handleDeleteRemark(r.id)}
-                          className="text-red-600 hover:underline"
+                          className="text-red-300 hover:underline"
                           title="Delete Remark"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
-                      <span className="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200 text-[#1F4E5F]">
+                      <span className="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[#e0a648]">
                         {r.recommendation}
                       </span>
-                      <p className="text-slate-700">{r.remarkText}</p>
+                      <p className="text-slate-300">{r.remarkText}</p>
                     </div>
                   ))}
                 </div>
@@ -565,37 +573,37 @@ const EvaluatorDashboardPage = () => {
         {activeTab === 'courses' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {courses.map((c) => (
-              <div key={c.id} className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-3">
+              <div key={c.id} className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-6 shadow-lg space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] font-bold text-[#C68A2B] bg-[#fdf8ee] px-2.5 py-0.5 rounded border border-[#C68A2B]/30">
+                  <span className="font-mono text-[11px] font-bold text-[#e0a648] bg-[#C68A2B]/15 px-2.5 py-0.5 rounded border border-[#C68A2B]/35">
                     {c.curriculumCode}
                   </span>
-                  <span className="text-xs font-bold text-[#1F4E5F]">
+                  <span className="text-xs font-medium text-slate-400">
                     {c.enrolledCount || 0} / {c.maxSeats} Enrolled
                   </span>
                 </div>
-                <h3 className="text-lg font-bold text-[#0a3d62]">{c.title}</h3>
-                <p className="text-xs text-slate-600">{c.technology} • {c.duration} • {(c.modules || []).length} Modules</p>
+                <h3 className="text-lg font-bold text-white">{c.title}</h3>
+                <p className="text-xs text-slate-300">{c.technology} • {c.duration} • {(c.modules || []).length} Modules</p>
 
-                <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-[11px] space-y-1.5">
-                  <div className="font-bold text-[#0a3d62] flex items-center gap-1.5">
+                <div className="bg-[#041221]/75 p-3.5 rounded-xl border border-white/[0.08] text-[11px] space-y-1.5 text-slate-300">
+                  <div className="font-bold text-slate-200 flex items-center gap-1.5">
                     <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Course Pathway Interconnections
                   </div>
                   <div>
-                    <strong>Prerequisites:</strong>{' '}
+                    <strong className="text-white">Prerequisites:</strong>{' '}
                     {(c.interconnections?.prerequisites || []).length > 0
                       ? c.interconnections.prerequisites.map((p) => p.title).join(', ')
                       : 'Foundation Entry'}
                   </div>
                   <div>
-                    <strong>Leads To:</strong>{' '}
+                    <strong className="text-white">Leads To:</strong>{' '}
                     {(c.interconnections?.nextTracks || []).length > 0
                       ? c.interconnections.nextTracks.map((n) => n.title).join(', ')
                       : 'Capstone Terminal Track'}
                   </div>
                   {c.interconnections?.linkedService && (
                     <div>
-                      <strong>Corporate Practice:</strong> {c.interconnections.linkedService.title}
+                      <strong className="text-white">Corporate Practice:</strong> {c.interconnections.linkedService.title}
                     </div>
                   )}
                 </div>
@@ -606,25 +614,25 @@ const EvaluatorDashboardPage = () => {
 
         {/* TAB 3: INSTITUTIONAL MOUS AUDIT (READ) */}
         {activeTab === 'mous' && (
-          <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 p-6 shadow-lg">
             {mous.length === 0 ? (
-              <div className="py-10 text-center space-y-2 text-xs text-slate-500">
+              <div className="py-10 text-center space-y-2 text-xs text-slate-400">
                 <School className="w-8 h-8 text-[#C68A2B] mx-auto" />
-                <p className="font-bold text-slate-700">No executed institutional MOUs on file yet</p>
+                <p className="font-bold text-white">No executed institutional MOUs on file yet</p>
                 <p>Institutional MOUs provisioned by the Corporate Administrator appear here for verification.</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {mous.map((m) => (
-                  <div key={m.id} className="p-5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+                  <div key={m.id} className="p-5 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-2">
                     <div className="flex items-center justify-between">
-                      <strong className="text-sm text-[#0a3d62]">{m.collegeName}</strong>
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white border border-slate-200">
+                      <strong className="text-sm text-white">{m.collegeName}</strong>
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[#e0a648]">
                         {m.collegeCode}
                       </span>
                     </div>
-                    <div className="text-slate-600">Liaison: {m.contactPerson} ({m.contactEmail})</div>
-                    <div className="text-slate-500">Signed: {m.mouSignDate} • Valid Until: {m.validUntil}</div>
+                    <div className="text-slate-300">Liaison: {m.contactPerson} ({m.contactEmail})</div>
+                    <div className="text-slate-400">Signed: {m.mouSignDate} • Valid Until: {m.validUntil}</div>
                   </div>
                 ))}
               </div>

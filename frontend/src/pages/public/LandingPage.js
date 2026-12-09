@@ -18,7 +18,6 @@ import {
 import api from '../../services/api';
 import Digifox3DStage from '../../components/common/Digifox3DStage';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
-import Reveal3DSection from '../../components/common/Reveal3DSection';
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import { getCourseOverview } from '../../data/courseOverviews';
@@ -28,6 +27,12 @@ import {
   dedupeCourses,
   getServiceIcon
 } from '../../data/catalogData';
+import {
+  StaggerGrid,
+  StaggerItem,
+  DepthSurface3D,
+  MOTION_EASE
+} from '../../components/common/MotionPrimitives';
 
 const FIELD_PROFILES = [
   {
@@ -54,9 +59,9 @@ const FIELD_PROFILES = [
     id: 'creative',
     label: 'Brand',
     eyebrow: 'Design & Automation',
-    title: 'Clear UI/UX & Workflow Automation',
+    title: 'Branding & Workflow Automation',
     summary: 'Consistent brand systems paired with automated WhatsApp, booking, and CRM integrations that save your team hours.',
-    highlights: ['Brand & UI Design', 'WhatsApp & CRM Sync', 'Workflow Tools'],
+    highlights: ['Branding & Graphic Design', 'WhatsApp & CRM Sync', 'Workflow Tools'],
     ctaText: 'Explore Design',
     ctaTo: '/services#branding-identity'
   },
@@ -234,17 +239,39 @@ const LandingPage = () => {
   const activeField = FIELD_PROFILES[activeFieldIdx] || FIELD_PROFILES[0];
 
   const handleFieldChange = (nextIdx) => {
-    setFieldDir(nextIdx >= activeFieldIdx ? 'forward' : 'backward');
-    setActiveFieldIdx(nextIdx);
+    const bounded = (nextIdx + FIELD_PROFILES.length) % FIELD_PROFILES.length;
+    setFieldDir(bounded >= activeFieldIdx ? 'forward' : 'backward');
+    setActiveFieldIdx(bounded);
+  };
+
+  const handleDivisionSwipe = (_, info) => {
+    if (Math.abs(info.offset.x) > 48 && Math.abs(info.offset.x) > Math.abs(info.offset.y)) {
+      if (info.offset.x < 0) {
+        handleFieldChange((activeFieldIdx + 1) % FIELD_PROFILES.length);
+      } else {
+        handleFieldChange((activeFieldIdx - 1 + FIELD_PROFILES.length) % FIELD_PROFILES.length);
+      }
+    }
+  };
+
+  const handleRoleSwipe = (_, info) => {
+    if (Math.abs(info.offset.x) > 48 && Math.abs(info.offset.x) > Math.abs(info.offset.y)) {
+      const idx = PORTAL_ROLES.findIndex((r) => r.id === activeRoleTab);
+      const nextIdx =
+        info.offset.x < 0
+          ? (idx + 1) % PORTAL_ROLES.length
+          : (idx - 1 + PORTAL_ROLES.length) % PORTAL_ROLES.length;
+      setActiveRoleTab(PORTAL_ROLES[nextIdx].id);
+    }
   };
 
   const currentRole = PORTAL_ROLES.find((r) => r.id === activeRoleTab) || PORTAL_ROLES[0];
 
   return (
-    <div className="min-h-screen bg-transparent text-slate-800 overflow-x-hidden">
+    <div className="min-h-screen bg-transparent text-slate-100 overflow-x-hidden">
 
       {/* 1. TRANSPARENT 3D HERO */}
-      <section className="relative bg-transparent text-white pt-10 sm:pt-14 pb-16 sm:pb-20">
+      <section className="relative z-10 isolate bg-transparent text-white pt-10 sm:pt-14 pb-16 sm:pb-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
@@ -255,15 +282,14 @@ const LandingPage = () => {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-xs font-semibold text-[#e0a648]">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#e0a648]">
                 <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" />
                 <span>{companyInfo?.companyName || 'DIGIFOX NEO TECHNOLOGIES'}</span>
               </div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm">
                 Software built to last.{' '}
-                <span className="text-[#e0a648]">Engineers</span> trained for{' '}
-                <span className="text-sky-300">production.</span>
+                <span className="text-[#e0a648]">Engineers</span> trained for production.
               </h1>
 
               <div className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
@@ -279,16 +305,16 @@ const LandingPage = () => {
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <Link
                   to="/services"
-                  className="h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm transition shadow-lg inline-flex items-center justify-center gap-2"
+                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-lg inline-flex items-center justify-center gap-2 active:scale-[0.98]"
                 >
                   <span>Explore Services</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/internships"
-                  className="h-11 px-5 rounded-xl bg-white/10 hover:bg-white/20 text-white border border-white/20 font-semibold text-sm transition inline-flex items-center justify-center gap-2"
+                  className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm transition inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
                 >
-                  <GraduationCap className="w-4 h-4 text-sky-300" />
+                  <GraduationCap className="w-4 h-4 text-[#e0a648]" />
                   <span>Training Centre</span>
                 </Link>
                 <button
@@ -297,95 +323,112 @@ const LandingPage = () => {
                     setEnquiryService(services[0]?.title || '');
                     setEnquiryOpen(true);
                   }}
-                  className="h-11 px-5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 border border-sky-400/30 font-semibold text-sm transition inline-flex items-center justify-center"
+                  className="h-11 px-5 rounded-xl bg-[#07192b]/90 hover:bg-[#102b44] text-slate-100 border border-slate-400/50 font-semibold text-sm transition inline-flex items-center justify-center shadow-sm active:scale-[0.98]"
                 >
                   Enquire Now
                 </button>
               </div>
             </motion.div>
 
-            {/* Right 5 cols: Transparent 3D Stage */}
+            {/* Right 5 cols: Unobstructed Transparent 3D Stage */}
             <motion.div
-              className="lg:col-span-5 space-y-4"
+              className="lg:col-span-5 space-y-4 relative"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.6, delay: 0.1 }}
+              transition={{ duration: 0.6, delay: 0.1, ease: MOTION_EASE }}
             >
               <div className="relative bg-transparent">
-                <div className="h-[250px] sm:h-[310px] w-full bg-transparent">
+                <div className="relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent">
                   <Digifox3DStage activeField={activeField.id} />
                 </div>
 
-                {/* 4-Field Switcher Tabs */}
-                <div className="pt-2">
-                  <div className="grid grid-cols-4 gap-1.5 bg-[#061e33]/65 backdrop-blur-md p-1.5 rounded-xl border border-white/15">
+                {/* 4-Field Switcher Tabs with Sliding Pill */}
+                <div className="pt-3">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#06182b] p-2 rounded-xl border border-white/10 shadow-md">
                     {FIELD_PROFILES.map((field, idx) => {
                       const selected = idx === activeFieldIdx;
                       return (
-                        <button
+                        <motion.button
                           key={field.id}
                           type="button"
+                          whileTap={{ scale: 0.96 }}
                           onClick={() => handleFieldChange(idx)}
-                          className={`h-9 px-2 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          className={`relative h-10 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
                             selected
-                              ? 'bg-[#C68A2B] text-slate-950 shadow'
-                              : 'text-slate-200 hover:bg-white/10 hover:text-white'
+                              ? 'text-slate-950'
+                              : 'text-slate-200 hover:bg-white/[0.07] hover:text-white'
                           }`}
                         >
-                          {field.label}
-                        </button>
+                          {selected && (
+                            <motion.span
+                              layoutId="hero-field-pill"
+                              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                              className="absolute inset-0 rounded-lg bg-[#C68A2B] shadow"
+                            />
+                          )}
+                          <span className="relative z-10">{field.label}</span>
+                        </motion.button>
                       );
                     })}
                   </div>
                 </div>
               </div>
 
-              {/* Active Division Card */}
-              <div className="rounded-2xl border border-white/15 bg-[#061e33]/70 backdrop-blur-md p-5 overflow-hidden">
-                <div
-                  key={activeField.id}
-                  className={
-                    fieldDir === 'forward' ? 'field-transition-forward' : 'field-transition-backward'
-                  }
-                >
-                  <span className="text-xs font-medium text-[#e0a648] block">
-                    {activeField.eyebrow}
-                  </span>
-                  <h2 className="text-lg font-bold text-white mt-1">{activeField.title}</h2>
-                  <p className="text-sm text-slate-200 mt-1.5 leading-relaxed">
-                    {activeField.summary}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {activeField.highlights.map((item) => (
-                      <span
-                        key={item}
-                        className="text-xs px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-slate-100"
+              {/* Active Division 3D Depth Card (Supports horizontal swipe on touch) */}
+              <DepthSurface3D
+                tiltStrength={3}
+                spotlightColor="rgba(255, 255, 255, 0.04)"
+                className="rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 bg-[#081e34] p-6 sm:p-7 shadow-xl shadow-black/30 transition-colors"
+              >
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={activeField.id}
+                    onPanEnd={handleDivisionSwipe}
+                    initial={{ opacity: 0, x: fieldDir === 'forward' ? 18 : -18 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: fieldDir === 'forward' ? -18 : 18 }}
+                    transition={{ duration: 0.2, ease: MOTION_EASE }}
+                    className="touch-pan-y"
+                  >
+                    <span className="text-xs font-semibold tracking-wide text-[#e0a648] block">
+                      {activeField.eyebrow}
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-bold text-white mt-1.5">{activeField.title}</h2>
+                    <p className="text-sm text-slate-300 mt-2 leading-relaxed">
+                      {activeField.summary}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {activeField.highlights.map((item) => (
+                        <span
+                          key={item}
+                          className="text-xs px-3 py-1.5 rounded-lg bg-[#0f2942] border border-white/10 text-slate-200"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                    <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
+                      <Link
+                        to={activeField.ctaTo}
+                        className="text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition active:scale-95"
                       >
-                        {item}
-                      </span>
-                    ))}
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-3">
-                    <Link
-                      to={activeField.ctaTo}
-                      className="text-xs font-semibold text-sky-300 hover:text-white inline-flex items-center gap-1.5 transition"
-                    >
-                      <span>{activeField.ctaText}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEnquiryService(services[0]?.title || '');
-                        setEnquiryOpen(true);
-                      }}
-                      className="text-xs font-semibold text-[#e0a648] hover:underline"
-                    >
-                      Enquire Now →
-                    </button>
-                  </div>
-                </div>
-              </div>
+                        <span>{activeField.ctaText}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEnquiryService(services[0]?.title || '');
+                          setEnquiryOpen(true);
+                        }}
+                        className="text-xs font-semibold text-[#e0a648] hover:underline active:scale-95 transition-transform"
+                      >
+                        Enquire Now →
+                      </button>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </DepthSurface3D>
             </motion.div>
 
           </div>
@@ -393,151 +436,189 @@ const LandingPage = () => {
       </section>
 
       {/* 2. HOW WE WORK */}
-      <section className="py-14 sm:py-16 bg-white/92 backdrop-blur-md border-b border-slate-200/80 relative z-20">
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl mb-10">
-            <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider">
+          <motion.div
+            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.3, ease: MOTION_EASE }}
+          >
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               How We Work
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62] mt-1.5">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               Built on clear execution and real accountability
             </h2>
-          </div>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Every engagement follows transparent milestones across engineering delivery, mentorship, and brand growth.
+            </p>
+          </motion.div>
 
-          <Reveal3DSection>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-sm">
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
-                    <Terminal className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">SOFTWARE DEVELOPMENT</h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Design and development of websites, web applications and software solutions through the use of modern technologies and methodologies of software development.
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
-                  <span>{services.length} Service Practices</span>
-                  <Link to="/services#web-software-dev" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
-                    Explore Services <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </PerspectiveCard3D>
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
+            {[
+              {
+                number: '01',
+                tag: 'Delivery',
+                title: '01. SOFTWARE DEVELOPMENT',
+                description:
+                  'Custom websites, internal portals, and cloud APIs engineered for clean performance and long-term reliability.',
+                points: [
+                  'Full-stack web apps & portals',
+                  'API integrations & cloud hosting',
+                  'Clean documentation & handover',
+                ],
+                footerLabel: `${services.length} Service Practices`,
+                to: '/services#web-software-dev',
+                cta: 'Explore Services',
+                icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />,
+              },
+              {
+                number: '02',
+                tag: 'Training',
+                title: '02. TECHNOLOGY TRAINING',
+                description:
+                  'Structured programs in software engineering, cloud DevOps, and applied AI backed by daily Git reviews.',
+                points: [
+                  'Daily mentor code & PR reviews',
+                  'Verified attendance & hour logs',
+                  'Live production project tracks',
+                ],
+                footerLabel: `${internships.length} Engineering Tracks`,
+                to: '/internships',
+                cta: 'Training Centre',
+                icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />,
+              },
+              {
+                number: '03',
+                tag: 'Growth',
+                title: '03. DIGITAL SOLUTIONS',
+                description:
+                  'Branding, graphic design, search visibility, and practical business workflow automation.',
+                points: [
+                  'Visual identity & graphic systems',
+                  'SEO, paid growth & analytics',
+                  'CRM & repetitive task automation',
+                ],
+                footerLabel: 'Branding & Automation',
+                to: '/services#branding-identity',
+                cta: 'Explore Solutions',
+                icon: <School className="w-5 h-5 text-[#C68A2B]" />,
+              },
+            ].map((pillar) => (
+              <StaggerItem key={pillar.number} className="h-full">
+                <PerspectiveCard3D
+                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
+                        {pillar.icon}
+                      </div>
+                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
+                        {pillar.number} · {pillar.tag}
+                      </span>
+                    </div>
 
-              <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-sm">
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
-                    <GitCommit className="w-5 h-5" />
-                  </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">TECHNOLOGY TRAINING</h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Technical training programs in software engineering, programming, cloud technologies, DevOps and applied artificial intelligence.
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
-                  <span>{internships.length} Engineering Tracks</span>
-                  <Link to="/internships" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
-                    Training Centre <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </PerspectiveCard3D>
+                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
+                      {pillar.title}
+                    </h3>
 
-              <PerspectiveCard3D className="rounded-2xl border border-slate-200 bg-slate-50/80 p-6 shadow-sm">
-                <div>
-                  <div className="w-11 h-11 rounded-xl bg-[#0a3d62] text-[#C68A2B] flex items-center justify-center mb-4">
-                    <School className="w-5 h-5" />
+                    <p className="text-sm leading-relaxed text-slate-300 line-clamp-2 mb-4">
+                      {pillar.description}
+                    </p>
+
+                    <ul className="space-y-1.5 pt-3 border-t border-white/[0.08] mb-5">
+                      {pillar.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2 text-xs text-slate-300 leading-snug">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
-                  <h3 className="text-lg font-bold text-[#0a3d62]">DIGITAL SOLUTIONS</h3>
-                  <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-                    Digital solutions for branding, user experience, marketing, and business automation.
-                  </p>
-                </div>
-                <div className="mt-5 pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-semibold text-[#3c6382]">
-                  <span>Branding &amp; Automation</span>
-                  <Link to="/services#branding-identity" className="hover:text-[#0a3d62] inline-flex items-center gap-1">
-                    Explore Solutions <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              </PerspectiveCard3D>
-            </div>
-          </Reveal3DSection>
+
+                  <div className="pt-3.5 flex items-center justify-between gap-3 border-t border-white/[0.08] mt-auto">
+                    <span className="text-xs font-medium text-slate-400">
+                      {pillar.footerLabel}
+                    </span>
+                    <Link
+                      to={pillar.to}
+                      className="btn-sheen h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#C68A2B] border border-slate-500/45 hover:border-[#C68A2B] text-white hover:text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
+                    >
+                      <span>{pillar.cta}</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </Link>
+                  </div>
+                </PerspectiveCard3D>
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
         </div>
       </section>
 
       {/* 3. OUR SERVICES SHOWCASE */}
-      <section className="py-16 sm:py-20 bg-slate-50/92 backdrop-blur-md border-b border-slate-200/70">
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#06182c]/70 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center max-w-3xl mx-auto mb-12 space-y-3"
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.3, ease: MOTION_EASE }}
           >
-            <span className="text-xs font-bold text-[#C68A2B] uppercase tracking-wider bg-[#fdf8ee] px-3.5 py-1 rounded-full border border-[#C68A2B]/30 inline-block">
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               Our Services
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62]">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
             </h2>
-            <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
-              Development and digital services to fulfill the technological and operational needs of business clients. Services provided include all aspects of digital presence, application development and process integration.
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Practical development, growth, and integration services tailored for modern businesses.
             </p>
           </motion.div>
 
-          <Reveal3DSection>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-              {services.map((service) => (
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+            {services.map((service) => (
+              <StaggerItem key={service.id} className="h-full">
                 <PerspectiveCard3D
-                  key={service.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200 hover:border-[#3c6382] shadow-sm hover:shadow-lg group transition-colors duration-300"
+                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-[#0a3d62]/5 group-hover:bg-[#0a3d62] flex items-center justify-center transition-colors shrink-0">
+                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
                         {getServiceIcon(service.id)}
                       </div>
-                      <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-full bg-slate-100 text-[#1F4E5F]">
-                        {service.number ? `${service.number} • ` : ''}{service.category || 'Services'}
+                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
+                        {service.number ? `${service.number} · ` : ''}{service.category || 'Services'}
                       </span>
                     </div>
 
-                    <h3 className="text-lg font-bold text-slate-900 group-hover:text-[#0a3d62] transition-colors mb-2">
+                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
                       {service.number ? `${service.number}. ` : ''}{service.title}
                     </h3>
 
-                    <p className="text-sm leading-relaxed text-slate-600 mb-4">
+                    <p className="text-sm leading-relaxed text-slate-300 line-clamp-2 mb-4">
                       {service.tagline}
                     </p>
 
                     {service.features && service.features.length > 0 && (
-                      <div className="mb-4 pt-3 border-t border-slate-100">
-                        <div className="text-xs font-bold uppercase tracking-wider text-[#0a3d62] mb-2">
-                          {service.featureHeading || 'Key Services'}
-                        </div>
-                        <ul className="space-y-1.5">
-                          {service.features.map((feat, idx) => (
-                            <li key={idx} className="flex items-start gap-2 text-xs text-slate-600 leading-relaxed">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
-                              <span>{feat}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
-                    {service.technologiesSummary && (
-                      <p className="text-xs text-slate-600 bg-slate-50 rounded-lg p-3 border border-slate-100 mb-4 leading-relaxed">
-                        <strong className="text-[#0a3d62]">{service.techLabel || 'Technologies'}:</strong>{' '}
-                        {service.technologiesSummary}
-                      </p>
+                      <ul className="space-y-1.5 pt-3 border-t border-white/[0.08] mb-5">
+                        {service.features.slice(0, 4).map((feat, idx) => (
+                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-300 leading-snug">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </div>
 
-                  <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
+                  <div className="pt-3.5 flex items-center justify-between gap-3 border-t border-white/[0.08] mt-auto">
                     <Link
                       to={`/services#${service.id}`}
-                      className="text-xs font-semibold text-[#3c6382] group-hover:text-[#0a3d62] inline-flex items-center gap-1 transition-colors"
+                      className="text-xs font-semibold text-slate-200 hover:text-[#e0a648] inline-flex items-center gap-1 transition-colors"
                     >
                       <span>Learn More</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
@@ -548,15 +629,15 @@ const LandingPage = () => {
                         setEnquiryService(service.title);
                         setEnquiryOpen(true);
                       }}
-                      className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-xs transition shadow-sm"
+                      className="btn-sheen h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#C68A2B] border border-slate-500/45 hover:border-[#C68A2B] text-white hover:text-slate-950 font-semibold text-xs transition shadow-sm"
                     >
                       Enquire Now
                     </button>
                   </div>
                 </PerspectiveCard3D>
-              ))}
-            </div>
-          </Reveal3DSection>
+              </StaggerItem>
+            ))}
+          </StaggerGrid>
 
           <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button
@@ -565,14 +646,14 @@ const LandingPage = () => {
                 setEnquiryService(services[0]?.title || '');
                 setEnquiryOpen(true);
               }}
-              className="h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
+              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
             >
               <span>Enquire Now</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <Link
               to="/services"
-              className="h-11 px-6 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
+              className="h-11 px-6 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-sm"
             >
               <span>View All Services</span>
               <ArrowRight className="w-4 h-4" />
@@ -582,72 +663,73 @@ const LandingPage = () => {
       </section>
 
       {/* 4. TRAINING CENTRE TRACKS PREVIEW */}
-      <section className="py-16 sm:py-20 bg-white/92 backdrop-blur-md border-b border-slate-200/80">
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
-            initial={{ opacity: 0, y: 18 }}
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.3, ease: MOTION_EASE }}
           >
             <div className="max-w-2xl space-y-2.5">
-              <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider bg-[#1F4E5F]/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
+              <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] border border-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
                 <GraduationCap className="w-4 h-4 text-[#C68A2B]" />
                 Training Centre
               </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62]">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
                 Engineering Tracks Built for Real Work
               </h2>
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 12-to-16 week programs focused on clean architecture, daily Git collaboration, and shipping working capstone projects.
               </p>
             </div>
 
             <Link
               to="/internships"
-              className="h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm transition shadow-sm inline-flex items-center justify-center gap-2 self-start md:self-auto shrink-0"
+              className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-sm inline-flex items-center justify-center gap-2 self-start md:self-auto shrink-0"
             >
               <span>View All Courses</span>
               <ArrowRight className="w-4 h-4" />
             </Link>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {internships.map((track, idx) => {
               const overview = getCourseOverview(track);
               const moduleCount = overview?.curriculum?.length || 6;
 
               return (
-                <PerspectiveCard3D
+                <StaggerItem
                   key={track.id}
-                  className={`bg-slate-50/80 hover:bg-white rounded-2xl border border-slate-200 hover:border-[#3c6382] p-6 shadow-sm hover:shadow-md transition-colors space-y-5 ${
-                    idx === 4 && internships.length === 5 ? 'md:col-span-2' : ''
-                  }`}
+                  className={idx === 4 && internships.length === 5 ? 'md:col-span-2 h-full' : 'h-full'}
+                >
+                <PerspectiveCard3D
+                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 p-6 shadow-xl shadow-black/30 transition-colors space-y-5"
                 >
                   <div className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-[#1F4E5F]/10 text-[#1F4E5F]">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#0f2942] border border-white/10 text-slate-200">
                         {track.technology}
                       </span>
-                      <span className="text-xs font-mono font-semibold text-[#C68A2B]">
+                      <span className="text-xs font-mono font-medium text-slate-400">
                         {track.curriculumCode || overview?.curriculumCode || `DFX-INT-0${track.id}`}
                       </span>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-bold text-[#0a3d62]">{track.title}</h3>
-                    <p className="text-sm text-slate-600 leading-relaxed">{track.description}</p>
+                    <h3 className="text-lg sm:text-xl font-bold text-white">{track.title}</h3>
+                    <p className="text-sm text-slate-300 leading-relaxed line-clamp-2">{track.description}</p>
                   </div>
 
-                  <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-                    <div className="flex items-center gap-4 text-slate-700">
+                  <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mt-auto">
+                    <div className="flex items-center gap-4 text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-[#C68A2B]" />
                         <strong>{track.duration}</strong>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-[#3c6382]" />
-                        <strong>{moduleCount} Curriculum Modules</strong>
+                        <BookOpen className="w-4 h-4 text-slate-400" />
+                        <strong>{moduleCount} Modules</strong>
                       </span>
                     </div>
 
@@ -655,14 +737,14 @@ const LandingPage = () => {
                       <button
                         type="button"
                         onClick={() => setOverviewCourse(track)}
-                        className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
+                        className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
                       >
-                        <BookOpen className="w-3.5 h-3.5" />
+                        <BookOpen className="w-3.5 h-3.5 text-[#e0a648]" />
                         <span>Course Overview</span>
                       </button>
                       <Link
                         to="/internships"
-                        className="h-9 px-4 rounded-lg border border-slate-300 hover:border-[#0a3d62] text-[#0a3d62] font-semibold text-xs inline-flex items-center justify-center gap-1 transition-colors"
+                        className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1 transition shadow-sm"
                       >
                         <span>Enroll Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -670,112 +752,122 @@ const LandingPage = () => {
                     </div>
                   </div>
                 </PerspectiveCard3D>
+                </StaggerItem>
               );
             })}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
-      {/* 5. HOW TRAINING WORKS (5 STEPS) */}
-      <section className="py-16 sm:py-20 bg-slate-50/92 backdrop-blur-md">
+      {/* 5. HOW TRAINING WORKS — OPEN 5-STEP FLOW */}
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#06182c]/70 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-2xl mx-auto mb-12 space-y-2.5"
-            initial={{ opacity: 0, y: 18 }}
+            className="max-w-2xl mb-12 space-y-2.5"
+            initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.5 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.3, ease: MOTION_EASE }}
           >
-            <span className="text-xs font-bold text-[#C68A2B] uppercase tracking-wider bg-[#fdf8ee] px-3.5 py-1 rounded-full border border-[#C68A2B]/30 inline-block">
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider">
               How It Works
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62]">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               From day one to capstone delivery
             </h2>
-            <p className="text-sm sm:text-base text-slate-600">
+            <p className="text-sm sm:text-base text-slate-300">
               Every student follows a straightforward path backed by daily commits and mentor feedback.
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pt-8 border-t border-white/[0.08]">
             {LIFECYCLE_STEPS.map((item, idx) => (
-              <PerspectiveCard3D
-                key={item.step}
-                className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm hover:shadow-md hover:border-[#C68A2B]/60 transition-colors"
-              >
+              <StaggerItem key={item.step} className="flex flex-col justify-between space-y-4">
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl font-extrabold font-heading text-[#C68A2B]">
+                    <span className="text-2xl font-extrabold font-heading text-[#e0a648]">
                       {item.step}
                     </span>
-                    <span className="text-xs font-semibold text-[#1F4E5F] bg-[#1F4E5F]/10 px-2.5 py-0.5 rounded">
+                    <span className="text-[11px] font-mono font-medium text-slate-400">
                       Step {idx + 1}
                     </span>
                   </div>
-                  <h3 className="text-base font-bold text-[#0a3d62] mb-2">{item.title}</h3>
-                  <p className="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+                  <h3 className="text-base font-bold text-white mb-2">{item.title}</h3>
+                  <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
                 </div>
-                <div className="mt-5 pt-3 border-t border-slate-100 text-xs font-semibold text-[#3c6382]">
+                <div className="pt-3 border-t border-white/[0.06] text-xs font-semibold text-slate-400">
                   {item.meta}
                 </div>
-              </PerspectiveCard3D>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGrid>
         </div>
       </section>
 
       {/* 6. ROLE-BASED WORKSPACE PREVIEW */}
-      <section className="py-16 sm:py-20 bg-slate-100/92 backdrop-blur-md border-y border-slate-200/80">
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
-            <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider bg-white px-3.5 py-1 rounded-full border border-slate-200 inline-flex items-center gap-1.5">
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-flex items-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5 text-[#C68A2B]" />
               Dedicated Portals
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#0a3d62]">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               One platform for every role
             </h2>
-            <p className="text-sm sm:text-base text-slate-600">
+            <p className="text-sm sm:text-base text-slate-300">
               Clear views for students, college evaluators, and engineering mentors.
             </p>
           </div>
 
           <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
-            {PORTAL_ROLES.map((role) => (
-              <button
-                key={role.id}
-                type="button"
-                onClick={() => setActiveRoleTab(role.id)}
-                className={`h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition border ${
-                  activeRoleTab === role.id
-                    ? 'bg-[#0a3d62] text-white border-[#0a3d62] shadow-md'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-[#3c6382]'
-                }`}
-              >
-                {role.label}
-              </button>
-            ))}
+            {PORTAL_ROLES.map((role) => {
+              const selected = activeRoleTab === role.id;
+              return (
+                <motion.button
+                  key={role.id}
+                  type="button"
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => setActiveRoleTab(role.id)}
+                  className={`relative h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition border touch-manipulation ${
+                    selected
+                      ? 'text-slate-950 border-[#C68A2B] shadow-md'
+                      : 'bg-[#0b2136]/90 text-slate-200 border-white/10 hover:border-white/25'
+                  }`}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId="portal-role-pill"
+                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                    />
+                  )}
+                  <span className="relative z-10">{role.label}</span>
+                </motion.button>
+              );
+            })}
           </div>
 
           <AnimatePresence mode="wait">
             <motion.div
               key={currentRole.id}
-              initial={{ opacity: 0, y: 10 }}
+              onPanEnd={handleRoleSwipe}
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.22 }}
-              className="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: MOTION_EASE }}
+              className="touch-pan-y bg-[#081e34] rounded-2xl border border-white/10 shadow-xl shadow-black/30 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
             >
               <div className="lg:col-span-7 space-y-4">
-                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-[#fdf8ee] text-[#C68A2B] border border-[#C68A2B]/30">
+                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/30">
                   {currentRole.badge}
                 </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-[#0a3d62]">{currentRole.title}</h3>
-                <p className="text-sm text-slate-600 leading-relaxed">{currentRole.summary}</p>
+                <h3 className="text-xl sm:text-2xl font-extrabold text-white">{currentRole.title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">{currentRole.summary}</p>
                 <div className="pt-2">
                   <Link
                     to={currentRole.ctaLink}
-                    className="h-11 px-5 rounded-xl bg-[#0a3d62] hover:bg-[#3c6382] text-white text-sm font-semibold inline-flex items-center gap-2 transition shadow-sm"
+                    className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-sm font-bold inline-flex items-center gap-2 transition shadow-sm"
                   >
                     <span>{currentRole.ctaText}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -783,13 +875,13 @@ const LandingPage = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-5 bg-slate-50 rounded-xl p-5 sm:p-6 border border-slate-200/80 space-y-3">
-                <div className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider mb-1">
+              <div className="lg:col-span-5 pt-6 border-t border-white/[0.08] lg:pt-0 lg:border-t-0 lg:border-l lg:border-white/[0.08] lg:pl-8 space-y-3">
+                <div className="text-xs font-bold text-[#e0a648] uppercase tracking-wider mb-1">
                   Key Features
                 </div>
                 {currentRole.highlights.map((item, i) => (
-                  <div key={i} className="flex items-start gap-2.5 text-sm text-slate-700 leading-relaxed">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-1" />
+                  <div key={i} className="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
                     <span>{item}</span>
                   </div>
                 ))}
@@ -800,17 +892,17 @@ const LandingPage = () => {
       </section>
 
       {/* 7. COMPANY SNAPSHOT & ACADEMIC PARTNERSHIPS */}
-      <section className="bg-gradient-to-br from-[#041221]/88 via-[#072740]/85 to-[#11394d]/88 backdrop-blur-md text-white py-16 sm:py-20">
+      <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-16 sm:py-24 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
             <motion.div
               className="space-y-5"
-              initial={{ opacity: 0, x: -24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.55 }}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.35, ease: MOTION_EASE }}
             >
-              <span className="text-xs font-semibold text-[#e0a648] uppercase tracking-wider bg-white/10 px-3 py-1 rounded-full border border-white/15 inline-block">
+              <span className="text-xs font-semibold text-[#e0a648] uppercase tracking-wider">
                 Why Partner With Us
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
@@ -847,13 +939,13 @@ const LandingPage = () => {
               <div className="pt-3 flex flex-col sm:flex-row gap-3">
                 <Link
                   to="/internships"
-                  className="h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-md"
+                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
                 >
                   Explore Training
                 </Link>
                 <Link
                   to="/mous"
-                  className="h-11 px-5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm inline-flex items-center justify-center transition border border-white/20"
+                  className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white font-semibold text-sm inline-flex items-center justify-center transition border border-slate-500/45 shadow-sm"
                 >
                   College MOUs
                 </Link>
@@ -861,81 +953,88 @@ const LandingPage = () => {
             </motion.div>
 
             <motion.div
-              className="bg-white text-slate-900 rounded-2xl p-6 sm:p-8 shadow-2xl border border-[#C68A2B]/40"
-              initial={{ opacity: 0, x: 24 }}
-              whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.55 }}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.35, delay: 0.05, ease: MOTION_EASE }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-4 mb-5">
+              <DepthSurface3D
+                tiltStrength={3}
+                spotlightColor="rgba(255, 255, 255, 0.04)"
+                className="bg-[#081e34] text-white rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/30 border border-white/10 hover:border-[#C68A2B]/45 transition-colors"
+              >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 mb-5">
                 <div>
-                  <h3 className="font-bold text-[#0a3d62] text-lg">Company Details</h3>
-                  <span className="text-xs text-slate-500">Registered Office &amp; Operations</span>
+                  <h3 className="font-bold text-white text-lg">Company Details</h3>
+                  <span className="text-xs text-slate-400">Registered Office &amp; Operations</span>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
+                <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-400/25">
                   Verified Entity
                 </span>
               </div>
 
               <div className="space-y-3.5 text-sm">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Company Name</span>
-                  <span className="font-bold text-[#0a3d62] sm:text-right">DIGIFOX NEO TECHNOLOGIES</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
+                  <span className="text-slate-400 font-medium">Company Name</span>
+                  <span className="font-bold text-white sm:text-right">DIGIFOX NEO TECHNOLOGIES</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Focus Areas</span>
-                  <span className="font-semibold text-[#0a3d62] sm:text-right">Software, Growth &amp; Training</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
+                  <span className="text-slate-400 font-medium">Focus Areas</span>
+                  <span className="font-semibold text-slate-200 sm:text-right">Software, Growth &amp; Training</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">UDYAM Registration</span>
-                  <span className="font-semibold font-mono text-slate-900 sm:text-right">UDYAM-KR-03-0189421</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
+                  <span className="text-slate-400 font-medium">UDYAM Registration</span>
+                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right">UDYAM-KR-03-0189421</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-slate-100">
-                  <span className="text-slate-500 font-medium">Office Address</span>
-                  <span className="font-semibold text-slate-900 sm:text-right">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
+                  <span className="text-slate-400 font-medium">Office Address</span>
+                  <span className="font-semibold text-slate-200 sm:text-right">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-1">
-                  <span className="text-slate-500 font-medium">College Oversight</span>
-                  <Link to="/evaluator/dashboard" className="text-[#3c6382] font-semibold hover:underline inline-flex items-center gap-1">
+                  <span className="text-slate-400 font-medium">College Oversight</span>
+                  <Link to="/evaluator/dashboard" className="text-[#e0a648] font-semibold hover:underline inline-flex items-center gap-1">
                     <span>Evaluator Console</span>
                     <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                   </Link>
                 </div>
               </div>
+              </DepthSurface3D>
             </motion.div>
           </div>
         </div>
       </section>
 
-      {/* 8. FAQ ACCORDION */}
-      <section className="py-16 sm:py-20 bg-white/92 backdrop-blur-md border-t border-slate-200/80">
+      {/* 8. FAQ ACCORDION — OPEN EDITORIAL DIVIDER ROWS */}
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-2.5 mb-10">
-            <span className="text-xs font-bold text-[#1F4E5F] uppercase tracking-wider bg-[#1F4E5F]/10 px-3.5 py-1 rounded-full inline-block">
+          <div className="text-center space-y-2.5 mb-12">
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider">
               Common Questions
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a3d62]">
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
               Frequently Asked Questions
             </h2>
           </div>
 
-          <div className="space-y-3">
+          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
             {FAQS.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
                 <div
                   key={idx}
-                  className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-colors hover:border-[#3c6382]"
+                  className={`transition-colors duration-200 ${
+                    isOpen ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
+                  }`}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
-                    className="w-full px-5 sm:px-6 py-4 text-left flex items-center justify-between gap-4"
+                    className="w-full px-3 sm:px-4 py-5 text-left flex items-center justify-between gap-4 touch-manipulation"
                   >
-                    <span className="text-sm sm:text-base font-bold text-[#0a3d62]">{faq.q}</span>
+                    <span className="text-sm sm:text-base font-bold text-white">{faq.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-[#C68A2B] shrink-0 transition-transform duration-200 ${
+                      className={`w-4 h-4 text-[#C68A2B] shrink-0 transition-transform duration-300 ease-out ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
@@ -946,10 +1045,10 @@ const LandingPage = () => {
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22 }}
+                        transition={{ duration: 0.24, ease: MOTION_EASE }}
                         className="overflow-hidden"
                       >
-                        <div className="px-5 sm:px-6 pb-5 pt-2 text-sm text-slate-600 leading-relaxed border-t border-slate-100">
+                        <div className="px-3 sm:px-4 pb-5 pt-1 text-sm text-slate-300 leading-relaxed">
                           {faq.a}
                         </div>
                       </motion.div>
@@ -963,24 +1062,24 @@ const LandingPage = () => {
       </section>
 
       {/* 9. FINAL CALL TO ACTION */}
-      <section className="py-14 sm:py-16 bg-slate-50/92 backdrop-blur-md border-t border-slate-200/80">
+      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041221]/90 border-t border-white/[0.08] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0a3d62]">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
             Ready to start a project or join a cohort?
           </h2>
-          <p className="text-sm sm:text-base text-slate-600 max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
             Reach out for client software delivery, set up a college partnership, or apply for our next engineering cohort.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
             <Link
               to="/mous"
-              className="h-11 px-5 rounded-xl bg-[#1F4E5F] hover:bg-[#163743] text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+              className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/50 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
             >
               Partner With Us
             </Link>
             <Link
               to="/register"
-              className="h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
             >
               Apply Now
             </Link>
@@ -990,7 +1089,7 @@ const LandingPage = () => {
                 setEnquiryService(services[0]?.title || '');
                 setEnquiryOpen(true);
               }}
-              className="h-11 px-5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold text-sm inline-flex items-center justify-center transition"
+              className="h-11 px-5 rounded-xl bg-[#07192b]/90 hover:bg-[#102b44] border border-slate-400/50 text-slate-100 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
             >
               Enquire Now
             </button>

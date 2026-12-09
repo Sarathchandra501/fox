@@ -274,11 +274,22 @@ const Ambient3DBackground = () => {
     let scrollVel = 0;
     let lastScrollY = window.scrollY;
 
-    const onPointerMove = (e) => {
+    const updateTouchOrPointer = (clientX, clientY) => {
       if (document.body.dataset.modalOpen === 'true') return;
-      pointerX = (e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
-      pointerY = (e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
+      pointerX = (clientX / Math.max(window.innerWidth, 1)) * 2 - 1;
+      pointerY = (clientY / Math.max(window.innerHeight, 1)) * 2 - 1;
       pointerPulse = 1;
+    };
+
+    const onPointerMove = (e) => {
+      updateTouchOrPointer(e.clientX, e.clientY);
+    };
+
+    const onTouchMove = (e) => {
+      const touch = e.touches?.[0];
+      if (touch) {
+        updateTouchOrPointer(touch.clientX, touch.clientY);
+      }
     };
 
     const onScroll = () => {
@@ -291,6 +302,9 @@ const Ambient3DBackground = () => {
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerMove, { passive: true });
+    window.addEventListener('touchstart', onTouchMove, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
 
     const resizeObserver = new ResizeObserver(() => {
@@ -330,10 +344,15 @@ const Ambient3DBackground = () => {
       const t = elapsedTime;
       const route = routeRef.current;
 
-      scrollVel = THREE.MathUtils.lerp(scrollVel, 0, 0.08);
-      smoothPtrX = THREE.MathUtils.lerp(smoothPtrX, pointerX, 0.075);
-      smoothPtrY = THREE.MathUtils.lerp(smoothPtrY, pointerY, 0.075);
-      pointerPulse = THREE.MathUtils.lerp(pointerPulse, 0.35, 0.03);
+      const ptrLerp = 1 - Math.exp(-4.8 * dt);
+      const scrollLerp = 1 - Math.exp(-5.0 * dt);
+      const groupLerp = 1 - Math.exp(-3.6 * dt);
+      const camLerp = 1 - Math.exp(-3.4 * dt);
+
+      scrollVel = THREE.MathUtils.lerp(scrollVel, 0, scrollLerp);
+      smoothPtrX = THREE.MathUtils.lerp(smoothPtrX, pointerX, ptrLerp);
+      smoothPtrY = THREE.MathUtils.lerp(smoothPtrY, pointerY, ptrLerp);
+      pointerPulse = THREE.MathUtils.lerp(pointerPulse, 0.35, 1 - Math.exp(-2.0 * dt));
 
       // Route-responsive camera & dual-tone light transitions
       let routeTiltY = 0;
@@ -348,6 +367,21 @@ const Ambient3DBackground = () => {
         routeCamZ -= 0.7;
         goldLight.intensity = THREE.MathUtils.lerp(goldLight.intensity, 46, 0.05);
         cyanLight.intensity = THREE.MathUtils.lerp(cyanLight.intensity, 76, 0.05);
+      } else if (route.startsWith('/mous') || route.startsWith('/grievance')) {
+        routeTiltY = 0.14;
+        routeCamZ -= 0.5;
+        goldLight.intensity = THREE.MathUtils.lerp(goldLight.intensity, 64, 0.05);
+        cyanLight.intensity = THREE.MathUtils.lerp(cyanLight.intensity, 64, 0.05);
+      } else if (route.startsWith('/login') || route.startsWith('/register')) {
+        routeTiltY = -0.14;
+        routeCamZ -= 0.6;
+        goldLight.intensity = THREE.MathUtils.lerp(goldLight.intensity, 60, 0.05);
+        cyanLight.intensity = THREE.MathUtils.lerp(cyanLight.intensity, 70, 0.05);
+      } else if (route.startsWith('/student') || route.startsWith('/evaluator') || route.startsWith('/admin')) {
+        routeTiltY = 0.08;
+        routeCamZ += 0.35;
+        goldLight.intensity = THREE.MathUtils.lerp(goldLight.intensity, 52, 0.05);
+        cyanLight.intensity = THREE.MathUtils.lerp(cyanLight.intensity, 66, 0.05);
       } else {
         goldLight.intensity = THREE.MathUtils.lerp(goldLight.intensity, 56, 0.05);
         cyanLight.intensity = THREE.MathUtils.lerp(cyanLight.intensity, 68, 0.05);
@@ -380,8 +414,8 @@ const Ambient3DBackground = () => {
       const targetGroupRotY = routeTiltY + smoothPtrX * 0.16 + scrollFactor * 0.42;
       const targetGroupRotX = smoothPtrY * 0.09 + scrollVel * 0.38 - scrollFactor * 0.14;
 
-      worldGroup.rotation.y = THREE.MathUtils.lerp(worldGroup.rotation.y, targetGroupRotY, 0.055);
-      worldGroup.rotation.x = THREE.MathUtils.lerp(worldGroup.rotation.x, targetGroupRotX, 0.055);
+      worldGroup.rotation.y = THREE.MathUtils.lerp(worldGroup.rotation.y, targetGroupRotY, groupLerp);
+      worldGroup.rotation.x = THREE.MathUtils.lerp(worldGroup.rotation.x, targetGroupRotX, groupLerp);
 
       // Orbital ring motion
       orbitRing1.rotation.z = t * 0.14;
@@ -399,9 +433,9 @@ const Ambient3DBackground = () => {
       });
 
       stars.rotation.y = t * 0.018 + smoothPtrX * 0.04;
-      camera.position.x = THREE.MathUtils.lerp(camera.position.x, smoothPtrX * 0.72, 0.05);
-      camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.55 - smoothPtrY * 0.42, 0.05);
-      camera.position.z = THREE.MathUtils.lerp(camera.position.z, routeCamZ, 0.05);
+      camera.position.x = THREE.MathUtils.lerp(camera.position.x, smoothPtrX * 0.72, camLerp);
+      camera.position.y = THREE.MathUtils.lerp(camera.position.y, 0.55 - smoothPtrY * 0.42, camLerp);
+      camera.position.z = THREE.MathUtils.lerp(camera.position.z, routeCamZ, camLerp);
       camera.lookAt(0, -0.25, -2.2);
 
       renderer.render(scene, camera);
@@ -413,6 +447,9 @@ const Ambient3DBackground = () => {
       cancelAnimationFrame(frameId);
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerMove);
+      window.removeEventListener('touchstart', onTouchMove);
+      window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('scroll', onScroll);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       geometries.forEach((g) => g.dispose());

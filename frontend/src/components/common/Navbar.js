@@ -55,7 +55,7 @@ const Navbar = () => {
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       className={`sticky top-0 z-50 text-white border-b transition-all duration-300 print:hidden ${
         scrolled
-          ? 'bg-[#041526]/92 backdrop-blur-xl border-white/15 shadow-lg shadow-slate-950/25'
+          ? 'bg-[#041526]/95 backdrop-blur-xl border-white/15 shadow-lg shadow-slate-950/25'
           : 'bg-[#061e33]/75 backdrop-blur-md border-white/10 shadow-sm'
       }`}
     >
@@ -96,7 +96,7 @@ const Navbar = () => {
                     <motion.span
                       layoutId="navbar-active-pill"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-white/12 border border-white/10"
+                      className="absolute inset-0 rounded-lg bg-white/10 border border-white/10"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>
@@ -112,7 +112,7 @@ const Navbar = () => {
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
               onClick={() => setContactOpen(true)}
-              className="h-9 px-3.5 rounded-lg border border-white/15 hover:border-white/30 hover:bg-white/10 text-slate-200 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-[#0d2740] border border-slate-500/45 hover:border-slate-400 hover:bg-[#133352] text-slate-100 hover:text-white text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
             >
               <Phone className="w-3.5 h-3.5 text-[#C68A2B]" />
               <span>Contact</span>
@@ -173,7 +173,7 @@ const Navbar = () => {
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/login"
-                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-white hover:bg-white/10 inline-flex items-center gap-1.5 transition"
+                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-slate-100 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/15 inline-flex items-center gap-1.5 transition"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>Sign In</span>
@@ -182,7 +182,7 @@ const Navbar = () => {
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/register"
-                    className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#a16f21] text-slate-950 text-xs font-semibold inline-flex items-center justify-center transition shadow-sm"
+                    className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center transition shadow-sm"
                   >
                     Apply Now
                   </Link>
@@ -343,14 +343,14 @@ const Navbar = () => {
                       <Link
                         to="/login"
                         onClick={() => setIsOpen(false)}
-                        className="h-11 rounded-xl border border-white/20 text-sm font-semibold inline-flex items-center justify-center hover:bg-white/10 transition"
+                        className="h-11 rounded-xl bg-[#0d2740] border border-slate-500/45 text-white text-sm font-semibold inline-flex items-center justify-center hover:bg-[#133352] transition"
                       >
                         Sign In
                       </Link>
                       <Link
                         to="/register"
                         onClick={() => setIsOpen(false)}
-                        className="h-11 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-semibold inline-flex items-center justify-center hover:bg-[#a16f21] transition"
+                        className="h-11 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-bold inline-flex items-center justify-center hover:bg-[#d89935] transition"
                       >
                         Apply Now
                       </Link>
