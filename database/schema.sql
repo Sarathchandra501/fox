@@ -240,6 +240,8 @@ CREATE TABLE service_enquiries (
     service_title VARCHAR(200) NOT NULL,
     message TEXT NOT NULL,
     status ENUM('NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED') NOT NULL DEFAULT 'NEW',
+    notified_email VARCHAR(180) NOT NULL DEFAULT 'digifoxneotech@gmail.com',
+    notification_status VARCHAR(60) DEFAULT 'OUTBOX_RECORDED_DIGIFOX_EMAIL',
     admin_notes TEXT,
     assigned_to_user_id BIGINT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -247,6 +249,23 @@ CREATE TABLE service_enquiries (
     CONSTRAINT fk_enquiry_assignee FOREIGN KEY (assigned_to_user_id) REFERENCES users(id) ON DELETE SET NULL,
     INDEX idx_enquiry_status (status),
     INDEX idx_enquiry_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 9B. ENQUIRY_NOTIFICATIONS TABLE (Service Lead Email Dispatch Ledger)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS enquiry_notifications;
+CREATE TABLE enquiry_notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    enquiry_id BIGINT NOT NULL,
+    recipient_email VARCHAR(180) NOT NULL,
+    client_email VARCHAR(180) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    body_preview TEXT NOT NULL,
+    delivery_status VARCHAR(60) NOT NULL DEFAULT 'OUTBOX_RECORDED_DIGIFOX_EMAIL',
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_enqnotif_enquiry FOREIGN KEY (enquiry_id) REFERENCES service_enquiries(id) ON DELETE CASCADE,
+    INDEX idx_enqnotif_enquiry (enquiry_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------

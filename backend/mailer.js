@@ -1,48 +1,16 @@
 // ==============================================================================
-// DIGIFOX NEO TECHNOLOGIES - REGISTERED EMAIL DISPATCHER (SMTP + SQLITE OUTBOX)
-// Sends ticket lifecycle emails strictly to the authenticated user's
-// registered email ID (requesterEmail).
+// DIGIFOX NEO TECHNOLOGIES - EMAIL DISPATCHER (SMTP + SQLITE OUTBOX)
+// - Grievance Ticket Updates -> Authenticated user's registered email ID
+// - Commercial Service Enquiries (Enquire Now) -> Company registered email ID
+//   (DIGIFOX_ENQUIRY_EMAIL, default: digifoxneotech@gmail.com)
 // ==============================================================================
 
 const tls = require('tls');
 const net = require('net');
 
-const PRIORITY_SLA = {
-  CRITICAL: {
-    slaHours: 4,
-    initialStatus: 'UNDER_REVIEW',
-    assignedDesk: 'Director & Grievance Ombudsman Desk',
-    escalationTier: 'P1 — Critical Escalation (4h SLA)'
-  },
-  HIGH: {
-    slaHours: 24,
-    initialStatus: 'UNDER_REVIEW',
-    assignedDesk: 'Senior Technical Lead Desk',
-    escalationTier: 'P2 — High Priority (24h SLA)'
-  },
-  MEDIUM: {
-    slaHours: 48,
-    initialStatus: 'SUBMITTED',
-    assignedDesk: 'Academic & Support Desk',
-    escalationTier: 'P3 — Standard Queue (48h SLA)'
-  },
-  LOW: {
-    slaHours: 72,
-    initialStatus: 'SUBMITTED',
-    assignedDesk: 'General Review Queue',
-    escalationTier: 'P4 — Standard Advisory (72h SLA)'
-  }
-};
+const REGISTERED_ENQUIRY_EMAIL = (process.env.DIGIFOX_ENQUIRY_EMAIL || 'digifoxneotech@gmail.com').trim().toLowerCase();
 
-function getPriorityRule(priority) {
-  const key = String(priority || 'MEDIUM').trim().toUpperCase();
-  return {
-    priority: PRIORITY_SLA[key] ? key : 'MEDIUM',
-    ...(PRIORITY_SLA[key] || PRIORITY_SLA.MEDIUM)
-  };
-}
-
-function sendViaSmtp({ host, port, secure, user, pass, from, to, subject, textBody }) {
+function sendViaSmtp({ host, port, secure, user, pass, from, fromLabel, to, replyTo, subject, textBody }) {
   return new Promise((resolve, reject) => {
     const connectOpts = { host, port };
     const socket = secure ? tls.connect(connectOpts) : net.createConnection(connectOpts);
@@ -64,7 +32,7 @@ function sendViaSmtp({ host, port, secure, user, pass, from, to, subject, textBo
       if (!buffer.endsWith('\n')) return;
       const lines = buffer.trim().split(/\r?\n/);
       const lastLine = lines[lines.length - 1];
-      if (!/^\d{3}\s/.test(lastLine)) return; // Wait for multiline response end
+      if (!/^\d{3}\s/.test(lastLine)) return;
       const code = parseInt(lastLine.slice(0, 3), 10);
       buffer = '';
 
@@ -95,12 +63,16 @@ function sendViaSmtp({ host, port, secure, user, pass, from, to, subject, textBo
         writeCmd('DATA');
       } else if (step === 7) {
         step = 8;
-        const msg = [
-          `From: "DIGIFOX Support Desk" <${from}>`,
+        const headers = [
+          `From: "${fromLabel || 'DIGIFOX NEO TECHNOLOGIES'}" <${from}>`,
           `To: <${to}>`,
+          replyTo ? `Reply-To: <${replyTo}>` : null,
           `Subject: ${subject}`,
           'MIME-Version: 1.0',
-          'Content-Type: text/plain; charset=UTF-8',
+          'Content-Type: text/plain; charset=UTF-8'
+        ].filter(Boolean);
+        const msg = [
+          ...headers,
           '',
           textBody.replace(/\r?\n\./g, '\r\n..'),
           '.'
@@ -116,38 +88,12 @@ function sendViaSmtp({ host, port, secure, user, pass, from, to, subject, textBo
   });
 }
 
-async function dispatchRegisteredTicketEmail({ db, ticket, eventType }) {
-  const recipientEmail = (ticket.requesterEmail || '').trim().toLowerCase();
-  if (!recipientEmail || !recipientEmail.includes('@')) {
-    return {
-      recipientEmail: '',
-      deliveryStatus: 'SKIPPED_INVALID_EMAIL'
-    };
-  }
-
-  const subject = `[${ticket.ticketCode}] ${ticket.priority} Priority Update — Status: ${ticket.status}`;
-  const bodyPreview = [
-    `Hello ${ticket.studentName || 'Portal Member'},`,
-    '',
-    `Ticket ID: ${ticket.ticketCode}`,
-    `Priority: ${ticket.priority} (${ticket.escalationTier || `${ticket.slaHours}h SLA`})`,
-    `Assigned Desk: ${ticket.assignedDesk}`,
-    `Current Status: ${ticket.status}`,
-    `Registered Email: ${recipientEmail}`,
-    ticket.adminResponse ? `Resolution Note: ${ticket.adminResponse}` : '',
-    '',
-    'Track live ticket updates inside your DIGIFOX portal.'
-  ]
-    .filter(Boolean)
-    .join('\n');
-
+async function deliverEmail({ to, fromLabel, replyTo, subject, textBody, fallbackStatus }) {
   const smtpHost = process.env.SMTP_HOST;
   const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
   const mailFrom = process.env.MAIL_FROM || smtpUser || 'noreply@digifoxneo.com';
-
-  let deliveryStatus = 'DISPATCHED_TO_REGISTERED_EMAIL';
 
   if (smtpHost && smtpUser && smtpPass) {
     try {
@@ -158,20 +104,51 @@ async function dispatchRegisteredTicketEmail({ db, ticket, eventType }) {
         user: smtpUser,
         pass: smtpPass,
         from: mailFrom,
-        to: recipientEmail,
+        fromLabel,
+        to,
+        replyTo,
         subject,
-        textBody: bodyPreview
+        textBody
       });
-      deliveryStatus = 'SMTP_DELIVERED';
+      return 'SMTP_DELIVERED';
     } catch (err) {
-      deliveryStatus = 'OUTBOX_QUEUED_SMTP_RETRY';
+      return 'OUTBOX_QUEUED_SMTP_RETRY';
     }
-  } else {
-    // Recorded in SQLite ticket_notifications outbox targeting registered user email
-    deliveryStatus = 'OUTBOX_RECORDED_REGISTERED_EMAIL';
+  }
+  return fallbackStatus || 'OUTBOX_RECORDED';
+}
+
+async function dispatchRegisteredTicketEmail({ db, ticket, eventType }) {
+  const recipientEmail = (ticket.requesterEmail || '').trim().toLowerCase();
+  if (!recipientEmail || !recipientEmail.includes('@')) {
+    return { recipientEmail: '', deliveryStatus: 'SKIPPED_INVALID_EMAIL' };
   }
 
-  const savedNotif = db.recordTicketNotification({
+  const subject = `[${ticket.ticketCode}] Grievance Update — Status: ${ticket.status}`;
+  const bodyPreview = [
+    `Hello ${ticket.studentName || 'Portal Member'},`,
+    '',
+    `Ticket ID: ${ticket.ticketCode}`,
+    `Category: ${ticket.category}`,
+    `Subject: ${ticket.subject}`,
+    `Current Status: ${ticket.status}`,
+    `Registered Email: ${recipientEmail}`,
+    ticket.adminResponse ? `Resolution Note: ${ticket.adminResponse}` : '',
+    '',
+    'Sign in to your DIGIFOX portal to review full ticket details.'
+  ]
+    .filter(Boolean)
+    .join('\n');
+
+  const deliveryStatus = await deliverEmail({
+    to: recipientEmail,
+    fromLabel: 'DIGIFOX Grievance Cell',
+    subject,
+    textBody: bodyPreview,
+    fallbackStatus: 'OUTBOX_RECORDED_REGISTERED_EMAIL'
+  });
+
+  return db.recordTicketNotification({
     ticketId: ticket.id,
     recipientEmail,
     eventType,
@@ -179,11 +156,45 @@ async function dispatchRegisteredTicketEmail({ db, ticket, eventType }) {
     bodyPreview,
     deliveryStatus
   });
+}
 
-  return savedNotif;
+async function dispatchServiceEnquiryEmail({ db, enquiry }) {
+  const recipientEmail = REGISTERED_ENQUIRY_EMAIL;
+  const subject = `[${enquiry.referenceId}] New Service Enquiry: ${enquiry.serviceTitle} — ${enquiry.name}`;
+  const bodyPreview = [
+    'New client service enquiry submitted via Enquire Now:',
+    '',
+    `Reference ID: ${enquiry.referenceId}`,
+    `Service Requested: ${enquiry.serviceTitle}`,
+    `Client Name: ${enquiry.name}`,
+    `Client Email: ${enquiry.email}`,
+    `Client Phone: ${enquiry.phone || 'Not provided'}`,
+    '',
+    'Requirements:',
+    enquiry.message
+  ].join('\n');
+
+  const deliveryStatus = await deliverEmail({
+    to: recipientEmail,
+    fromLabel: 'DIGIFOX Client Enquiries',
+    replyTo: enquiry.email,
+    subject,
+    textBody: bodyPreview,
+    fallbackStatus: 'OUTBOX_RECORDED_DIGIFOX_EMAIL'
+  });
+
+  return db.recordEnquiryNotification({
+    enquiryId: enquiry.id,
+    recipientEmail,
+    clientEmail: enquiry.email,
+    subject,
+    bodyPreview,
+    deliveryStatus
+  });
 }
 
 module.exports = {
-  getPriorityRule,
-  dispatchRegisteredTicketEmail
+  REGISTERED_ENQUIRY_EMAIL,
+  dispatchRegisteredTicketEmail,
+  dispatchServiceEnquiryEmail
 };

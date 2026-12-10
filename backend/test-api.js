@@ -110,7 +110,7 @@ async function run() {
     const catalog = await apiReq('GET', '/internships/catalog');
     check(catalog.status === 200 && Array.isArray(catalog.json.data) && catalog.json.data.length === 5, 'Catalog returns 5 seeded internship tracks');
 
-    // Public Service Enquiry
+    // Public Service Enquiry (triggers email notification to digifoxneotech@gmail.com)
     const enqRes = await apiReq('POST', '/company/enquire', {
       name: 'Priya Nair',
       email: 'priya@acme.io',
@@ -118,7 +118,13 @@ async function run() {
       serviceTitle: 'Branding & Graphic Design',
       message: 'Need complete visual identity and portal UI.'
     });
-    check(enqRes.status === 201 && enqRes.json.data?.referenceId?.startsWith('DFX-ENQ-'), 'Public service enquiry created with referenceId');
+    check(
+      enqRes.status === 201 &&
+        enqRes.json.data?.referenceId?.startsWith('DFX-ENQ-') &&
+        enqRes.json.data?.notifiedEmail === 'digifoxneotech@gmail.com' &&
+        enqRes.json.data?.latestNotification?.recipientEmail === 'digifoxneotech@gmail.com',
+      'Service enquiry triggered email notification to digifoxneotech@gmail.com'
+    );
     const enquiryId = enqRes.json.data.id;
 
     // Student self-registration + RBAC negative check
@@ -181,52 +187,32 @@ async function run() {
     const unauthGriev = await apiReq('POST', '/grievances/submit', {
       category: 'TECHNICAL_MENTORSHIP',
       subject: 'Guest ticket attempt',
-      description: 'Should fail without auth.',
-      priority: 'HIGH'
+      description: 'Should fail without auth.'
     });
-    check(unauthGriev.status === 401, 'Unauthenticated ticket submission rejected with 401');
+    check(unauthGriev.status === 401, 'Unauthenticated grievance ticket submission rejected with 401');
 
     const grievCreate = await apiReq('POST', '/grievances/submit', {
       category: 'TECHNICAL_MENTORSHIP',
       subject: 'Need cloud staging access',
-      description: 'Requesting test credentials for staging environment.',
-      priority: 'HIGH'
+      description: 'Requesting test credentials for staging environment.'
     }, stuToken);
     check(
       grievCreate.status === 200 &&
         grievCreate.json.data?.ticketCode === `DFX-TKT-${new Date().getFullYear()}-0001` &&
-        grievCreate.json.data?.slaHours === 24 &&
-        grievCreate.json.data?.status === 'UNDER_REVIEW' &&
+        grievCreate.json.data?.status === 'SUBMITTED' &&
         grievCreate.json.data?.requesterEmail === stuEmail,
-      'HIGH priority ticket assigned sequential DFX-TKT code, 24h SLA, UNDER_REVIEW status & requester registered email'
+      'Authenticated grievance ticket assigned sequential DFX-TKT-0001, SUBMITTED status & requester registered email'
     );
     const grievanceId = grievCreate.json.data.id;
 
-    const grievLow = await apiReq('POST', '/grievances/submit', {
+    const grievSecond = await apiReq('POST', '/grievances/submit', {
       category: 'OTHER',
-      subject: 'Minor syllabus clarification',
-      description: 'Checking optional reference book.',
-      priority: 'LOW'
-    }, stuToken);
-    const grievCrit = await apiReq('POST', '/grievances/submit', {
-      category: 'INFRASTRUCTURE',
-      subject: 'Portal down before deadline',
-      description: 'Unable to submit assignment before lock.',
-      priority: 'CRITICAL'
+      subject: 'Syllabus reference request',
+      description: 'Checking optional reference book.'
     }, stuToken);
     check(
-      grievLow.json.data?.ticketCode?.endsWith('-0002') &&
-        grievCrit.json.data?.ticketCode?.endsWith('-0003') &&
-        grievCrit.json.data?.slaHours === 4,
-      'Sequential ticket numbers (0002, 0003) & CRITICAL 4h SLA assigned deterministically'
-    );
-
-    const myTicketsSorted = await apiReq('GET', '/grievances/my-tickets', null, stuToken);
-    check(
-      myTicketsSorted.status === 200 &&
-        myTicketsSorted.json.data[0]?.priority === 'CRITICAL' &&
-        myTicketsSorted.json.data[myTicketsSorted.json.data.length - 1]?.priority === 'LOW',
-      'Ticket queue sorted strictly by priority SLA (CRITICAL first, LOW last)'
+      grievSecond.status === 200 && grievSecond.json.data?.ticketCode?.endsWith('-0002'),
+      'Second grievance ticket assigned sequential DFX-TKT-0002 deterministically'
     );
 
     const tktNotifs = await apiReq('GET', `/grievances/${grievanceId}/notifications`, null, stuToken);
@@ -234,7 +220,7 @@ async function run() {
       tktNotifs.status === 200 &&
         tktNotifs.json.data.length === 1 &&
         tktNotifs.json.data[0].recipientEmail === stuEmail,
-      'Ticket notification logged strictly for registered user email ID'
+      'Grievance ticket notification logged strictly for registered user email ID'
     );
 
     // Admin reviews enquiries, approves log, issues certificate, resolves grievance
@@ -248,6 +234,15 @@ async function run() {
 
     const adminEnqList = await apiReq('GET', '/admin/enquiries', null, adminToken);
     check(adminEnqList.status === 200 && adminEnqList.json.data.length === 1, 'Admin fetched service enquiries list');
+
+    const enqNotifs = await apiReq('GET', '/admin/enquiries/notifications', null, adminToken);
+    check(
+      enqNotifs.status === 200 &&
+        enqNotifs.json.data.length === 1 &&
+        enqNotifs.json.data[0].recipientEmail === 'digifoxneotech@gmail.com' &&
+        enqNotifs.json.data[0].clientEmail === 'priya@acme.io',
+      'Enquiry email ledger confirms alert routed to digifoxneotech@gmail.com with client reply address'
+    );
 
     const adminEnqPatch = await apiReq('PATCH', `/admin/enquiries/${enquiryId}`, {
       status: 'CONTACTED',

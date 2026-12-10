@@ -8,7 +8,7 @@ const http = require('http');
 const url = require('url');
 const crypto = require('crypto');
 const { createDatabase } = require('./db');
-const { getPriorityRule, dispatchRegisteredTicketEmail } = require('./mailer');
+const { REGISTERED_ENQUIRY_EMAIL, dispatchRegisteredTicketEmail, dispatchServiceEnquiryEmail } = require('./mailer');
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const DEV_JWT_SECRET = process.env.JWT_SECRET || 'digifox-dev-hmac-secret-2026';
@@ -567,10 +567,32 @@ const server = http.createServer((req, res) => {
           email,
           phone: (parsedBody.phone || '').trim(),
           serviceTitle,
-          message
+          message,
+          notifiedEmail: REGISTERED_ENQUIRY_EMAIL
         });
-        db.recordAudit('SERVICE_ENQUIRY_CREATED', email, 'PUBLIC', getClientIp(req), `${enquiry.referenceId} (${serviceTitle})`);
-        return sendJson(req, res, 201, true, 'Service enquiry submitted successfully', enquiry);
+        const notification = await dispatchServiceEnquiryEmail({ db, enquiry });
+        const finalEnquiry = db.updateEnquiryNotificationStatus(
+          enquiry.id,
+          notification?.deliveryStatus || 'OUTBOX_RECORDED_DIGIFOX_EMAIL'
+        );
+        db.recordAudit(
+          'SERVICE_ENQUIRY_CREATED',
+          email,
+          'PUBLIC',
+          getClientIp(req),
+          `${finalEnquiry.referenceId} (${serviceTitle}) -> Notified ${REGISTERED_ENQUIRY_EMAIL}`
+        );
+        return sendJson(
+          req,
+          res,
+          201,
+          true,
+          `Service enquiry submitted. Notification sent to ${REGISTERED_ENQUIRY_EMAIL}.`,
+          {
+            ...finalEnquiry,
+            latestNotification: notification
+          }
+        );
       }
 
       // =======================================================================
@@ -1319,6 +1341,12 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 200, true, `Enquiry #${enquiryId} removed`);
       }
 
+      if (pathname === '/api/v1/admin/enquiries/notifications' && req.method === 'GET') {
+        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+        if (!currentUser) return;
+        return sendJson(req, res, 200, true, 'Enquiry email notifications retrieved', db.listEnquiryNotifications());
+      }
+
       if (pathname === '/api/v1/admin/audit-logs' && req.method === 'GET') {
         const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_EVALUATOR']);
         if (!currentUser) return;
@@ -1327,7 +1355,7 @@ const server = http.createServer((req, res) => {
       }
 
       // =======================================================================
-      // 6. GRIEVANCES (PRIORITY-ROUTED AUTH WORKFLOW & REGISTERED EMAIL DISPATCH)
+      // 6. GRIEVANCES (AUTHENTICATED SUBMIT / SELF TRACK / ADMIN RESOLVE)
       // =======================================================================
       if (pathname === '/api/v1/grievances/submit' && req.method === 'POST') {
         const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
@@ -1337,9 +1365,6 @@ const server = http.createServer((req, res) => {
           return sendJson(req, res, 400, false, 'Category, subject, and description are required.');
         }
 
-        const rule = getPriorityRule(parsedBody.priority);
-        const slaDueAt = new Date(Date.now() + rule.slaHours * 3600000).toISOString();
-
         const createdTicket = db.createGrievance({
           userId: currentUser.id,
           requesterEmail: currentUser.email,
@@ -1347,11 +1372,11 @@ const server = http.createServer((req, res) => {
           category: parsedBody.category,
           subject: parsedBody.subject.trim(),
           description: parsedBody.description.trim(),
-          priority: rule.priority,
-          status: rule.initialStatus,
-          assignedDesk: rule.assignedDesk,
-          slaHours: rule.slaHours,
-          slaDueAt
+          priority: 'MEDIUM',
+          status: 'SUBMITTED',
+          assignedDesk: 'Academic & Grievance Redressal Cell',
+          slaHours: 0,
+          slaDueAt: null
         });
 
         const notification = await dispatchRegisteredTicketEmail({
@@ -1370,7 +1395,7 @@ const server = http.createServer((req, res) => {
           currentUser.email,
           currentUser.role,
           getClientIp(req),
-          `${finalTicket.ticketCode} [${finalTicket.priority}/${finalTicket.slaHours}h] -> ${currentUser.email}`
+          `${finalTicket.ticketCode} -> ${currentUser.email}`
         );
 
         return sendJson(
@@ -1378,10 +1403,9 @@ const server = http.createServer((req, res) => {
           res,
           200,
           true,
-          `Ticket ${finalTicket.ticketCode} logged (${finalTicket.priority} priority, ${finalTicket.slaHours}h SLA). Confirmation sent to registered email ${currentUser.email}.`,
+          `Grievance ticket ${finalTicket.ticketCode} logged under ${currentUser.email}.`,
           {
             ...finalTicket,
-            escalationTier: rule.escalationTier,
             latestNotification: notification
           }
         );

@@ -814,26 +814,16 @@ const StudentDashboardPage = () => {
                   <ShieldAlert className="w-5 h-5 text-[#C68A2B]" /> Submit Grievance Ticket
                 </h2>
                 <form onSubmit={handleGrievanceSubmit} className="space-y-3 text-xs">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
                     <select
                       value={grievanceForm.category}
                       onChange={(e) => setGrievanceForm({ ...grievanceForm, category: e.target.value })}
-                      className="px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+                      className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
                     >
                       <option className="bg-[#061e33] text-white" value="TECHNICAL_MENTORSHIP">Technical Mentorship</option>
                       <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance & Daily Logs</option>
                       <option className="bg-[#061e33] text-white" value="CERTIFICATION">Certificate & Credits</option>
                       <option className="bg-[#061e33] text-white" value="OTHER">General Concern</option>
-                    </select>
-                    <select
-                      value={grievanceForm.priority}
-                      onChange={(e) => setGrievanceForm({ ...grievanceForm, priority: e.target.value })}
-                      className="px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
-                    >
-                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority (72h SLA)</option>
-                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority (48h SLA)</option>
-                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority (24h SLA)</option>
-                      <option className="bg-[#061e33] text-white" value="CRITICAL">Critical Priority (4h SLA)</option>
                     </select>
                   </div>
                   <input
@@ -875,9 +865,6 @@ const StudentDashboardPage = () => {
                           <span className="font-mono font-bold text-[#e0a648]">
                             {g.ticketCode || `#${g.id}`}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-[#0f2942] border border-white/10 text-[10px] font-bold text-slate-200">
-                            {g.priority} &bull; {g.slaHours || 48}h SLA
-                          </span>
                           <strong className="text-white">{g.subject}</strong>
                         </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -888,7 +875,7 @@ const StudentDashboardPage = () => {
                       </div>
                       <p className="text-slate-300">{g.description}</p>
                       <div className="text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
-                        <span>Desk: <strong className="text-slate-200">{g.assignedDesk || 'Academic & Support Desk'}</strong></span>
+                        <span>Category: <strong className="text-slate-200">{g.category}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
                       </div>
                       {g.adminResponse && (

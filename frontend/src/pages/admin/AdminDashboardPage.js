@@ -1021,15 +1021,6 @@ const AdminDashboardPage = () => {
                       <span className="font-mono text-xs font-bold text-[#e0a648]">
                         {g.ticketCode || `#${g.id}`}
                       </span>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
-                        g.priority === 'CRITICAL'
-                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
-                          : g.priority === 'HIGH'
-                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
-                          : 'bg-slate-700/60 text-slate-200 border-slate-500/40'
-                      }`}>
-                        {g.priority} ({g.slaHours || 48}h SLA)
-                      </span>
                       <span className="text-xs font-bold text-white">{g.studentName}</span>
                       {g.requesterEmail && (
                         <span className="text-[11px] text-slate-400">&bull; {g.requesterEmail}</span>
@@ -1042,10 +1033,7 @@ const AdminDashboardPage = () => {
                     </span>
                   </div>
                   <div className="text-xs text-slate-300 space-y-1">
-                    <div className="flex flex-wrap gap-4">
-                      <span><strong className="text-white">Category:</strong> {g.category}</span>
-                      <span><strong className="text-white">Assigned Desk:</strong> {g.assignedDesk || 'Academic & Support Desk'}</span>
-                    </div>
+                    <div><strong className="text-white">Category:</strong> {g.category}</div>
                     <div><strong className="text-white">Subject:</strong> {g.subject}</div>
                     <p className="text-slate-300 bg-[#041221] p-2.5 rounded border border-white/10">{g.description}</p>
                   </div>

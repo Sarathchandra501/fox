@@ -332,11 +332,25 @@ function createDatabase(dbFilePath) {
       service_title TEXT NOT NULL,
       message TEXT NOT NULL,
       status TEXT NOT NULL DEFAULT 'NEW',
+      notified_email TEXT NOT NULL DEFAULT 'digifoxneotech@gmail.com',
+      notification_status TEXT DEFAULT 'OUTBOX_RECORDED_DIGIFOX_EMAIL',
       admin_notes TEXT DEFAULT '',
       assigned_to_user_id INTEGER,
       created_at TEXT DEFAULT (datetime('now')),
       updated_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (assigned_to_user_id) REFERENCES users(id) ON DELETE SET NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS enquiry_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      enquiry_id INTEGER NOT NULL,
+      recipient_email TEXT NOT NULL,
+      client_email TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      body_preview TEXT NOT NULL,
+      delivery_status TEXT NOT NULL DEFAULT 'OUTBOX_RECORDED_DIGIFOX_EMAIL',
+      sent_at TEXT DEFAULT (datetime('now')),
+      FOREIGN KEY (enquiry_id) REFERENCES service_enquiries(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS audit_logs (
@@ -363,6 +377,16 @@ function createDatabase(dbFilePath) {
   migrations.forEach(([col, def]) => {
     if (!grievanceCols.includes(col)) {
       db.exec(`ALTER TABLE grievances ADD COLUMN ${col} ${def};`);
+    }
+  });
+
+  const enquiryCols = db.prepare('PRAGMA table_info(service_enquiries)').all().map((c) => c.name);
+  [
+    ['notified_email', "TEXT NOT NULL DEFAULT 'digifoxneotech@gmail.com'"],
+    ['notification_status', "TEXT DEFAULT 'OUTBOX_RECORDED_DIGIFOX_EMAIL'"]
+  ].forEach(([col, def]) => {
+    if (!enquiryCols.includes(col)) {
+      db.exec(`ALTER TABLE service_enquiries ADD COLUMN ${col} ${def};`);
     }
   });
 
@@ -618,10 +642,26 @@ function createDatabase(dbFilePath) {
       serviceTitle: row.service_title,
       message: row.message,
       status: row.status,
+      notifiedEmail: row.notified_email || 'digifoxneotech@gmail.com',
+      notificationStatus: row.notification_status || 'OUTBOX_RECORDED_DIGIFOX_EMAIL',
       adminNotes: row.admin_notes || '',
       assignedToUserId: row.assigned_to_user_id || null,
       createdAt: row.created_at,
       updatedAt: row.updated_at
+    };
+  }
+
+  function mapEnquiryNotification(row) {
+    if (!row) return null;
+    return {
+      id: row.id,
+      enquiryId: row.enquiry_id,
+      recipientEmail: row.recipient_email,
+      clientEmail: row.client_email,
+      subject: row.subject,
+      bodyPreview: row.body_preview,
+      deliveryStatus: row.delivery_status,
+      sentAt: row.sent_at
     };
   }
 
@@ -1197,14 +1237,48 @@ function createDatabase(dbFilePath) {
     },
 
     // --- SERVICE ENQUIRIES (CRM LEADS) ---
-    createEnquiry({ name, email, phone, serviceTitle, message }) {
+    createEnquiry({ name, email, phone, serviceTitle, message, notifiedEmail }) {
       const count = db.prepare('SELECT COUNT(*) AS cnt FROM service_enquiries').get().cnt;
-      const referenceId = `DFX-ENQ-${1000 + count + 1}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+      const referenceId = `DFX-ENQ-${new Date().getFullYear()}-${String(count + 1).padStart(4, '0')}`;
       const res = db.prepare(`
-        INSERT INTO service_enquiries (reference_id, name, email, phone, service_title, message, status)
-        VALUES (?, ?, ?, ?, ?, ?, 'NEW')
-      `).run(referenceId, name, email.trim().toLowerCase(), phone || '', serviceTitle, message);
+        INSERT INTO service_enquiries (
+          reference_id, name, email, phone, service_title, message, status, notified_email, notification_status
+        ) VALUES (?, ?, ?, ?, ?, ?, 'NEW', ?, 'PENDING_DISPATCH')
+      `).run(
+        referenceId,
+        name,
+        email.trim().toLowerCase(),
+        phone || '',
+        serviceTitle,
+        message,
+        notifiedEmail || 'digifoxneotech@gmail.com'
+      );
       return mapEnquiry(db.prepare('SELECT * FROM service_enquiries WHERE id = ?').get(Number(res.lastInsertRowid)));
+    },
+    updateEnquiryNotificationStatus(id, notificationStatus) {
+      db.prepare("UPDATE service_enquiries SET notification_status = ?, updated_at = datetime('now') WHERE id = ?").run(
+        notificationStatus,
+        id
+      );
+      return this.getEnquiryById(id);
+    },
+    recordEnquiryNotification({ enquiryId, recipientEmail, clientEmail, subject, bodyPreview, deliveryStatus }) {
+      const res = db.prepare(`
+        INSERT INTO enquiry_notifications (enquiry_id, recipient_email, client_email, subject, body_preview, delivery_status)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).run(enquiryId, recipientEmail, clientEmail, subject, bodyPreview, deliveryStatus);
+      return mapEnquiryNotification(
+        db.prepare('SELECT * FROM enquiry_notifications WHERE id = ?').get(Number(res.lastInsertRowid))
+      );
+    },
+    listEnquiryNotifications(enquiryId = null) {
+      if (enquiryId !== null) {
+        return db
+          .prepare('SELECT * FROM enquiry_notifications WHERE enquiry_id = ? ORDER BY id DESC')
+          .all(enquiryId)
+          .map(mapEnquiryNotification);
+      }
+      return db.prepare('SELECT * FROM enquiry_notifications ORDER BY id DESC LIMIT 100').all().map(mapEnquiryNotification);
     },
     listEnquiries() {
       return db.prepare('SELECT * FROM service_enquiries ORDER BY id DESC').all().map(mapEnquiry);

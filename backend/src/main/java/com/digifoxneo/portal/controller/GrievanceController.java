@@ -36,7 +36,7 @@ public class GrievanceController {
     }
 
     @PostMapping("/submit")
-    @Operation(summary = "Submit Grievance Ticket", description = "Allows authenticated users to submit priority-routed support tickets tied to their registered email.")
+    @Operation(summary = "Submit Grievance Ticket", description = "Allows authenticated users to submit grievance tickets tied to their registered email.")
     public ResponseEntity<ApiResponse<Grievance>> submitGrievance(
             @Valid @RequestBody GrievanceRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -44,45 +44,16 @@ public class GrievanceController {
         User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", currentUser.getId()));
 
-        String priority = request.getPriority() != null ? request.getPriority().trim().toUpperCase() : "MEDIUM";
-        int slaHours;
-        String desk;
-        GrievanceStatus initialStatus;
-
-        switch (priority) {
-            case "CRITICAL":
-                slaHours = 4;
-                desk = "Director & Grievance Ombudsman Desk";
-                initialStatus = GrievanceStatus.UNDER_REVIEW;
-                break;
-            case "HIGH":
-                slaHours = 24;
-                desk = "Senior Technical Lead Desk";
-                initialStatus = GrievanceStatus.UNDER_REVIEW;
-                break;
-            case "LOW":
-                slaHours = 72;
-                desk = "General Review Queue";
-                initialStatus = GrievanceStatus.SUBMITTED;
-                break;
-            default:
-                priority = "MEDIUM";
-                slaHours = 48;
-                desk = "Academic & Support Desk";
-                initialStatus = GrievanceStatus.SUBMITTED;
-        }
-
         Grievance grievance = new Grievance();
         grievance.setUser(user);
         grievance.setRequesterEmail(user.getEmail());
         grievance.setCategory(request.getCategory());
         grievance.setSubject(request.getSubject());
         grievance.setDescription(request.getDescription());
-        grievance.setPriority(priority);
-        grievance.setStatus(initialStatus);
-        grievance.setAssignedDesk(desk);
-        grievance.setSlaHours(slaHours);
-        grievance.setSlaDueAt(LocalDateTime.now().plusHours(slaHours));
+        grievance.setPriority("MEDIUM");
+        grievance.setStatus(GrievanceStatus.SUBMITTED);
+        grievance.setAssignedDesk("Academic & Grievance Redressal Cell");
+        grievance.setSlaHours(0);
 
         Grievance saved = grievanceRepository.save(grievance);
         String sequentialCode = String.format("DFX-TKT-%d-%04d", LocalDateTime.now().getYear(), saved.getId());
