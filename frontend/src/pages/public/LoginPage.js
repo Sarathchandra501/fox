@@ -183,13 +183,9 @@ const LoginPage = () => {
       const requestedPath = location.state?.from?.pathname;
       if (
         requestedPath &&
-<<<<<<< HEAD
         (requestedPath === '/grievance' ||
           result.role === 'ROLE_ADMIN' ||
-=======
-        (result.role === 'ROLE_ADMIN' ||
           (result.role === 'ROLE_TEACHER' && requestedPath.startsWith('/teacher')) ||
->>>>>>> 4414ca5 (Updated project changes)
           (result.role === 'ROLE_EVALUATOR' && requestedPath.startsWith('/evaluator')) ||
           (result.role === 'ROLE_STUDENT' && requestedPath.startsWith('/student')))
       ) {

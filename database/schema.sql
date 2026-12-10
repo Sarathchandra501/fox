@@ -91,30 +91,18 @@ CREATE TABLE enrollments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------
-<<<<<<< HEAD
 -- 3B. ENROLLMENT_MODULE_PROGRESS TABLE (Normalized Module Completion Tracking)
-=======
--- 3B. ENROLLMENT_MODULE_PROGRESS TABLE (BR-05 Syllabus Module Completion)
->>>>>>> 4414ca5 (Updated project changes)
 -- ------------------------------------------------------------------------------
 DROP TABLE IF EXISTS enrollment_module_progress;
 CREATE TABLE enrollment_module_progress (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     enrollment_id BIGINT NOT NULL,
-<<<<<<< HEAD
-    module_id VARCHAR(80) NOT NULL,
+    module_id VARCHAR(100) NOT NULL,
     is_completed BOOLEAN NOT NULL DEFAULT TRUE,
     completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_modprog_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
     UNIQUE KEY uk_enrollment_module (enrollment_id, module_id),
     INDEX idx_modprog_enrollment (enrollment_id)
-=======
-    module_id VARCHAR(100) NOT NULL,
-    completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_emp_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
-    UNIQUE KEY uk_enrollment_module (enrollment_id, module_id),
-    INDEX idx_emp_enrollment (enrollment_id)
->>>>>>> 4414ca5 (Updated project changes)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------

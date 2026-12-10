@@ -1,224 +1,60 @@
 // ==============================================================================
-<<<<<<< HEAD
-// DIGIFOX NEO TECHNOLOGIES - EMAIL DISPATCHER (SMTP + SQLITE OUTBOX)
-// - Grievance Ticket Updates -> Authenticated user's registered email ID
-// - Commercial Service Enquiries (Enquire Now) -> Company registered email ID
-//   (DIGIFOX_ENQUIRY_EMAIL, default: digifoxneotech@gmail.com)
-// ==============================================================================
-
-const tls = require('tls');
-const net = require('net');
-
-const REGISTERED_ENQUIRY_EMAIL = (process.env.DIGIFOX_ENQUIRY_EMAIL || 'digifoxneotech@gmail.com').trim().toLowerCase();
-
-function sendViaSmtp({ host, port, secure, user, pass, from, fromLabel, to, replyTo, subject, textBody }) {
-  return new Promise((resolve, reject) => {
-    const connectOpts = { host, port };
-    const socket = secure ? tls.connect(connectOpts) : net.createConnection(connectOpts);
-    let buffer = '';
-    let step = 0;
-
-    const fail = (err) => {
-      try { socket.destroy(); } catch (e) {}
-      reject(err);
-    };
-
-    socket.setTimeout(6000, () => fail(new Error('SMTP connection timed out')));
-    socket.on('error', fail);
-
-    const writeCmd = (cmd) => socket.write(`${cmd}\r\n`);
-
-    socket.on('data', (chunk) => {
-      buffer += chunk.toString('utf8');
-      if (!buffer.endsWith('\n')) return;
-      const lines = buffer.trim().split(/\r?\n/);
-      const lastLine = lines[lines.length - 1];
-      if (!/^\d{3}\s/.test(lastLine)) return;
-      const code = parseInt(lastLine.slice(0, 3), 10);
-      buffer = '';
-
-      if (code >= 400) {
-        return fail(new Error(`SMTP error ${code}: ${lastLine}`));
-      }
-
-      if (step === 0) {
-        step = 1;
-        writeCmd('EHLO digifoxneo.local');
-      } else if (step === 1) {
-        step = 2;
-        writeCmd('AUTH LOGIN');
-      } else if (step === 2) {
-        step = 3;
-        writeCmd(Buffer.from(user).toString('base64'));
-      } else if (step === 3) {
-        step = 4;
-        writeCmd(Buffer.from(pass).toString('base64'));
-      } else if (step === 4) {
-        step = 5;
-        writeCmd(`MAIL FROM:<${from}>`);
-      } else if (step === 5) {
-        step = 6;
-        writeCmd(`RCPT TO:<${to}>`);
-      } else if (step === 6) {
-        step = 7;
-        writeCmd('DATA');
-      } else if (step === 7) {
-        step = 8;
-        const headers = [
-          `From: "${fromLabel || 'DIGIFOX NEO TECHNOLOGIES'}" <${from}>`,
-          `To: <${to}>`,
-          replyTo ? `Reply-To: <${replyTo}>` : null,
-          `Subject: ${subject}`,
-          'MIME-Version: 1.0',
-          'Content-Type: text/plain; charset=UTF-8'
-        ].filter(Boolean);
-        const msg = [
-          ...headers,
-          '',
-          textBody.replace(/\r?\n\./g, '\r\n..'),
-          '.'
-        ].join('\r\n');
-        socket.write(`${msg}\r\n`);
-      } else if (step === 8) {
-        step = 9;
-        writeCmd('QUIT');
-        socket.end();
-        resolve(true);
-      }
-    });
-  });
-}
-
-async function deliverEmail({ to, fromLabel, replyTo, subject, textBody, fallbackStatus }) {
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const mailFrom = process.env.MAIL_FROM || smtpUser || 'noreply@digifoxneo.com';
-
-  if (smtpHost && smtpUser && smtpPass) {
-    try {
-      await sendViaSmtp({
-        host: smtpHost,
-        port: smtpPort,
-        secure: smtpPort === 465 || process.env.SMTP_SECURE === 'true',
-        user: smtpUser,
-        pass: smtpPass,
-        from: mailFrom,
-        fromLabel,
-        to,
-        replyTo,
-        subject,
-        textBody
-      });
-      return 'SMTP_DELIVERED';
-    } catch (err) {
-      return 'OUTBOX_QUEUED_SMTP_RETRY';
-    }
-  }
-  return fallbackStatus || 'OUTBOX_RECORDED';
-}
-
-async function dispatchRegisteredTicketEmail({ db, ticket, eventType }) {
-  const recipientEmail = (ticket.requesterEmail || '').trim().toLowerCase();
-  if (!recipientEmail || !recipientEmail.includes('@')) {
-    return { recipientEmail: '', deliveryStatus: 'SKIPPED_INVALID_EMAIL' };
-  }
-
-  const subject = `[${ticket.ticketCode}] Grievance Update — Status: ${ticket.status}`;
-  const bodyPreview = [
-    `Hello ${ticket.studentName || 'Portal Member'},`,
-    '',
-    `Ticket ID: ${ticket.ticketCode}`,
-    `Category: ${ticket.category}`,
-    `Subject: ${ticket.subject}`,
-    `Current Status: ${ticket.status}`,
-    `Registered Email: ${recipientEmail}`,
-    ticket.adminResponse ? `Resolution Note: ${ticket.adminResponse}` : '',
-    '',
-    'Sign in to your DIGIFOX portal to review full ticket details.'
-  ]
-    .filter(Boolean)
-    .join('\n');
-
-  const deliveryStatus = await deliverEmail({
-    to: recipientEmail,
-    fromLabel: 'DIGIFOX Grievance Cell',
-    subject,
-    textBody: bodyPreview,
-    fallbackStatus: 'OUTBOX_RECORDED_REGISTERED_EMAIL'
-  });
-
-  return db.recordTicketNotification({
-    ticketId: ticket.id,
-    recipientEmail,
-    eventType,
-    subject,
-    bodyPreview,
-    deliveryStatus
-  });
-}
-
-async function dispatchServiceEnquiryEmail({ db, enquiry }) {
-  const recipientEmail = REGISTERED_ENQUIRY_EMAIL;
-  const subject = `[${enquiry.referenceId}] New Service Enquiry: ${enquiry.serviceTitle} — ${enquiry.name}`;
-  const bodyPreview = [
-    'New client service enquiry submitted via Enquire Now:',
-    '',
-    `Reference ID: ${enquiry.referenceId}`,
-    `Service Requested: ${enquiry.serviceTitle}`,
-    `Client Name: ${enquiry.name}`,
-    `Client Email: ${enquiry.email}`,
-    `Client Phone: ${enquiry.phone || 'Not provided'}`,
-    '',
-    'Requirements:',
-    enquiry.message
-  ].join('\n');
-
-  const deliveryStatus = await deliverEmail({
-    to: recipientEmail,
-    fromLabel: 'DIGIFOX Client Enquiries',
-    replyTo: enquiry.email,
-    subject,
-    textBody: bodyPreview,
-    fallbackStatus: 'OUTBOX_RECORDED_DIGIFOX_EMAIL'
-  });
-
-  return db.recordEnquiryNotification({
-    enquiryId: enquiry.id,
-    recipientEmail,
-    clientEmail: enquiry.email,
-    subject,
-    bodyPreview,
-    deliveryStatus
-=======
 // DIGIFOX NEO TECHNOLOGIES - SMTP EMAIL TRANSPORT SERVICE
 // Provider: Gmail SMTP (STARTTLS on port 587)
 // Configurable via SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_NOTIFY_TO
 // ==============================================================================
 
+const fs = require('fs');
+const path = require('path');
 const nodemailer = require('nodemailer');
+
+function loadEnvFiles() {
+  [path.join(__dirname, '.env'), path.join(__dirname, '..', '.env')].forEach((envPath) => {
+    try {
+      if (!fs.existsSync(envPath)) return;
+      fs.readFileSync(envPath, 'utf8').split(/\r?\n/).forEach((raw) => {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) return;
+        const eq = line.indexOf('=');
+        if (eq === -1) return;
+        const key = line.slice(0, eq).trim();
+        let val = line.slice(eq + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      });
+    } catch (e) {}
+  });
+}
+
+loadEnvFiles();
 
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587', 10);
 const SMTP_SECURE = process.env.SMTP_SECURE === 'true' || SMTP_PORT === 465;
-const SMTP_USER = (process.env.SMTP_USER || 'digifoxneotech@gmail.com').trim();
-const SMTP_PASS = (process.env.SMTP_PASS || 'yxpc ltol dgbs ifzx').replace(/\s+/g, '');
-const SMTP_FROM = process.env.SMTP_FROM || `DIGIFOX NEO TECHNOLOGIES <${SMTP_USER}>`;
-const SMTP_NOTIFY_TO = (process.env.SMTP_NOTIFY_TO || 'digifoxneotech@gmail.com').trim();
+const SMTP_USER = (process.env.SMTP_USER || '').trim();
+const SMTP_PASS = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `DIGIFOX NEO TECHNOLOGIES <${SMTP_USER}>` : 'DIGIFOX NEO TECHNOLOGIES <noreply@digifoxneo.com>');
+const SMTP_NOTIFY_TO = (process.env.SMTP_NOTIFY_TO || process.env.DIGIFOX_ENQUIRY_EMAIL || 'digifoxneotech@gmail.com').trim();
+const SMTP_CONFIGURED = Boolean(SMTP_USER && SMTP_PASS);
 
-const transporter = nodemailer.createTransport({
-  host: SMTP_HOST,
-  port: SMTP_PORT,
-  secure: SMTP_SECURE,
-  auth: {
-    user: SMTP_USER,
-    pass: SMTP_PASS
-  },
-  tls: {
-    rejectUnauthorized: true
-  }
-});
+const transporter = SMTP_CONFIGURED
+  ? nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_SECURE,
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASS
+      },
+      tls: {
+        rejectUnauthorized: true
+      }
+    })
+  : null;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -229,15 +65,28 @@ function escapeHtml(str) {
 }
 
 async function verifySmtpConnection() {
+  if (!transporter) {
+    return {
+      ok: false,
+      configured: false,
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      user: SMTP_USER || '(not set)',
+      error: 'SMTP_USER / SMTP_PASS not configured in backend/.env'
+    };
+  }
   try {
     await transporter.verify();
-    return { ok: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER };
+    return { ok: true, configured: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER };
   } catch (err) {
-    return { ok: false, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER, error: err.message };
+    return { ok: false, configured: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER, error: err.message };
   }
 }
 
 async function sendMailSafe({ to, replyTo, subject, html, text }) {
+  if (!transporter) {
+    return { sent: false, error: 'SMTP_USER / SMTP_PASS not configured in backend/.env' };
+  }
   try {
     const info = await transporter.sendMail({
       from: SMTP_FROM,
@@ -718,17 +567,73 @@ async function sendEnquiryFollowUpEmail({ enquiry, replyMessage, pipelineStatus,
     subject: `Re: [${enquiry.referenceId}] ${enquiry.serviceTitle} — DIGIFOX NEO TECHNOLOGIES`,
     text: `Dear ${enquiry.name},\n\nRegarding your enquiry (${enquiry.referenceId} - ${enquiry.serviceTitle}):\n\n${replyMessage}\n\nStage: ${pipelineStatus}\n\nDIGIFOX NEO TECHNOLOGIES`,
     html
->>>>>>> 4414ca5 (Updated project changes)
   });
 }
 
+async function sendEnrollmentNotification(enrollment, student, course) {
+  const studentEmail = (student?.email || '').trim();
+  const title = course?.title || 'Training Track';
+  const code = course?.curriculumCode || `TRK-${course?.id || ''}`;
+
+  const adminBody = `
+    <p style="margin:0 0 12px 0;color:#0f172a;">A student has enrolled in a training track via <strong>Enroll Now</strong>:</p>
+    <p style="margin:4px 0;"><strong>Student:</strong> ${escapeHtml(student?.name || 'Student')} (${escapeHtml(studentEmail)})</p>
+    <p style="margin:4px 0;"><strong>College / Org:</strong> ${escapeHtml(student?.organizationOrCollege || 'N/A')}</p>
+    <p style="margin:4px 0;"><strong>Track:</strong> ${escapeHtml(title)} (${escapeHtml(code)})</p>
+    <p style="margin:4px 0;"><strong>Start Date:</strong> ${escapeHtml(enrollment?.startDate || '')}</p>
+  `;
+  const studentBody = `
+    <p style="margin:0 0 12px 0;color:#0f172a;">Hello <strong>${escapeHtml(student?.name || 'Student')}</strong>,</p>
+    <p style="margin:0 0 12px 0;color:#334155;">Your enrollment in <strong>${escapeHtml(title)}</strong> (${escapeHtml(code)}) is confirmed.</p>
+    <p style="margin:0;color:#334155;">Sign in to your Student Dashboard to log daily tasks, Git commits, and module progress.</p>
+  `;
+
+  const tasks = [
+    sendMailSafe({
+      to: SMTP_NOTIFY_TO,
+      replyTo: studentEmail || undefined,
+      subject: `[DFX-ENR-${enrollment?.id || ''}] Student Enrolled: ${title} — ${student?.name || 'Student'}`,
+      text: `Student ${student?.name} (${studentEmail}) enrolled in ${title} (${code}).`,
+      html: buildExclusiveEmailShell({
+        preheader: `New enrollment in ${title}`,
+        eyebrow: 'DIGIFOX TRAINING ALERTS',
+        title: 'New Student Training Enrollment',
+        subtitle: title,
+        badgeText: 'ENROLL NOW',
+        bodyHtml: adminBody
+      })
+    })
+  ];
+
+  if (studentEmail) {
+    tasks.push(
+      sendMailSafe({
+        to: studentEmail,
+        subject: `Enrollment Confirmed — ${title} (${code})`,
+        text: `Hello ${student?.name || 'Student'}, you are enrolled in ${title} (${code}).`,
+        html: buildExclusiveEmailShell({
+          preheader: `Enrolled in ${title}`,
+          eyebrow: 'DIGIFOX TRAINING CENTRE',
+          title: 'Training Enrollment Confirmed',
+          subtitle: title,
+          badgeText: 'ACTIVE',
+          bodyHtml: studentBody
+        })
+      })
+    );
+  }
+
+  const [businessRes, studentRes] = await Promise.all(tasks);
+  return {
+    businessAlertSent: Boolean(businessRes?.sent),
+    studentEmailSent: Boolean(studentRes?.sent),
+    error: studentRes?.error || businessRes?.error || null
+  };
+}
+
 module.exports = {
-<<<<<<< HEAD
-  REGISTERED_ENQUIRY_EMAIL,
-  dispatchRegisteredTicketEmail,
-  dispatchServiceEnquiryEmail
-=======
   SMTP_CONFIG: {
+    configured: SMTP_CONFIGURED,
     host: SMTP_HOST,
     port: SMTP_PORT,
     secure: SMTP_SECURE,
@@ -739,6 +644,7 @@ module.exports = {
   sendMailSafe,
   sendEnquiryNotification,
   sendEnquiryFollowUpEmail,
+  sendEnrollmentNotification,
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
   sendAccountActivatedEmail,
@@ -747,5 +653,4 @@ module.exports = {
   sendGrievanceNotification,
   sendGrievanceResolutionEmail,
   sendCertificateIssuedEmail
->>>>>>> 4414ca5 (Updated project changes)
 };

@@ -7,13 +7,10 @@
 const http = require('http');
 const url = require('url');
 const crypto = require('crypto');
-<<<<<<< HEAD
-const { createDatabase } = require('./db');
-const { REGISTERED_ENQUIRY_EMAIL, dispatchRegisteredTicketEmail, dispatchServiceEnquiryEmail } = require('./mailer');
-=======
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { hashPassword, verifyPassword } = require('./db');
 const {
   SMTP_CONFIG,
   verifySmtpConnection,
@@ -25,24 +22,21 @@ const {
   sendAccountActivatedEmail,
   sendPasswordResetOtpEmail,
   sendPasswordResetSuccessEmail,
+  sendEnrollmentNotification,
   sendGrievanceNotification,
   sendGrievanceResolutionEmail,
   sendCertificateIssuedEmail
 } = require('./mailer');
->>>>>>> 4414ca5 (Updated project changes)
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const DEV_JWT_SECRET = process.env.JWT_SECRET || 'digifox-dev-hmac-secret-2026';
-<<<<<<< HEAD
-const MAX_BODY_BYTES = 1024 * 1024; // 1 MB JSON payload cap
-=======
+const MAX_BODY_BYTES = 1024 * 1024;
 const REGISTERED_USERS_FILE = path.join(os.tmpdir(), 'digifox-neo-registered-users.json');
 const OTP_STORE_FILE = path.join(os.tmpdir(), 'digifox-neo-otp-store.json');
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 const RESET_TOKEN_EXPIRY_MS = 10 * 60 * 1000;
->>>>>>> 4414ca5 (Updated project changes)
 
 const DEFAULT_ORIGINS = [
   'http://localhost:5173',
@@ -59,8 +53,6 @@ const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
   .map((o) => o.trim())
   .filter(Boolean);
 const EFFECTIVE_ORIGINS = ALLOWED_ORIGINS.length > 0 ? ALLOWED_ORIGINS : DEFAULT_ORIGINS;
-
-const db = createDatabase();
 
 // Sliding-window in-memory rate limiter for sensitive unauthenticated endpoints
 const rateBuckets = new Map();
@@ -173,7 +165,7 @@ function sanitizeUser(user) {
 
 function enrichCourse(course, allCoursesCache = null) {
   if (!course) return null;
-  const allCourses = allCoursesCache || db.listCourses();
+  const allCourses = allCoursesCache || internships;
   const prereqTracks = (course.prerequisiteCourseIds || [])
     .map((id) => allCourses.find((c) => c.id === id))
     .filter(Boolean)
@@ -185,7 +177,7 @@ function enrichCourse(course, allCoursesCache = null) {
 
   return {
     ...course,
-    enrolledCount: db.countEnrollmentsByCourse(course.id),
+    enrolledCount: enrollments.filter((e) => e.internship?.id === course.id).length,
     interconnections: {
       prerequisites: prereqTracks,
       nextTracks,
@@ -193,25 +185,6 @@ function enrichCourse(course, allCoursesCache = null) {
         ? { id: course.linkedServiceId, title: course.linkedServiceTitle || course.linkedServiceId }
         : null
     }
-  };
-}
-
-function hydrateEnrollment(rawRow, allCoursesCache = null) {
-  if (!rawRow) return null;
-  const user = sanitizeUser(db.getUserById(rawRow.user_id));
-  const course = db.getCourseById(rawRow.internship_id);
-  const completedModuleIds = db.getCompletedModuleIds(rawRow.id);
-  return {
-    id: rawRow.id,
-    user,
-    internship: course ? enrichCourse(course, allCoursesCache) : null,
-    startDate: rawRow.start_date,
-    endDate: rawRow.end_date || null,
-    status: rawRow.status,
-    mentorName: rawRow.mentor_name,
-    attendancePercentage: Number(rawRow.attendance_percentage || 0),
-    completedModuleIds,
-    certificateId: rawRow.certificate_id || null
   };
 }
 
@@ -249,8 +222,9 @@ function getCurrentUser(req) {
     if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (decoded.exp && decoded.exp < Math.floor(Date.now() / 1000)) return null;
-    const liveUser = db.getUserById(decoded.id);
+    const liveUser = users.find((u) => u.id === decoded.id);
     if (!liveUser || liveUser.email.toLowerCase() !== (decoded.email || '').toLowerCase()) return null;
+    if (liveUser.status && liveUser.status !== 'ACTIVE') return null;
     return liveUser;
   } catch (e) {
     return null;
@@ -280,10 +254,6 @@ function requireAuth(req, res, allowedRoles = []) {
   return currentUser;
 }
 
-<<<<<<< HEAD
-function getClientIp(req) {
-  return (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '').toString().split(',')[0].trim();
-=======
 const ADMIN_BOOTSTRAP_EMAIL = (process.env.DIGIFOX_ADMIN_EMAIL || 'digifoxneotech@gmail.com').trim().toLowerCase();
 const ADMIN_BOOTSTRAP_PASS = process.env.DIGIFOX_ADMIN_PASSWORD || 'admin@1234';
 const REMOVED_DUMMY_EMAILS = ['admin@digifoxneo.com', 'evaluator@digifoxneo.com'];
@@ -644,7 +614,6 @@ function enrichCourse(course) {
         : null
     }
   };
->>>>>>> 4414ca5 (Updated project changes)
 }
 
 function getCorsHeaders(req) {
@@ -804,165 +773,117 @@ const server = http.createServer((req, res) => {
     }
 
     try {
-      // =======================================================================
-      // 0. HEALTH & READINESS PROBE
-      // =======================================================================
-      if (pathname === '/api/v1/health' && req.method === 'GET') {
-        const dbOk = db.ping();
-        return sendJson(req, res, dbOk ? 200 : 503, dbOk, dbOk ? 'API & database healthy' : 'Database unavailable', {
-          status: dbOk ? 'UP' : 'DOWN',
-          engine: 'sqlite',
-          version: '1.0.0'
-        });
+    // =======================================================================
+    // 0. ROOT GATEWAY & HEALTH READINESS PROBE
+    // =======================================================================
+    if ((pathname === '/' || pathname === '') && req.method === 'GET') {
+      return sendJson(req, res, 200, true, 'DIGIFOX NEO TECHNOLOGIES API Gateway is online', {
+        service: 'DIGIFOX NEO TECHNOLOGIES API Gateway',
+        status: 'UP',
+        version: '1.0.0',
+        healthEndpoint: '/api/v1/health',
+        smtpConfigured: SMTP_CONFIG.configured
+      });
+    }
+
+    if (pathname === '/api/v1/health' && req.method === 'GET') {
+      return sendJson(req, res, 200, true, 'API gateway healthy', {
+        status: 'UP',
+        engine: 'node-api',
+        version: '1.0.0',
+        smtpConfigured: SMTP_CONFIG.configured,
+        registeredUsers: users.length
+      });
+    }
+
+    // =======================================================================
+    // 1. AUTHENTICATION, ROLE AUTHORIZATION & SELF PROFILE
+    // =======================================================================
+    if (pathname === '/api/v1/auth/login' && req.method === 'POST') {
+      if (isRateLimited(req, 'login', 40, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many login attempts. Please wait a minute and try again.');
       }
 
-      // =======================================================================
-      // 1. AUTHENTICATION, ROLE AUTHORIZATION & SELF PROFILE
-      // =======================================================================
-      if (pathname === '/api/v1/auth/login' && req.method === 'POST') {
-        if (isRateLimited(req, 'login', 40, 60000)) {
-          return sendJson(req, res, 429, false, 'Too many login attempts. Please wait a minute and try again.');
-        }
+      const email = (parsedBody.email || '').trim().toLowerCase();
+      const password = parsedBody.password || '';
+      const expectedRole = (parsedBody.expectedRole || '').trim().toUpperCase();
 
-        const email = (parsedBody.email || '').trim().toLowerCase();
-        const password = parsedBody.password || '';
-        const expectedRole = (parsedBody.expectedRole || '').trim().toUpperCase();
-
-        if (!email || !password) {
-          return sendJson(req, res, 400, false, 'Email and password are required.');
-        }
-
-        const user = db.getUserByEmail(email);
-        if (!user || !db.verifyPassword(password, user.passwordHash)) {
-          db.recordAudit('LOGIN_FAILED', email, 'PUBLIC', getClientIp(req), 'Invalid credentials');
-          return sendJson(req, res, 401, false, 'Invalid email address or password.');
-        }
-
-        if (user.status !== 'ACTIVE') {
-          return sendJson(req, res, 403, false, `Account access restricted (Status: ${user.status}). Contact Corporate Admin.`);
-        }
-
-        if (expectedRole && user.role !== expectedRole) {
-          const portalLabels = {
-            ROLE_STUDENT: 'Student Intern Portal',
-            ROLE_EVALUATOR: 'Academic Evaluator Console',
-            ROLE_ADMIN: 'Corporate Admin Console'
-          };
-          return sendJson(
-            req,
-            res,
-            403,
-            false,
-            `Role authorization denied: Your account is registered under ${user.role} (${portalLabels[user.role] || user.role}) and cannot authenticate into ${portalLabels[expectedRole] || expectedRole}. Please select the matching portal role.`
-          );
-        }
-
-        db.recordAudit('LOGIN_SUCCESS', user.email, user.role, getClientIp(req), 'Authenticated via JWT');
-        const safe = sanitizeUser(user);
-        return sendJson(req, res, 200, true, 'Authentication and role authorization successful', {
-          token: signJwtToken(user),
-          type: 'Bearer',
-          ...safe
-        });
+      if (!email || !password) {
+        return sendJson(req, res, 400, false, 'Email and password are required.');
       }
 
-<<<<<<< HEAD
-      if (pathname === '/api/v1/auth/me' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'Authenticated user profile', sanitizeUser(currentUser));
-=======
+      const user = users.find((u) => u.email.toLowerCase() === email);
+      if (!user || !verifyPassword(password, user.passwordHash)) {
+        recordAudit('LOGIN_FAILED', { email, role: 'PUBLIC' }, 'Invalid credentials', req);
+        return sendJson(req, res, 401, false, 'Invalid email address or password.');
+      }
+
       if (user.status === 'PENDING_VERIFICATION') {
+        return sendJson(req, res, 403, false, 'Account email verification pending. Please verify the OTP sent to your email.', {
+          requiresOtpVerification: true,
+          email: user.email
+        });
+      }
+
+      if (user.status !== 'ACTIVE') {
+        return sendJson(req, res, 403, false, `Account access restricted (Status: ${user.status}). Contact Corporate Admin.`);
+      }
+
+      if (expectedRole && user.role !== expectedRole) {
+        const portalLabels = {
+          ROLE_STUDENT: 'Student Intern Portal',
+          ROLE_TEACHER: 'Academic Teacher Console',
+          ROLE_EVALUATOR: 'Academic Evaluator Console',
+          ROLE_ADMIN: 'Corporate Admin Console'
+        };
         return sendJson(
           req,
           res,
           403,
           false,
-          'Email verification required. Enter the 6-digit OTP sent to your registered email to activate your account.',
-          {
-            code: 'EMAIL_VERIFICATION_REQUIRED',
-            requiresVerification: true,
-            email: user.email,
-            role: user.role
-          }
+          `Role authorization denied: Your account is registered under ${user.role} (${portalLabels[user.role] || user.role}) and cannot authenticate into ${portalLabels[expectedRole] || expectedRole}. Please select the matching portal role.`
         );
       }
 
-      if (user.status !== 'ACTIVE') {
-        return sendJson(req, res, 403, false, `Account access restricted (Status: ${user.status}). Contact Corporate Admin.`);
->>>>>>> 4414ca5 (Updated project changes)
-      }
+      recordAudit('LOGIN_SUCCESS', user, 'Authenticated via JWT', req);
+      const safe = sanitizeUser(user);
+      return sendJson(req, res, 200, true, 'Authentication and role authorization successful', {
+        token: signJwtToken(user),
+        type: 'Bearer',
+        ...safe
+      });
+    }
 
-      if (pathname === '/api/v1/auth/me' && req.method === 'PUT') {
-        const currentUser = requireAuth(req, res);
-        if (!currentUser) return;
-        const updates = {};
-        if (parsedBody.name && parsedBody.name.trim().length >= 2) {
-          updates.name = parsedBody.name.trim();
-        }
-        if (parsedBody.phone !== undefined) {
-          updates.phone = String(parsedBody.phone).trim();
-        }
-        if (parsedBody.organizationOrCollege !== undefined) {
-          updates.organizationOrCollege = String(parsedBody.organizationOrCollege).trim();
-        }
-        const updatedUser = db.updateUserProfile(currentUser.id, updates);
-        db.recordAudit('PROFILE_UPDATED', updatedUser.email, updatedUser.role, getClientIp(req), 'Self profile update');
-        return sendJson(req, res, 200, true, 'Profile updated successfully', sanitizeUser(updatedUser));
-      }
+    // =======================================================================
+    // 2. PUBLIC CATALOG, VERIFICATION, MOUS & COMMERCIAL ENQUIRIES
+    // =======================================================================
+    if (pathname === '/api/v1/internships/catalog' && req.method === 'GET') {
+      const activeCourses = internships.filter((c) => c.isActive !== false).map((c) => enrichCourse(c, internships));
+      return sendJson(req, res, 200, true, 'Active programs & interconnections fetched', activeCourses);
+    }
 
-      if (pathname === '/api/v1/auth/register/student' && req.method === 'POST') {
-        if (isRateLimited(req, 'register', 20, 60000)) {
-          return sendJson(req, res, 429, false, 'Too many registration attempts. Please try again shortly.');
-        }
-
-        const email = (parsedBody.email || '').trim().toLowerCase();
-        const name = (parsedBody.name || '').trim();
-        const passwordRaw = parsedBody.passwordHash || parsedBody.password || '';
-        if (!name || name.length < 2 || !email || !email.includes('@') || !passwordRaw || passwordRaw.length < 8) {
-          return sendJson(req, res, 400, false, 'Valid full name, email, and minimum 8-character password are required.');
-        }
-        if (db.getUserByEmail(email)) {
-          return sendJson(req, res, 400, false, 'An account with this email is already registered.');
-        }
-        const newUser = db.createUser({
-          name,
-          email,
-          passwordHash: db.hashPassword(passwordRaw),
-          role: 'ROLE_STUDENT',
-          status: 'ACTIVE',
-          phone: (parsedBody.phone || '').trim(),
-          organizationOrCollege: (parsedBody.organizationOrCollege || '').trim(),
-          enrollmentNumber: (parsedBody.enrollmentNumber || '').trim()
+    if (pathname.startsWith('/api/v1/certificates/verify/') && req.method === 'GET') {
+      const query = decodeURIComponent(pathname.replace('/api/v1/certificates/verify/', '')).trim();
+      const qLower = query.toLowerCase();
+      const cert = query
+        ? certificates.find(
+            (c) =>
+              (c.certificateId || '').toLowerCase() === qLower ||
+              (c.uniqueHash || '').toLowerCase() === qLower
+          )
+        : null;
+      if (cert) {
+        return sendJson(req, res, 200, true, 'Certificate authenticity verified from DIGIFOX database', {
+          ...cert,
+          verified: !cert.isRevoked
         });
-        db.recordAudit('STUDENT_REGISTERED', newUser.email, 'ROLE_STUDENT', getClientIp(req), `College: ${newUser.organizationOrCollege}`);
-        return sendJson(req, res, 200, true, 'Intern registration completed successfully', newUser.email);
       }
+      return sendJson(req, res, 404, false, `No verifiable certificate record found for: ${query}`);
+    }
 
-      // =======================================================================
-      // 2. PUBLIC CATALOG, VERIFICATION, MOUS & COMMERCIAL ENQUIRIES
-      // =======================================================================
-      if (pathname === '/api/v1/internships/catalog' && req.method === 'GET') {
-        const allCourses = db.listCourses();
-        const activeCourses = allCourses.filter((c) => c.isActive).map((c) => enrichCourse(c, allCourses));
-        return sendJson(req, res, 200, true, 'Active programs & interconnections fetched', activeCourses);
-      }
-
-      if (pathname.startsWith('/api/v1/certificates/verify/') && req.method === 'GET') {
-        const query = decodeURIComponent(pathname.replace('/api/v1/certificates/verify/', '')).trim();
-        const cert = query ? db.findCertificateByQuery(query) : null;
-        if (cert) {
-          return sendJson(req, res, 200, true, 'Certificate authenticity verified from DIGIFOX database', {
-            ...cert,
-            verified: !cert.isRevoked
-          });
-        }
-        return sendJson(req, res, 404, false, `No verifiable certificate record found for: ${query}`);
-      }
-
-      if (pathname === '/api/v1/partnerships/mous' && req.method === 'GET') {
-        return sendJson(req, res, 200, true, 'Institutional MOUs retrieved', db.listMous());
-      }
+    if (pathname === '/api/v1/partnerships/mous' && req.method === 'GET') {
+      return sendJson(req, res, 200, true, 'Institutional MOUs retrieved', collegeMous);
+    }
 
       if (pathname === '/api/v1/company/info' && req.method === 'GET') {
         return sendJson(req, res, 200, true, 'Company info', {
@@ -982,64 +903,9 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 200, true, 'Services retrieved', COMMERCIAL_SERVICES);
       }
 
-      if (pathname === '/api/v1/company/enquire' && req.method === 'POST') {
-        if (isRateLimited(req, 'enquire', 15, 60000)) {
-          return sendJson(req, res, 429, false, 'Too many enquiry submissions. Please try again in a minute.');
-        }
-
-        const name = (parsedBody.name || '').trim();
-        const email = (parsedBody.email || '').trim();
-        const serviceTitle = (parsedBody.serviceTitle || 'Our Services').trim();
-        const message = (parsedBody.message || '').trim();
-        if (name.length < 2 || !email.includes('@') || message.length < 5) {
-          return sendJson(req, res, 400, false, 'Please provide valid name, email, and requirements.');
-        }
-        const enquiry = db.createEnquiry({
-          name,
-          email,
-          phone: (parsedBody.phone || '').trim(),
-          serviceTitle,
-          message,
-          notifiedEmail: REGISTERED_ENQUIRY_EMAIL
-        });
-        const notification = await dispatchServiceEnquiryEmail({ db, enquiry });
-        const finalEnquiry = db.updateEnquiryNotificationStatus(
-          enquiry.id,
-          notification?.deliveryStatus || 'OUTBOX_RECORDED_DIGIFOX_EMAIL'
-        );
-        db.recordAudit(
-          'SERVICE_ENQUIRY_CREATED',
-          email,
-          'PUBLIC',
-          getClientIp(req),
-          `${finalEnquiry.referenceId} (${serviceTitle}) -> Notified ${REGISTERED_ENQUIRY_EMAIL}`
-        );
-        return sendJson(
-          req,
-          res,
-          201,
-          true,
-          `Service enquiry submitted. Notification sent to ${REGISTERED_ENQUIRY_EMAIL}.`,
-          {
-            ...finalEnquiry,
-            latestNotification: notification
-          }
-        );
-      }
-
       // =======================================================================
-      // 3. STUDENT PORTAL CRUD (ROLE_STUDENT)
+      // 3. STUDENT PORTAL & AUTH PROFILE
       // =======================================================================
-      if (pathname === '/api/v1/student/enroll' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
-
-<<<<<<< HEAD
-        const internshipId = parseInt(parsedBody.internshipId, 10);
-        const course = db.getCourseById(internshipId);
-        if (!course || !course.isActive) {
-          return sendJson(req, res, 404, false, 'Selected internship course track not found or inactive.');
-=======
     if (pathname === '/api/v1/auth/me' && req.method === 'GET') {
       const currentUser = requireAuth(req, res);
       if (!currentUser) return;
@@ -1066,15 +932,11 @@ const server = http.createServer((req, res) => {
       enrollments.forEach(enr => {
         if (enr.user?.id === currentUser.id) {
           enr.user = sanitizeUser(currentUser);
->>>>>>> 4414ca5 (Updated project changes)
         }
+      });
+      return sendJson(req, res, 200, true, 'Profile updated successfully', sanitizeUser(currentUser));
+    }
 
-<<<<<<< HEAD
-        const existingRaw = db.getEnrollmentByUserAndCourse(currentUser.id, internshipId);
-        if (existingRaw) {
-          return sendJson(req, res, 200, true, 'Already enrolled in this internship track', hydrateEnrollment(existingRaw));
-        }
-=======
     if ((pathname === '/api/v1/auth/register/student' || pathname === '/api/v1/auth/register') && req.method === 'POST') {
       const email = (parsedBody.email || '').trim();
       const name = (parsedBody.name || '').trim();
@@ -1343,66 +1205,6 @@ const server = http.createServer((req, res) => {
         role: user.role
       });
     }
->>>>>>> 4414ca5 (Updated project changes)
-
-        const createdRaw = db.createEnrollment({
-          userId: currentUser.id,
-          internshipId,
-          startDate: new Date().toISOString().split('T')[0],
-          mentorName: 'Senior Technical Lead, DIGIFOX NEO TECHNOLOGIES'
-        });
-        db.recordAudit('STUDENT_ENROLLED', currentUser.email, currentUser.role, getClientIp(req), `Track #${internshipId}`);
-        return sendJson(req, res, 200, true, `Enrolled in ${course.title}`, hydrateEnrollment(createdRaw));
-      }
-
-      if (pathname === '/api/v1/student/enrollments' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const allCourses = db.listCourses();
-        const rows = currentUser.role === 'ROLE_STUDENT'
-          ? db.listEnrollmentRows(currentUser.id)
-          : db.listEnrollmentRows();
-        return sendJson(req, res, 200, true, 'Enrollments retrieved', rows.map((r) => hydrateEnrollment(r, allCourses)));
-      }
-
-      if (pathname.startsWith('/api/v1/student/enrollments/') && pathname.endsWith('/modules') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
-
-        const parts = pathname.split('/');
-        const enrollmentId = parseInt(parts[parts.length - 2], 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr || rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 404, false, 'Enrollment not found or unauthorized.');
-        }
-<<<<<<< HEAD
-        const moduleId = parsedBody.moduleId;
-        if (!moduleId) {
-          return sendJson(req, res, 400, false, 'moduleId is required.');
-        }
-        db.toggleEnrollmentModule(enrollmentId, String(moduleId));
-        return sendJson(req, res, 200, true, 'Course module completion updated', hydrateEnrollment(db.getEnrollmentRawById(enrollmentId)));
-      }
-
-      if (pathname.startsWith('/api/v1/student/enrollments/') && !pathname.endsWith('/modules') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
-
-        const enrollmentId = parseInt(pathname.split('/').pop(), 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr || rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 404, false, 'Enrollment record not found.');
-        }
-        if (rawEnr.status === 'COMPLETED') {
-          return sendJson(req, res, 400, false, 'Cannot withdraw from an already completed & certified course.');
-        }
-        db.deleteEnrollment(enrollmentId);
-        db.recordAudit('ENROLLMENT_WITHDRAWN', currentUser.email, currentUser.role, getClientIp(req), `Enrollment #${enrollmentId}`);
-        return sendJson(req, res, 200, true, `Withdrawn from enrollment #${enrollmentId}`);
-=======
-      ]);
-    }
 
     if (pathname === '/api/v1/company/enquire' && req.method === 'POST') {
       const name = (parsedBody.name || '').trim();
@@ -1461,6 +1263,8 @@ const server = http.createServer((req, res) => {
         certificateId: null
       };
       enrollments.push(newEnrollment);
+      recordAudit('STUDENT_ENROLLED', currentUser, `Enrolled in ${course.title} (Enrollment #${newEnrollment.id})`, req);
+      void sendEnrollmentNotification(newEnrollment, currentUser, course);
       return sendJson(req, res, 200, true, `Enrolled in ${course.title}`, newEnrollment);
     }
 
@@ -1609,7 +1413,6 @@ const server = http.createServer((req, res) => {
       const enrollment = enrollments.find(e => e.id === enrollmentId && e.user?.id === currentUser.id);
       if (!enrollment) {
         return sendJson(req, res, 403, false, 'Access denied: Active enrollment ownership required to log work.');
->>>>>>> 4414ca5 (Updated project changes)
       }
       const taskDescription = (parsedBody.taskDescription || '').trim();
       const hoursVal = parseFloat(parsedBody.hoursLogged);
@@ -1620,11 +1423,6 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 400, false, 'Hours logged must be between 0.5 and 16.0 per day.');
       }
 
-<<<<<<< HEAD
-      if (pathname.startsWith('/api/v1/student/overview/') && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-=======
       const maxLogId = dailyLogs.reduce((max, l) => Math.max(max, l.id || 0), 0);
       const newLog = {
         id: maxLogId + 1,
@@ -1643,204 +1441,102 @@ const server = http.createServer((req, res) => {
       enrollment.attendancePercentage = enrLogsPost.length > 0 ? parseFloat(((approvedPost / enrLogsPost.length) * 100).toFixed(2)) : 100.0;
       return sendJson(req, res, 200, true, 'Daily log submitted for mentor verification', newLog);
     }
->>>>>>> 4414ca5 (Updated project changes)
 
-        const enrollmentId = parseInt(pathname.split('/').pop(), 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr) {
-          return sendJson(req, res, 404, false, 'Enrollment record not found.');
-        }
-        if (currentUser.role === 'ROLE_STUDENT' && rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot inspect another student’s overview.');
-        }
+    if (pathname.startsWith('/api/v1/student/logs/') && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
+      if (!currentUser) return;
 
-        const enrollmentLogs = db.listLogsByEnrollment(enrollmentId);
-        const approvedLogs = enrollmentLogs.filter((l) => l.approvalStatus === 'APPROVED');
-        const totalHours = approvedLogs.reduce((sum, l) => sum + (l.hoursLogged || 0), 0);
-        return sendJson(req, res, 200, true, 'Overview retrieved', {
-          enrollment: hydrateEnrollment(rawEnr),
-          totalHoursApproved: totalHours,
-          totalLogsSubmitted: enrollmentLogs.length,
-          approvedLogsCount: approvedLogs.length,
-          attendancePercentage: Number(rawEnr.attendance_percentage || 0),
-          status: rawEnr.status || 'NOT_ENROLLED'
-        });
+      const logId = parseInt(pathname.split('/').pop(), 10);
+      const existingLog = dailyLogs.find((l) => l.id === logId);
+      if (!existingLog) {
+        return sendJson(req, res, 404, false, 'Daily log not found.');
+      }
+      const enr = enrollments.find((e) => e.id === existingLog.enrollmentId);
+      if (!enr || enr.user?.id !== currentUser.id) {
+        return sendJson(req, res, 403, false, 'Access denied: Cannot edit another student’s log.');
+      }
+      if (existingLog.approvalStatus === 'APPROVED') {
+        return sendJson(req, res, 400, false, 'Approved logs are locked for audit integrity and cannot be modified.');
       }
 
-<<<<<<< HEAD
-      if (pathname.startsWith('/api/v1/student/logs/') && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-=======
-      log.logDate = parsedBody.logDate || log.logDate;
-      log.taskDescription = parsedBody.taskDescription || log.taskDescription;
-      log.learningOutcomes = parsedBody.learningOutcomes !== undefined ? parsedBody.learningOutcomes : log.learningOutcomes;
-      log.hoursLogged = parsedBody.hoursLogged ? parseFloat(parsedBody.hoursLogged) : log.hoursLogged;
-      log.gitCommitOrPrLink = parsedBody.gitCommitOrPrLink !== undefined ? parsedBody.gitCommitOrPrLink : log.gitCommitOrPrLink;
-      log.approvalStatus = 'PENDING';
-      log.mentorFeedback = 'Revised by intern — pending mentor re-evaluation';
-      const enrLogsPut = dailyLogs.filter(l => l.enrollmentId === enrollment.id);
-      const approvedPut = enrLogsPut.filter(l => l.approvalStatus === 'APPROVED').length;
-      enrollment.attendancePercentage = enrLogsPut.length > 0 ? parseFloat(((approvedPut / enrLogsPut.length) * 100).toFixed(2)) : 100.0;
->>>>>>> 4414ca5 (Updated project changes)
+      if (parsedBody.logDate) existingLog.logDate = parsedBody.logDate;
+      if (parsedBody.taskDescription) existingLog.taskDescription = parsedBody.taskDescription.trim();
+      if (parsedBody.learningOutcomes !== undefined) existingLog.learningOutcomes = (parsedBody.learningOutcomes || '').trim();
+      if (parsedBody.hoursLogged) existingLog.hoursLogged = parseFloat(parsedBody.hoursLogged) || existingLog.hoursLogged;
+      if (parsedBody.gitCommitOrPrLink !== undefined) existingLog.gitCommitOrPrLink = (parsedBody.gitCommitOrPrLink || '').trim();
+      existingLog.approvalStatus = 'PENDING';
+      return sendJson(req, res, 200, true, `Daily log #${logId} updated and resubmitted`, existingLog);
+    }
 
-        const enrollmentId = parseInt(pathname.split('/').pop(), 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (rawEnr && currentUser.role === 'ROLE_STUDENT' && rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot access another student’s work logs.');
-        }
-        return sendJson(req, res, 200, true, 'Logs retrieved', db.listLogsByEnrollment(enrollmentId));
+    if (pathname.startsWith('/api/v1/student/logs/') && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
+      if (!currentUser) return;
+
+      const logId = parseInt(pathname.split('/').pop(), 10);
+      const logIdx = dailyLogs.findIndex((l) => l.id === logId);
+      if (logIdx === -1) {
+        return sendJson(req, res, 404, false, 'Daily log not found.');
       }
-<<<<<<< HEAD
-=======
-      const log = dailyLogs[idx];
-      const enrollment = enrollments.find(e => e.id === log.enrollmentId && e.user?.id === currentUser.id);
-      if (!enrollment) {
+      const existingLog = dailyLogs[logIdx];
+      const enr = enrollments.find((e) => e.id === existingLog.enrollmentId);
+      if (!enr || enr.user?.id !== currentUser.id) {
         return sendJson(req, res, 403, false, 'Access denied: Cannot delete another student’s log.');
       }
-      if (log.approvalStatus === 'APPROVED') {
+      if (existingLog.approvalStatus === 'APPROVED') {
         return sendJson(req, res, 400, false, 'Approved logs cannot be deleted from the audit ledger.');
       }
-      dailyLogs.splice(idx, 1);
-      const enrLogsDel = dailyLogs.filter(l => l.enrollmentId === enrollment.id);
-      const approvedDel = enrLogsDel.filter(l => l.approvalStatus === 'APPROVED').length;
-      enrollment.attendancePercentage = enrLogsDel.length > 0 ? parseFloat(((approvedDel / enrLogsDel.length) * 100).toFixed(2)) : 100.0;
+      dailyLogs.splice(logIdx, 1);
       return sendJson(req, res, 200, true, `Daily log #${logId} deleted`);
     }
->>>>>>> 4414ca5 (Updated project changes)
 
-      if (pathname === '/api/v1/student/logs' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
+    // =======================================================================
+    // 4. EVALUATOR AUDIT CONSOLE & EVALUATION REMARKS CRUD
+    // =======================================================================
+    if (pathname === '/api/v1/evaluator/summary' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      if (!currentUser) return;
 
-        const enrollmentId = parseInt(parsedBody.enrollmentId, 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr || rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Active enrollment ownership required to log work.');
-        }
-        if (!parsedBody.logDate || !parsedBody.taskDescription || !parsedBody.taskDescription.trim()) {
-          return sendJson(req, res, 400, false, 'Log date and task description are required.');
-        }
-        const newLog = db.createDailyLog({
-          enrollmentId,
-          logDate: parsedBody.logDate,
-          taskDescription: parsedBody.taskDescription.trim(),
-          learningOutcomes: (parsedBody.learningOutcomes || '').trim(),
-          hoursLogged: parseFloat(parsedBody.hoursLogged) || 8.0,
-          gitCommitOrPrLink: (parsedBody.gitCommitOrPrLink || '').trim()
-        });
-        return sendJson(req, res, 200, true, 'Daily log submitted for mentor verification', newLog);
-      }
+      const studentUsers = users.filter((u) => u.role === 'ROLE_STUDENT');
+      const activeCount = enrollments.filter((e) => e.status === 'IN_PROGRESS').length;
+      const completedCount = enrollments.filter((e) => e.status === 'COMPLETED').length;
+      const total = activeCount + completedCount;
+      const compRate = total > 0 ? ((completedCount / total) * 100).toFixed(2) : '0.00';
 
-      if (pathname.startsWith('/api/v1/student/logs/') && req.method === 'PUT') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
+      const recentAudits = enrollments.map((enr) => {
+        const enrLogs = dailyLogs.filter((l) => l.enrollmentId === enr.id);
+        const approvedLogs = enrLogs.filter((l) => l.approvalStatus === 'APPROVED');
+        const totalModules = (enr.internship?.modules || []).length;
+        const completedModules = (enr.completedModuleIds || []).length;
+        return {
+          enrollmentId: enr.id,
+          studentName: enr.user?.name || 'Registered Student',
+          college: enr.user?.organizationOrCollege || 'Institution',
+          enrollmentNumber: enr.user?.enrollmentNumber || '',
+          internshipId: enr.internship?.id,
+          internshipTitle: enr.internship?.title || 'Technical Track',
+          curriculumCode: enr.internship?.curriculumCode || '',
+          status: enr.status,
+          modulesCompleted: completedModules,
+          totalModules,
+          logsApprovedCount: approvedLogs.length,
+          totalHoursLogged: approvedLogs.reduce((sum, l) => sum + (l.hoursLogged || 0), 0),
+          attendancePercentage: enr.attendancePercentage || 0.0,
+          certificateId: enr.certificateId || null
+        };
+      });
 
-        const logId = parseInt(pathname.split('/').pop(), 10);
-        const existingLog = db.getDailyLogById(logId);
-        if (!existingLog) {
-          return sendJson(req, res, 404, false, 'Daily log not found.');
-        }
-        const rawEnr = db.getEnrollmentRawById(existingLog.enrollmentId);
-        if (!rawEnr || rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot edit another student’s log.');
-        }
-        if (existingLog.approvalStatus === 'APPROVED') {
-          return sendJson(req, res, 400, false, 'Approved logs are locked for audit integrity and cannot be modified.');
-        }
+      return sendJson(req, res, 200, true, 'Evaluator audit summary retrieved', {
+        totalStudentsEnrolled: studentUsers.length,
+        activeInternshipsCount: activeCount,
+        completedInternshipsCount: completedCount,
+        completionRatePercentage: Number(compRate),
+        totalCertificatesIssued: certificates.length,
+        activeCollegeMous: collegeMous.filter((m) => m.status === 'ACTIVE').length,
+        openGrievancesCount: grievances.filter((g) => g.status !== 'RESOLVED').length,
+        recentAudits
+      });
+    }
 
-        const updated = db.updateDailyLogByStudent(logId, {
-          logDate: parsedBody.logDate,
-          taskDescription: parsedBody.taskDescription,
-          learningOutcomes: parsedBody.learningOutcomes,
-          hoursLogged: parsedBody.hoursLogged ? parseFloat(parsedBody.hoursLogged) : undefined,
-          gitCommitOrPrLink: parsedBody.gitCommitOrPrLink
-        });
-        return sendJson(req, res, 200, true, `Daily log #${logId} updated and resubmitted`, updated);
-      }
-
-      if (pathname.startsWith('/api/v1/student/logs/') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT']);
-        if (!currentUser) return;
-
-        const logId = parseInt(pathname.split('/').pop(), 10);
-        const existingLog = db.getDailyLogById(logId);
-        if (!existingLog) {
-          return sendJson(req, res, 404, false, 'Daily log not found.');
-        }
-        const rawEnr = db.getEnrollmentRawById(existingLog.enrollmentId);
-        if (!rawEnr || rawEnr.user_id !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot delete another student’s log.');
-        }
-        if (existingLog.approvalStatus === 'APPROVED') {
-          return sendJson(req, res, 400, false, 'Approved logs cannot be deleted from the audit ledger.');
-        }
-        db.deleteDailyLog(logId);
-        return sendJson(req, res, 200, true, `Daily log #${logId} deleted`);
-      }
-
-      // =======================================================================
-      // 4. EVALUATOR AUDIT CONSOLE & EVALUATION REMARKS CRUD
-      // =======================================================================
-      if (pathname === '/api/v1/evaluator/summary' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const allUsers = db.listUsers();
-        const allCourses = db.listCourses();
-        const enrollmentRows = db.listEnrollmentRows();
-        const allCertificates = db.listCertificates();
-        const allMous = db.listMous();
-        const allGrievances = db.listGrievances();
-
-        const studentUsers = allUsers.filter((u) => u.role === 'ROLE_STUDENT');
-        const activeCount = enrollmentRows.filter((e) => e.status === 'IN_PROGRESS').length;
-        const completedCount = enrollmentRows.filter((e) => e.status === 'COMPLETED').length;
-        const total = activeCount + completedCount;
-        const compRate = total > 0 ? ((completedCount / total) * 100).toFixed(2) : '0.00';
-
-        const recentAudits = enrollmentRows.map((rawEnr) => {
-          const enr = hydrateEnrollment(rawEnr, allCourses);
-          const enrLogs = db.listLogsByEnrollment(rawEnr.id);
-          const approvedLogs = enrLogs.filter((l) => l.approvalStatus === 'APPROVED');
-          const totalModules = (enr.internship?.modules || []).length;
-          const completedModules = (enr.completedModuleIds || []).length;
-          return {
-            enrollmentId: enr.id,
-            studentName: enr.user?.name || 'Registered Student',
-            college: enr.user?.organizationOrCollege || 'Institution',
-            enrollmentNumber: enr.user?.enrollmentNumber || '',
-            internshipId: enr.internship?.id,
-            internshipTitle: enr.internship?.title || 'Technical Track',
-            curriculumCode: enr.internship?.curriculumCode || '',
-            status: enr.status,
-            modulesCompleted: completedModules,
-            totalModules,
-            logsApprovedCount: approvedLogs.length,
-            totalHoursLogged: approvedLogs.reduce((sum, l) => sum + (l.hoursLogged || 0), 0),
-            attendancePercentage: enr.attendancePercentage || 0.0,
-            certificateId: enr.certificateId || null
-          };
-        });
-
-<<<<<<< HEAD
-        return sendJson(req, res, 200, true, 'Audit metrics compiled successfully', {
-          totalRegisteredStudents: studentUsers.length,
-          activeInternshipsCount: activeCount,
-          totalCompletedInternships: completedCount,
-          overallCompletionRate: parseFloat(compRate),
-          verifiedCertificatesIssued: allCertificates.filter((c) => !c.isRevoked).length,
-          totalInstitutionalMous: allMous.length,
-          pendingGrievances: allGrievances.filter((g) => g.status === 'SUBMITTED').length,
-          activeCoursesCount: allCourses.filter((c) => c.isActive).length,
-          recentAudits
-        });
-      }
-
-      if (pathname.startsWith('/api/v1/evaluator/enrollments/') && pathname.endsWith('/details') && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-=======
     if (pathname.startsWith('/api/v1/evaluator/enrollments/') && pathname.endsWith('/details') && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
       if (!currentUser) return;
@@ -2377,39 +2073,6 @@ const server = http.createServer((req, res) => {
       });
       return;
     }
->>>>>>> 4414ca5 (Updated project changes)
-
-        const parts = pathname.split('/');
-        const enrollmentId = parseInt(parts[parts.length - 2], 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr) {
-          return sendJson(req, res, 404, false, 'Enrollment audit record not found.');
-        }
-        return sendJson(req, res, 200, true, 'Detailed audit dossier retrieved', {
-          enrollment: hydrateEnrollment(rawEnr),
-          logs: db.listLogsByEnrollment(enrollmentId),
-          remarks: db.listRemarks(enrollmentId)
-        });
-      }
-<<<<<<< HEAD
-
-      if (pathname === '/api/v1/evaluator/remarks' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'Evaluation remarks retrieved', db.listRemarks());
-=======
-      if (targetUser.id === currentUser.id) {
-        return sendJson(req, res, 400, false, 'Administrators cannot suspend their own active session.');
-      }
-      const nextStatus = (parsedBody.status || '').toUpperCase();
-      if (!['ACTIVE', 'SUSPENDED'].includes(nextStatus)) {
-        return sendJson(req, res, 400, false, 'Status must be ACTIVE or SUSPENDED.');
-      }
-      targetUser.status = nextStatus;
-      persistCustomUsers(users);
-      recordAudit('USER_STATUS_UPDATED', currentUser, `${targetUser.email} -> ${nextStatus}`, req);
-      return sendJson(req, res, 200, true, `User #${targetId} status updated to ${nextStatus}`, sanitizeUser(targetUser));
-    }
 
     if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/resend-otp') && req.method === 'POST') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
@@ -2451,56 +2114,7 @@ const server = http.createServer((req, res) => {
       const targetUser = users.find(u => u.id === targetId);
       if (!targetUser) {
         return sendJson(req, res, 404, false, 'User account not found.');
->>>>>>> 4414ca5 (Updated project changes)
       }
-
-      if (pathname === '/api/v1/evaluator/remarks' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const enrollmentId = parseInt(parsedBody.enrollmentId, 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr) {
-          return sendJson(req, res, 404, false, 'Target student enrollment not found.');
-        }
-        if (!parsedBody.remarkText || !parsedBody.remarkText.trim()) {
-          return sendJson(req, res, 400, false, 'Evaluation remark text is required.');
-        }
-        const newRemark = db.createRemark({
-          enrollmentId,
-          evaluatorId: currentUser.id,
-          evaluatorName: currentUser.name,
-          recommendation: parsedBody.recommendation || 'SATISFACTORY_CREDIT_ELIGIBLE',
-          remarkText: parsedBody.remarkText.trim()
-        });
-        db.recordAudit('EVALUATOR_REMARK_CREATED', currentUser.email, currentUser.role, getClientIp(req), `Enrollment #${enrollmentId}`);
-        return sendJson(req, res, 200, true, 'Official evaluation remark recorded', newRemark);
-      }
-<<<<<<< HEAD
-
-      if (pathname.startsWith('/api/v1/evaluator/remarks/') && req.method === 'PUT') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const remarkId = parseInt(pathname.split('/').pop(), 10);
-        const remark = db.getRemarkById(remarkId);
-        if (!remark) {
-          return sendJson(req, res, 404, false, 'Evaluation remark not found.');
-        }
-        if (currentUser.role !== 'ROLE_ADMIN' && remark.evaluatorId !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot edit another evaluator’s remark.');
-        }
-        const updated = db.updateRemark(remarkId, {
-          recommendation: parsedBody.recommendation,
-          remarkText: parsedBody.remarkText ? parsedBody.remarkText.trim() : undefined
-        });
-        return sendJson(req, res, 200, true, `Evaluation remark #${remarkId} updated`, updated);
-      }
-
-      if (pathname.startsWith('/api/v1/evaluator/remarks/') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-=======
       const nextRole = (parsedBody.role || '').toUpperCase();
       if (!['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_STUDENT'].includes(nextRole)) {
         return sendJson(req, res, 400, false, 'Role must be ROLE_ADMIN, ROLE_TEACHER, ROLE_EVALUATOR, or ROLE_STUDENT.');
@@ -2626,66 +2240,21 @@ const server = http.createServer((req, res) => {
     ) {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
->>>>>>> 4414ca5 (Updated project changes)
 
-        const remarkId = parseInt(pathname.split('/').pop(), 10);
-        const remark = db.getRemarkById(remarkId);
-        if (!remark) {
-          return sendJson(req, res, 404, false, 'Evaluation remark not found.');
-        }
-        if (currentUser.role !== 'ROLE_ADMIN' && remark.evaluatorId !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot delete another evaluator’s remark.');
-        }
-        db.deleteRemark(remarkId);
-        return sendJson(req, res, 200, true, `Evaluation remark #${remarkId} removed`);
+      const targetId = parseInt(pathname.split('/').pop(), 10);
+      if (targetId === currentUser.id) {
+        return sendJson(req, res, 400, false, 'Cannot delete your own active administrator account.');
       }
-
-      // =======================================================================
-      // 5. ADMIN CONSOLE FULL CRUD
-      // =======================================================================
-      // 5A. COURSES & INTERCONNECTIONS CRUD
-      if (pathname === '/api/v1/admin/internships' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_EVALUATOR']);
-        if (!currentUser) return;
-        const allCourses = db.listCourses();
-        return sendJson(req, res, 200, true, 'All courses retrieved', allCourses.map((c) => enrichCourse(c, allCourses)));
+      const idx = users.findIndex((u) => u.id === targetId);
+      if (idx === -1) {
+        return sendJson(req, res, 404, false, 'User account not found.');
       }
+      const [removed] = users.splice(idx, 1);
+      persistCustomUsers(users);
+      recordAudit('USER_DELETED', currentUser, `Deleted ${removed.email}`, req);
+      return sendJson(req, res, 200, true, `User #${targetId} deleted`);
+    }
 
-      if (pathname === '/api/v1/admin/internships' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-<<<<<<< HEAD
-        if (!parsedBody.title || !parsedBody.technology || !parsedBody.duration) {
-          return sendJson(req, res, 400, false, 'Title, technology stack, and duration are required.');
-        }
-        const newCourse = db.createCourse({
-          title: parsedBody.title.trim(),
-          technology: parsedBody.technology.trim(),
-          duration: parsedBody.duration.trim(),
-          level: (parsedBody.level || 'Intermediate').trim(),
-          description: (parsedBody.description || '').trim(),
-          prerequisites: (parsedBody.prerequisites || 'Programming Fundamentals').trim(),
-          syllabusSummary: (parsedBody.syllabusSummary || '').trim(),
-          maxSeats: parseInt(parsedBody.maxSeats, 10) || 50,
-          curriculumCode: (parsedBody.curriculumCode || '').trim(),
-          isActive: parsedBody.isActive !== false,
-          linkedServiceId: parsedBody.linkedServiceId || 'web-software-dev',
-          linkedServiceTitle: parsedBody.linkedServiceTitle || 'Website & Software Development',
-          prerequisiteCourseIds: Array.isArray(parsedBody.prerequisiteCourseIds) ? parsedBody.prerequisiteCourseIds.map(Number) : [],
-          nextCourseIds: Array.isArray(parsedBody.nextCourseIds) ? parsedBody.nextCourseIds.map(Number) : [],
-          modules: Array.isArray(parsedBody.modules) && parsedBody.modules.length > 0
-            ? parsedBody.modules
-            : [
-                { id: `m-${Date.now()}-1`, title: 'Core Architecture & Foundations', hours: 80 },
-                { id: `m-${Date.now()}-2`, title: 'Applied Implementation & Testing', hours: 100 },
-                { id: `m-${Date.now()}-3`, title: 'Capstone Delivery & Audit Review', hours: 100 }
-              ]
-        });
-        db.recordAudit('COURSE_CREATED', currentUser.email, currentUser.role, getClientIp(req), `${newCourse.title}`);
-        return sendJson(req, res, 200, true, `Course "${newCourse.title}" created`, enrichCourse(newCourse));
-      }
-=======
     if (pathname === '/api/v1/admin/logs/all' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
@@ -2706,332 +2275,83 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/v1/admin/logs/pending' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
->>>>>>> 4414ca5 (Updated project changes)
 
-      if (pathname.startsWith('/api/v1/admin/internships/') && req.method === 'PUT') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const courseId = parseInt(pathname.split('/').pop(), 10);
-        const existing = db.getCourseById(courseId);
-        if (!existing) {
-          return sendJson(req, res, 404, false, 'Course track not found.');
-        }
-        const updates = {};
-        if (parsedBody.title !== undefined) updates.title = parsedBody.title.trim();
-        if (parsedBody.technology !== undefined) updates.technology = parsedBody.technology.trim();
-        if (parsedBody.duration !== undefined) updates.duration = parsedBody.duration.trim();
-        if (parsedBody.level !== undefined) updates.level = parsedBody.level.trim();
-        if (parsedBody.description !== undefined) updates.description = parsedBody.description.trim();
-        if (parsedBody.prerequisites !== undefined) updates.prerequisites = parsedBody.prerequisites.trim();
-        if (parsedBody.syllabusSummary !== undefined) updates.syllabusSummary = parsedBody.syllabusSummary.trim();
-        if (parsedBody.maxSeats !== undefined) updates.maxSeats = parseInt(parsedBody.maxSeats, 10) || existing.maxSeats;
-        if (parsedBody.curriculumCode !== undefined) updates.curriculumCode = parsedBody.curriculumCode.trim();
-        if (parsedBody.isActive !== undefined) updates.isActive = Boolean(parsedBody.isActive);
-        if (parsedBody.linkedServiceId !== undefined) updates.linkedServiceId = parsedBody.linkedServiceId;
-        if (parsedBody.linkedServiceTitle !== undefined) updates.linkedServiceTitle = parsedBody.linkedServiceTitle;
-        if (Array.isArray(parsedBody.prerequisiteCourseIds)) {
-          updates.prerequisiteCourseIds = parsedBody.prerequisiteCourseIds.map(Number).filter((id) => id !== courseId);
-        }
-        if (Array.isArray(parsedBody.nextCourseIds)) {
-          updates.nextCourseIds = parsedBody.nextCourseIds.map(Number).filter((id) => id !== courseId);
-        }
-        if (Array.isArray(parsedBody.modules)) {
-          updates.modules = parsedBody.modules;
-        }
-        const updated = db.updateCourse(courseId, updates);
-        return sendJson(req, res, 200, true, `Course "${updated.title}" updated`, enrichCourse(updated));
-      }
-
-      if (pathname.startsWith('/api/v1/admin/internships/') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const courseId = parseInt(pathname.split('/').pop(), 10);
-        const existing = db.getCourseById(courseId);
-        if (!existing) {
-          return sendJson(req, res, 404, false, 'Course track not found.');
-        }
-        if (db.countEnrollmentsByCourse(courseId) > 0) {
-          return sendJson(req, res, 400, false, 'Cannot delete course track while students are actively enrolled.');
-        }
-        db.deleteCourse(courseId);
-        db.recordAudit('COURSE_DELETED', currentUser.email, currentUser.role, getClientIp(req), `Course #${courseId}`);
-        return sendJson(req, res, 200, true, `Course track #${courseId} deleted`);
-      }
-
-      // 5B. COLLEGE MOUS CRUD
-      if (pathname === '/api/v1/admin/mous' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'All institutional MOUs retrieved', db.listMous());
-      }
-
-      if (pathname === '/api/v1/admin/mous' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        if (!parsedBody.collegeName || !parsedBody.contactPerson) {
-          return sendJson(req, res, 400, false, 'College name and contact person are required.');
-        }
-        const newMou = db.createMou({
-          collegeName: parsedBody.collegeName.trim(),
-          collegeCode: (parsedBody.collegeCode || '').trim(),
-          contactPerson: parsedBody.contactPerson.trim(),
-          contactEmail: (parsedBody.contactEmail || '').trim(),
-          mouSignDate: parsedBody.mouSignDate,
-          validUntil: parsedBody.validUntil,
-          activeInternsCount: parsedBody.activeInternsCount,
-          mouDocumentUrl: parsedBody.mouDocumentUrl
-        });
-        db.recordAudit('MOU_CREATED', currentUser.email, currentUser.role, getClientIp(req), newMou.collegeName);
-        return sendJson(req, res, 200, true, `Institutional MOU created for ${newMou.collegeName}`, newMou);
-      }
-
-      if (pathname.startsWith('/api/v1/admin/mous/') && req.method === 'PUT') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const mouId = parseInt(pathname.split('/').pop(), 10);
-        const existing = db.getMouById(mouId);
-        if (!existing) {
-          return sendJson(req, res, 404, false, 'MOU record not found.');
-        }
-        const updates = {};
-        if (parsedBody.collegeName !== undefined) updates.collegeName = parsedBody.collegeName.trim();
-        if (parsedBody.collegeCode !== undefined) updates.collegeCode = parsedBody.collegeCode.trim();
-        if (parsedBody.contactPerson !== undefined) updates.contactPerson = parsedBody.contactPerson.trim();
-        if (parsedBody.contactEmail !== undefined) updates.contactEmail = parsedBody.contactEmail.trim();
-        if (parsedBody.mouSignDate !== undefined) updates.mouSignDate = parsedBody.mouSignDate;
-        if (parsedBody.validUntil !== undefined) updates.validUntil = parsedBody.validUntil;
-        if (parsedBody.activeInternsCount !== undefined) updates.activeInternsCount = parseInt(parsedBody.activeInternsCount, 10) || 0;
-        const updated = db.updateMou(mouId, updates);
-        return sendJson(req, res, 200, true, `Institutional MOU #${mouId} updated`, updated);
-      }
-
-      if (pathname.startsWith('/api/v1/admin/mous/') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const mouId = parseInt(pathname.split('/').pop(), 10);
-        if (!db.deleteMou(mouId)) {
-          return sendJson(req, res, 404, false, 'MOU record not found.');
-        }
-        return sendJson(req, res, 200, true, `Institutional MOU #${mouId} deleted`);
-      }
-
-      // 5C. USERS & ROLE ACCESS CRUD
-      if (pathname === '/api/v1/admin/users' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'User registry retrieved', db.listUsers().map(sanitizeUser));
-      }
-
-      if (pathname === '/api/v1/admin/users' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const name = (parsedBody.name || '').trim();
-        const email = (parsedBody.email || '').trim().toLowerCase();
-        const password = parsedBody.password || '';
-        const role = (parsedBody.role || '').trim().toUpperCase();
-        const allowedRoleList = ['ROLE_ADMIN', 'ROLE_EVALUATOR', 'ROLE_STUDENT'];
-
-        if (!name || !email || !email.includes('@') || password.length < 8 || !allowedRoleList.includes(role)) {
-          return sendJson(req, res, 400, false, 'Valid name, email, 8+ char password, and valid role are required.');
-        }
-        if (db.getUserByEmail(email)) {
-          return sendJson(req, res, 400, false, 'An account with this email already exists.');
-        }
-
-        const created = db.createUser({
-          name,
-          email,
-          passwordHash: db.hashPassword(password),
-          role,
-          status: 'ACTIVE',
-          phone: (parsedBody.phone || '').trim(),
-          organizationOrCollege: (parsedBody.organizationOrCollege || 'DIGIFOX NEO TECHNOLOGIES').trim(),
-          enrollmentNumber: (parsedBody.enrollmentNumber || `USR-DFX-${Date.now().toString().slice(-4)}`).trim()
-        });
-        db.recordAudit('USER_PROVISIONED', currentUser.email, currentUser.role, getClientIp(req), `${created.email} (${role})`);
-        return sendJson(req, res, 200, true, `Authorized ${role} account created for ${email}`, sanitizeUser(created));
-      }
-
-      if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/status') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const parts = pathname.split('/');
-        const targetId = parseInt(parts[parts.length - 2], 10);
-        const targetUser = db.getUserById(targetId);
-        if (!targetUser) {
-          return sendJson(req, res, 404, false, 'User account not found.');
-        }
-        if (targetUser.id === currentUser.id) {
-          return sendJson(req, res, 400, false, 'Administrators cannot suspend their own active session.');
-        }
-        const nextStatus = (parsedBody.status || '').toUpperCase();
-        if (!['ACTIVE', 'SUSPENDED'].includes(nextStatus)) {
-          return sendJson(req, res, 400, false, 'Status must be ACTIVE or SUSPENDED.');
-        }
-        const updated = db.updateUserStatus(targetId, nextStatus);
-        db.recordAudit('USER_STATUS_CHANGED', currentUser.email, currentUser.role, getClientIp(req), `User #${targetId} -> ${nextStatus}`);
-        return sendJson(req, res, 200, true, `User #${targetId} status updated to ${nextStatus}`, sanitizeUser(updated));
-      }
-
-      if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/role') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const parts = pathname.split('/');
-        const targetId = parseInt(parts[parts.length - 2], 10);
-        const targetUser = db.getUserById(targetId);
-        if (!targetUser) {
-          return sendJson(req, res, 404, false, 'User account not found.');
-        }
-        if (targetUser.id === currentUser.id) {
-          return sendJson(req, res, 400, false, 'Administrators cannot reassign their own active role.');
-        }
-        const nextRole = (parsedBody.role || '').toUpperCase();
-        if (!['ROLE_ADMIN', 'ROLE_EVALUATOR', 'ROLE_STUDENT'].includes(nextRole)) {
-          return sendJson(req, res, 400, false, 'Role must be ROLE_ADMIN, ROLE_EVALUATOR, or ROLE_STUDENT.');
-        }
-        const updated = db.updateUserRole(targetId, nextRole);
-        db.recordAudit('USER_ROLE_CHANGED', currentUser.email, currentUser.role, getClientIp(req), `User #${targetId} -> ${nextRole}`);
-        return sendJson(req, res, 200, true, `User #${targetId} reassigned to ${nextRole}`, sanitizeUser(updated));
-      }
-
-      if (pathname.startsWith('/api/v1/admin/users/') && !pathname.endsWith('/status') && !pathname.endsWith('/role') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const targetId = parseInt(pathname.split('/').pop(), 10);
-        if (targetId === currentUser.id) {
-          return sendJson(req, res, 400, false, 'Administrators cannot delete their own active account.');
-        }
-        if (!db.deleteUser(targetId)) {
-          return sendJson(req, res, 404, false, 'User account not found.');
-        }
-        db.recordAudit('USER_DELETED', currentUser.email, currentUser.role, getClientIp(req), `User #${targetId}`);
-        return sendJson(req, res, 200, true, `User account #${targetId} removed`);
-      }
-
-      // 5D. ADMIN ENROLLMENTS, LOG REVIEW & CERTIFICATES CRUD
-      if (pathname === '/api/v1/admin/enrollments' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        const allCourses = db.listCourses();
-        const hydrated = db.listEnrollmentRows().map((r) => hydrateEnrollment(r, allCourses));
-        return sendJson(req, res, 200, true, 'All enrollments retrieved', hydrated);
-      }
-
-      if (pathname === '/api/v1/admin/logs/pending' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const pending = db.listPendingLogs().map((l) => {
-          const rawEnr = db.getEnrollmentRawById(l.enrollmentId);
-          const student = rawEnr ? db.getUserById(rawEnr.user_id) : null;
-          const course = rawEnr ? db.getCourseById(rawEnr.internship_id) : null;
+      const pending = dailyLogs
+        .filter((l) => l.approvalStatus === 'PENDING')
+        .map((l) => {
+          const enr = enrollments.find((e) => e.id === l.enrollmentId);
           return {
             ...l,
-            studentName: student?.name || 'Registered Student',
-            internship: course?.title || 'Technical Track',
+            studentName: enr?.user?.name || 'Registered Student',
+            studentEmail: enr?.user?.email || '',
+            internship: enr?.internship?.title || 'Technical Track',
             gitCommit: l.gitCommitOrPrLink
           };
         });
-        return sendJson(req, res, 200, true, 'Pending logs retrieved', pending);
+      return sendJson(req, res, 200, true, 'Pending logs retrieved', pending);
+    }
+
+    if (pathname === '/api/v1/admin/enrollments' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      return sendJson(req, res, 200, true, 'All enrollments retrieved', enrollments);
+    }
+
+    if (pathname.startsWith('/api/v1/admin/logs/') && req.method === 'PATCH') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const action = parts.pop();
+      const logId = parseInt(parts.pop(), 10);
+      const log = dailyLogs.find((l) => l.id === logId);
+      if (!log) {
+        return sendJson(req, res, 404, false, 'Work log not found');
+      }
+      if (action === 'approve') {
+        log.approvalStatus = 'APPROVED';
+        log.mentorFeedback = parsedBody.feedback || 'Verified & approved by Technical Mentor';
+      } else if (action === 'reject') {
+        log.approvalStatus = 'REJECTED';
+        log.mentorFeedback = parsedBody.feedback || 'Revision requested by Mentor';
+      } else {
+        return sendJson(req, res, 400, false, 'Unsupported log review action.');
       }
 
-      if (pathname.startsWith('/api/v1/admin/logs/') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const parts = pathname.split('/');
-        const action = parts.pop();
-        const logId = parseInt(parts.pop(), 10);
-        const existingLog = db.getDailyLogById(logId);
-        if (!existingLog) {
-          return sendJson(req, res, 404, false, 'Work log not found');
-        }
-        let nextStatus = existingLog.approvalStatus;
-        let feedback = existingLog.mentorFeedback;
-        if (action === 'approve') {
-          nextStatus = 'APPROVED';
-          feedback = parsedBody.feedback || 'Verified & approved by Technical Mentor';
-        } else if (action === 'reject') {
-          nextStatus = 'REJECTED';
-          feedback = parsedBody.feedback || 'Revision requested by Mentor';
-        } else {
-          return sendJson(req, res, 400, false, 'Unsupported log review action.');
-        }
-
-        const updatedLog = db.reviewDailyLog(logId, nextStatus, feedback);
-        db.recalculateAttendance(updatedLog.enrollmentId);
-        db.recordAudit(`LOG_${nextStatus}`, currentUser.email, currentUser.role, getClientIp(req), `Log #${logId}`);
-        return sendJson(req, res, 200, true, `Work log #${logId} ${updatedLog.approvalStatus.toLowerCase()}`, updatedLog);
+      const enr = enrollments.find((e) => e.id === log.enrollmentId);
+      if (enr) {
+        const enrLogs = dailyLogs.filter((l) => l.enrollmentId === enr.id);
+        const approvedCount = enrLogs.filter((l) => l.approvalStatus === 'APPROVED').length;
+        enr.attendancePercentage = enrLogs.length > 0 ? parseFloat(((approvedCount / enrLogs.length) * 100).toFixed(2)) : 100.0;
       }
-
-      if (pathname === '/api/v1/admin/certificates' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'Issued certificates retrieved', db.listCertificates());
-      }
-<<<<<<< HEAD
-=======
       recordAudit(action === 'approve' ? 'LOG_APPROVED' : 'LOG_REJECTED', currentUser, `Work log #${logId} (${log.approvalStatus})`, req);
       return sendJson(req, res, 200, true, `Work log #${logId} ${log.approvalStatus.toLowerCase()}`, log);
     }
->>>>>>> 4414ca5 (Updated project changes)
 
-      if (pathname.startsWith('/api/v1/certificates/admin/issue/') && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
+    if (pathname === '/api/v1/admin/certificates' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      return sendJson(req, res, 200, true, 'Issued certificates retrieved', certificates);
+    }
 
-        const enrollmentId = parseInt(pathname.split('/').pop(), 10);
-        const rawEnr = db.getEnrollmentRawById(enrollmentId);
-        if (!rawEnr) {
-          return sendJson(req, res, 404, false, `Enrollment #${enrollmentId} not found. Student must enroll first.`);
-        }
-        const enr = hydrateEnrollment(rawEnr);
-        const certCount = db.listCertificates().length;
-        const certId = `DFX-2026-CERT-${1000 + certCount + 1}`;
-        const issueDate = new Date().toISOString().split('T')[0];
-        const projectTitle = (parsedBody.projectTitle || 'Enterprise Full Stack Architecture').trim();
-        const approvedHours = db
-          .listLogsByEnrollment(enrollmentId)
-          .filter((l) => l.approvalStatus === 'APPROVED')
-          .reduce((sum, l) => sum + (l.hoursLogged || 0), 0);
-        const rawHash = `${certId}:${enr.user?.email}:${issueDate}:${projectTitle}`;
-        const sha256 = crypto.createHash('sha256').update(rawHash).digest('hex');
+    if (pathname.startsWith('/api/v1/certificates/admin/issue/') && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
 
-        const newCert = db.createCertificate({
-          enrollmentId,
-          certificateId: certId,
-          uniqueHash: sha256,
-          studentName: enr.user?.name || 'Student Intern',
-          collegeOrOrganization: enr.user?.organizationOrCollege || 'Engineering College',
-          internshipTitle: enr.internship?.title || 'Enterprise Software Engineering',
-          technologyDomain: enr.internship?.technology || 'Full Stack',
-          duration: enr.internship?.duration || '16 Weeks',
-          startDate: enr.startDate,
-          completionDate: issueDate,
-          totalHoursCompleted: approvedHours,
-          gradeOrEvaluation: parsedBody.grade || 'Distinction (A+)',
-          projectTitle,
-          issueDate
-        });
-        db.markEnrollmentCompleted(enrollmentId, issueDate, certId);
-        db.recordAudit('CERTIFICATE_ISSUED', currentUser.email, currentUser.role, getClientIp(req), `${certId} -> Enrollment #${enrollmentId}`);
-        return sendJson(req, res, 200, true, 'Certificate issued and published to verifiable ledger', newCert);
+      const enrollmentId = parseInt(pathname.split('/').pop(), 10);
+      const enrollment = enrollments.find((e) => e.id === enrollmentId);
+      if (!enrollment) {
+        return sendJson(req, res, 404, false, `Enrollment #${enrollmentId} not found. Student must enroll first.`);
       }
+      const certId = `DFX-2026-CERT-${1000 + certificates.length + 1}`;
+      const issueDate = new Date().toISOString().split('T')[0];
+      const projectTitle = (parsedBody.projectTitle || 'Enterprise Full Stack Architecture').trim();
+      const approvedHours = dailyLogs
+        .filter((l) => l.enrollmentId === enrollmentId && l.approvalStatus === 'APPROVED')
+        .reduce((sum, l) => sum + (l.hoursLogged || 0), 0);
+      const rawHash = `${certId}:${enrollment.user?.email}:${issueDate}:${projectTitle}`;
+      const sha256 = crypto.createHash('sha256').update(rawHash).digest('hex');
 
-<<<<<<< HEAD
-      if (pathname.startsWith('/api/v1/admin/certificates/') && pathname.endsWith('/revoke') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-=======
       const newCert = {
         id: certificates.length + 1,
         enrollmentId,
@@ -3061,259 +2381,50 @@ const server = http.createServer((req, res) => {
       void sendCertificateIssuedEmail(newCert, enrollment.user?.email);
       return sendJson(req, res, 200, true, 'Certificate issued and published to verifiable ledger', newCert);
     }
->>>>>>> 4414ca5 (Updated project changes)
 
-        const parts = pathname.split('/');
-        const certIdNum = parseInt(parts[parts.length - 2], 10);
-        const updatedCert = db.toggleCertificateRevocation(certIdNum);
-        if (!updatedCert) {
-          return sendJson(req, res, 404, false, 'Certificate record not found.');
-        }
-        db.recordAudit(
-          updatedCert.isRevoked ? 'CERTIFICATE_REVOKED' : 'CERTIFICATE_REINSTATED',
-          currentUser.email,
-          currentUser.role,
-          getClientIp(req),
-          updatedCert.certificateId
-        );
-        return sendJson(
-          req,
-          res,
-          200,
-          true,
-          `Certificate ${updatedCert.certificateId} ${updatedCert.isRevoked ? 'revoked' : 'reinstated'}`,
-          updatedCert
-        );
+    if (pathname.startsWith('/api/v1/certificates/admin/') && pathname.endsWith('/revoke') && req.method === 'PATCH') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const certIdNum = parseInt(parts[parts.length - 2], 10);
+      const cert = certificates.find((c) => c.id === certIdNum);
+      if (!cert) {
+        return sendJson(req, res, 404, false, 'Certificate record not found.');
       }
-<<<<<<< HEAD
-
-      // 5E. SERVICE ENQUIRIES CRM & AUDIT LOGS
-      if (pathname === '/api/v1/admin/enquiries' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'Service enquiries retrieved', db.listEnquiries());
-      }
-
-      if (pathname.startsWith('/api/v1/admin/enquiries/') && req.method === 'PATCH') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const enquiryId = parseInt(pathname.split('/').pop(), 10);
-        const existing = db.getEnquiryById(enquiryId);
-        if (!existing) {
-          return sendJson(req, res, 404, false, 'Service enquiry not found.');
-        }
-        const allowedStatuses = ['NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED'];
-        const nextStatus = parsedBody.status ? String(parsedBody.status).toUpperCase() : undefined;
-        if (nextStatus && !allowedStatuses.includes(nextStatus)) {
-          return sendJson(req, res, 400, false, `Status must be one of: ${allowedStatuses.join(', ')}`);
-        }
-        const updated = db.updateEnquiry(enquiryId, {
-          status: nextStatus,
-          adminNotes: parsedBody.adminNotes !== undefined ? String(parsedBody.adminNotes).trim() : undefined,
-          assignedToUserId: parsedBody.assignedToUserId !== undefined ? parsedBody.assignedToUserId : currentUser.id
-        });
-        db.recordAudit('ENQUIRY_UPDATED', currentUser.email, currentUser.role, getClientIp(req), `${updated.referenceId} -> ${updated.status}`);
-        return sendJson(req, res, 200, true, `Enquiry ${updated.referenceId} updated`, updated);
-      }
-
-      if (pathname.startsWith('/api/v1/admin/enquiries/') && req.method === 'DELETE') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const enquiryId = parseInt(pathname.split('/').pop(), 10);
-        if (!db.deleteEnquiry(enquiryId)) {
-          return sendJson(req, res, 404, false, 'Service enquiry not found.');
-        }
-        return sendJson(req, res, 200, true, `Enquiry #${enquiryId} removed`);
-      }
-
-      if (pathname === '/api/v1/admin/enquiries/notifications' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'Enquiry email notifications retrieved', db.listEnquiryNotifications());
-      }
-
-      if (pathname === '/api/v1/admin/audit-logs' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_EVALUATOR']);
-        if (!currentUser) return;
-        const limit = Math.min(Math.max(parseInt(parsedUrl.query?.limit, 10) || 100, 1), 500);
-        return sendJson(req, res, 200, true, 'Audit logs retrieved', db.listAuditLogs(limit));
-      }
-
-      // =======================================================================
-      // 6. GRIEVANCES (AUTHENTICATED SUBMIT / SELF TRACK / ADMIN RESOLVE)
-      // =======================================================================
-      if (pathname === '/api/v1/grievances/submit' && req.method === 'POST') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        if (!parsedBody.category || !parsedBody.subject || !parsedBody.description) {
-          return sendJson(req, res, 400, false, 'Category, subject, and description are required.');
-        }
-
-        const createdTicket = db.createGrievance({
-          userId: currentUser.id,
-          requesterEmail: currentUser.email,
-          studentName: currentUser.name,
-          category: parsedBody.category,
-          subject: parsedBody.subject.trim(),
-          description: parsedBody.description.trim(),
-          priority: 'MEDIUM',
-          status: 'SUBMITTED',
-          assignedDesk: 'Academic & Grievance Redressal Cell',
-          slaHours: 0,
-          slaDueAt: null
-        });
-
-        const notification = await dispatchRegisteredTicketEmail({
-          db,
-          ticket: createdTicket,
-          eventType: 'TICKET_CREATED'
-        });
-
-        const finalTicket = db.updateGrievanceNotificationStatus(
-          createdTicket.id,
-          notification?.deliveryStatus || 'OUTBOX_RECORDED_REGISTERED_EMAIL'
-        );
-
-        db.recordAudit(
-          'GRIEVANCE_SUBMITTED',
-          currentUser.email,
-          currentUser.role,
-          getClientIp(req),
-          `${finalTicket.ticketCode} -> ${currentUser.email}`
-        );
-
-        return sendJson(
-          req,
-          res,
-          200,
-          true,
-          `Grievance ticket ${finalTicket.ticketCode} logged under ${currentUser.email}.`,
-          {
-            ...finalTicket,
-            latestNotification: notification
-          }
-        );
-      }
-
-      if (pathname === '/api/v1/grievances/my-tickets' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-        const tickets = currentUser.role === 'ROLE_ADMIN'
-          ? db.listGrievances()
-          : db.listGrievances(currentUser.id);
-        return sendJson(req, res, 200, true, 'Tickets retrieved', tickets);
-      }
-
-      if (pathname.startsWith('/api/v1/grievances/') && pathname.endsWith('/notifications') && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
-        if (!currentUser) return;
-        const parts = pathname.split('/');
-        const ticketId = parseInt(parts[parts.length - 2], 10);
-        const ticket = db.getGrievanceById(ticketId);
-        if (!ticket) {
-          return sendJson(req, res, 404, false, 'Ticket not found');
-        }
-        if (currentUser.role !== 'ROLE_ADMIN' && ticket.userId !== currentUser.id) {
-          return sendJson(req, res, 403, false, 'Access denied: Cannot inspect another user’s ticket notifications.');
-        }
-        return sendJson(req, res, 200, true, 'Registered email notification logs retrieved', db.listTicketNotifications(ticketId));
-      }
-
-      if (pathname === '/api/v1/grievances/admin/all' && req.method === 'GET') {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-        return sendJson(req, res, 200, true, 'All tickets retrieved (priority-ordered)', db.listGrievances());
-      }
-
-      if (
-        ((pathname.startsWith('/api/v1/grievances/admin/') && pathname.endsWith('/resolve')) ||
-         pathname.startsWith('/api/v1/grievances/admin/resolve/')) &&
-        req.method === 'PATCH'
-      ) {
-        const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
-        if (!currentUser) return;
-
-        const parts = pathname.split('/');
-        const ticketId = pathname.endsWith('/resolve')
-          ? parseInt(parts[parts.length - 2], 10)
-          : parseInt(parts[parts.length - 1], 10);
-
-        const existingTicket = db.getGrievanceById(ticketId);
-        if (!existingTicket) {
-          return sendJson(req, res, 404, false, 'Grievance ticket not found');
-        }
-        const allowedStatuses = ['SUBMITTED', 'UNDER_REVIEW', 'ACTION_TAKEN', 'RESOLVED', 'REJECTED'];
-        const requestedStatus = String(parsedBody.status || parsedUrl.query?.status || 'RESOLVED').trim().toUpperCase();
-        if (!allowedStatuses.includes(requestedStatus)) {
-          return sendJson(req, res, 400, false, `Invalid ticket status. Allowed: ${allowedStatuses.join(', ')}`);
-        }
-        const responseText =
-          parsedBody.adminResponse ||
-          parsedUrl.query?.resolutionNotes ||
-          'Reviewed and resolved by Grievance Officer.';
-        const updatedTicket = db.resolveGrievance(ticketId, requestedStatus, responseText);
-
-        // Dispatch update notification strictly to the ticket owner's registered email
-        const recipientFallback = db.getUserById(updatedTicket.userId)?.email || '';
-        if (!updatedTicket.requesterEmail && recipientFallback) {
-          updatedTicket.requesterEmail = recipientFallback;
-        }
-        const notification = await dispatchRegisteredTicketEmail({
-          db,
-          ticket: updatedTicket,
-          eventType: `TICKET_${requestedStatus}`
-        });
-        const finalTicket = db.updateGrievanceNotificationStatus(
-          updatedTicket.id,
-          notification?.deliveryStatus || 'OUTBOX_RECORDED_REGISTERED_EMAIL'
-        );
-
-        db.recordAudit(
-          'GRIEVANCE_STATUS_UPDATED',
-          currentUser.email,
-          currentUser.role,
-          getClientIp(req),
-          `${finalTicket.ticketCode} -> ${requestedStatus} (Notified ${finalTicket.requesterEmail})`
-        );
-        return sendJson(
-          req,
-          res,
-          200,
-          true,
-          `Ticket ${finalTicket.ticketCode} marked ${requestedStatus}. Update dispatched to ${finalTicket.requesterEmail}.`,
-          {
-            ...finalTicket,
-            latestNotification: notification
-          }
-        );
-      }
-
-      sendJson(req, res, 404, false, `Endpoint ${pathname} not found`);
-    } catch (err) {
-      console.error('[BACKEND INTERNAL ERROR]', err);
-      sendJson(req, res, 500, false, 'Internal server error processing request.');
-    }
-=======
       cert.isRevoked = !cert.isRevoked;
-      recordAudit('CERTIFICATE_STATUS_TOGGLED', currentUser, `${cert.certificateId} -> ${cert.isRevoked ? 'REVOKED' : 'VALID'}`, req);
-      return sendJson(req, res, 200, true, `Certificate ${cert.certificateId} ${cert.isRevoked ? 'revoked' : 'reinstated'}`, cert);
+      recordAudit(
+        cert.isRevoked ? 'CERTIFICATE_REVOKED' : 'CERTIFICATE_REINSTATED',
+        currentUser,
+        cert.certificateId,
+        req
+      );
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        `Certificate ${cert.certificateId} ${cert.isRevoked ? 'revoked' : 'reinstated'}`,
+        cert
+      );
     }
 
     // =========================================================================
     // 6. GRIEVANCES (AUTHENTICATED SUBMIT / SELF TRACK / ADMIN RESOLVE)
     // =========================================================================
     if (pathname === '/api/v1/grievances/submit' && req.method === 'POST') {
-      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
       if (!currentUser) return;
 
       const maxGId = grievances.reduce((max, g) => Math.max(max, g.id || 100), 100);
+      const seqNum = String(grievances.length + 1).padStart(4, '0');
+      const ticketCode = `DFX-TKT-${new Date().getFullYear()}-${seqNum}`;
       const newGrievance = {
         id: maxGId + 1,
+        ticketCode,
         userId: currentUser.id,
         studentName: currentUser.name,
+        requesterEmail: currentUser.email,
         category: parsedBody.category,
         subject: parsedBody.subject,
         description: parsedBody.description,
@@ -3323,8 +2434,9 @@ const server = http.createServer((req, res) => {
         createdAt: new Date().toISOString()
       };
       grievances.push(newGrievance);
+      recordAudit('GRIEVANCE_SUBMITTED', currentUser, `${ticketCode}: ${newGrievance.subject}`, req);
       void sendGrievanceNotification(newGrievance, currentUser.email);
-      return sendJson(req, res, 200, true, `Grievance ticket created with ID: #${newGrievance.id}`, newGrievance);
+      return sendJson(req, res, 200, true, `Grievance ticket created (${ticketCode})`, newGrievance);
     }
 
     if (pathname === '/api/v1/grievances/my-tickets' && req.method === 'GET') {
@@ -3462,7 +2574,10 @@ const server = http.createServer((req, res) => {
     }
 
     sendJson(req, res, 404, false, `Endpoint ${pathname} not found`);
->>>>>>> 4414ca5 (Updated project changes)
+    } catch (err) {
+      console.error('[BACKEND INTERNAL ERROR]', err);
+      sendJson(req, res, 500, false, 'Internal server error processing request.');
+    }
   });
 });
 
@@ -3479,11 +2594,11 @@ server.on('error', (err) => {
 if (require.main === module) {
   server.listen(PORT, () => {
     console.log(`==================================================================`);
-    console.log(`  DIGIFOX NEO TECHNOLOGIES - PERSISTENT API GATEWAY ON PORT ${PORT} `);
-    console.log(`  SQLite Database: ${db.dbPath}`);
+    console.log(`  DIGIFOX NEO TECHNOLOGIES - API GATEWAY RUNNING ON PORT ${PORT} `);
+    console.log(`  SMTP Configured: ${SMTP_CONFIG.configured ? `Yes (${SMTP_CONFIG.user})` : 'No (set backend/.env)'}`);
     console.log(`  Health Check: http://localhost:${PORT}/api/v1/health`);
     console.log(`==================================================================`);
   });
 }
 
-module.exports = { server, db };
+module.exports = { server };

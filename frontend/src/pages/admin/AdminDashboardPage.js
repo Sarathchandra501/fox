@@ -675,7 +675,6 @@ const AdminDashboardPage = () => {
   // GRIEVANCES
   const handleResolveGrievance = async (ticketId) => {
     setErrorMessage('');
-<<<<<<< HEAD
     const responseNote = resolutionText[ticketId] || 'Reviewed and updated by Grievance Officer.';
     const nextStatus = resolutionStatus[ticketId] || 'RESOLVED';
     try {
@@ -688,16 +687,7 @@ const AdminDashboardPage = () => {
         res.data?.message ||
           `Ticket ${res.data?.data?.ticketCode || `#${ticketId}`} marked as ${nextStatus}.`
       );
-=======
-    setStatusMessage('');
-    const responseNote = resolutionText[ticketId] || 'Reviewed and resolved by Grievance Officer.';
-    try {
-      await api.patch(`/grievances/admin/${ticketId}/resolve`, {
-        adminResponse: responseNote
-      });
-      setStatusMessage(`Grievance ticket #${ticketId} marked as RESOLVED.`);
       await refreshAdminWorkspace();
->>>>>>> 4414ca5 (Updated project changes)
     } catch (err) {
       setErrorMessage(err.response?.data?.message || `Failed to update ticket #${ticketId}.`);
     }
@@ -1310,7 +1300,6 @@ const AdminDashboardPage = () => {
                 )}
               </div>
 
-<<<<<<< HEAD
               <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
                 <div>
                   <label className="block font-bold text-slate-200 uppercase mb-1">Course Title *</label>
@@ -1851,10 +1840,7 @@ const AdminDashboardPage = () => {
                 </div>
               </div>
 
-              <form onSubmit={handleProvisionUser} className="space-y-3.5 text-xs">
-=======
               <form onSubmit={handleSaveUser} className="space-y-3.5 text-xs">
->>>>>>> 4414ca5 (Updated project changes)
                 <div>
                   <label className="block font-bold text-slate-200 uppercase mb-1">Full Name *</label>
                   <input

@@ -324,14 +324,10 @@ const StudentDashboardPage = () => {
         subject: '',
         description: ''
       });
-<<<<<<< HEAD
       setFeedbackMsg(
         res.data?.message ||
-          `Ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority} priority).`
+          `Support ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted.`
       );
-=======
-      setFeedbackMsg(`Support ticket #${res.data.data.id} submitted.`);
->>>>>>> 4414ca5 (Updated project changes)
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to submit support ticket.');
     }
@@ -1212,29 +1208,13 @@ const StudentDashboardPage = () => {
                     <select
                       value={grievanceForm.category}
                       onChange={(e) => setGrievanceForm({ ...grievanceForm, category: e.target.value })}
-<<<<<<< HEAD
-                      className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
-=======
-                      className="px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
->>>>>>> 4414ca5 (Updated project changes)
+                      className="w-full px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
                     >
                       <option className="bg-[#061e33] text-white" value="TECHNICAL_MENTORSHIP">Technical Mentorship</option>
                       <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance &amp; Daily Logs</option>
                       <option className="bg-[#061e33] text-white" value="CERTIFICATION">Certificate &amp; Credits</option>
                       <option className="bg-[#061e33] text-white" value="OTHER">General Concern</option>
                     </select>
-<<<<<<< HEAD
-=======
-                    <select
-                      value={grievanceForm.priority}
-                      onChange={(e) => setGrievanceForm({ ...grievanceForm, priority: e.target.value })}
-                      className="px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
-                    >
-                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority</option>
-                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority</option>
-                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority</option>
-                    </select>
->>>>>>> 4414ca5 (Updated project changes)
                   </div>
                   <input
                     type="text"
@@ -1270,7 +1250,6 @@ const StudentDashboardPage = () => {
                 ) : (
                   myGrievances.map((g) => (
                     <div key={g.id} className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 space-y-2 text-xs">
-<<<<<<< HEAD
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono font-bold text-[#e0a648]">
@@ -1289,22 +1268,6 @@ const StudentDashboardPage = () => {
                         <span>Category: <strong className="text-slate-200">{g.category}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
                       </div>
-=======
-                      <div className="flex items-center justify-between gap-2">
-                        <strong className="text-white">#{g.id} — {g.subject}</strong>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">
-                            {g.priority}
-                          </span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                          }`}>
-                            {g.status}
-                          </span>
-                        </div>
-                      </div>
-                      <p className="text-slate-300 leading-relaxed">{g.description}</p>
->>>>>>> 4414ca5 (Updated project changes)
                       {g.adminResponse && (
                         <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200">
                           <strong className="text-[#e0a648]">Response:</strong> {g.adminResponse}
