@@ -1,22 +1,38 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import {
   Briefcase,
   CheckCircle,
   AlertCircle,
   UserPlus,
-  ShieldCheck,
   BookOpen,
   GitBranch,
   Edit3,
   Trash2,
   School,
-  Award
+  Award,
+  Inbox,
+  Send,
+  Activity,
+  MailCheck,
+  RefreshCw,
+  Copy,
+  Users,
+  ClipboardList,
+  ShieldAlert,
+  Plus,
+  X,
+  LayoutGrid,
+  Eye,
+  GraduationCap,
+  Filter,
+  GitCommit
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import { useModalLock } from '../../components/common/useModalLock';
 
 const SERVICE_PRACTICES = [
   { id: 'web-software-dev', title: 'Website & Software Development' },
@@ -27,21 +43,101 @@ const SERVICE_PRACTICES = [
   { id: 'automation-integration', title: 'Automation & Enterprise Integration' }
 ];
 
+const PIPELINE_STAGES = ['NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED'];
+
+const PIPELINE_BADGE_STYLES = {
+  NEW: 'bg-sky-500/20 text-sky-200 border-sky-400/35',
+  CONTACTED: 'bg-amber-500/20 text-amber-200 border-amber-400/35',
+  PROPOSAL_SENT: 'bg-purple-500/20 text-purple-200 border-purple-400/35',
+  WON: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35',
+  ARCHIVED: 'bg-slate-500/20 text-slate-300 border-slate-400/30'
+};
+
+const ADMIN_TABS = [
+  { id: 'overview', label: 'App Overview', icon: LayoutGrid },
+  { id: 'users', label: 'Teachers & Students', icon: Users },
+  { id: 'courses', label: 'Courses CRUD', icon: BookOpen },
+  { id: 'logs', label: 'Logs & Cohorts', icon: ClipboardList },
+  { id: 'enquiries', label: 'Leads CRM', icon: Inbox },
+  { id: 'certificates', label: 'Certificates', icon: Award },
+  { id: 'mous', label: 'College MOUs', icon: School },
+  { id: 'grievances', label: 'Grievances', icon: ShieldAlert },
+  { id: 'audit', label: 'Audit & SMTP', icon: Activity }
+];
+
+const emptyModules = () => [
+  { id: `mod-${Date.now()}-1`, title: 'Core Architecture & Foundations', hours: 80 },
+  { id: `mod-${Date.now()}-2`, title: 'Applied Implementation & Testing', hours: 100 },
+  { id: `mod-${Date.now()}-3`, title: 'Capstone Delivery & Audit Review', hours: 100 }
+];
+
+const initialUserForm = () => ({
+  name: '',
+  email: '',
+  password: '',
+  role: 'ROLE_TEACHER',
+  phone: '',
+  organizationOrCollege: 'DIGIFOX NEO TECHNOLOGIES',
+  enrollmentNumber: '',
+  designation: 'Senior Technical Faculty',
+  qualification: '',
+  departmentName: '',
+  experienceYears: 2,
+  bio: '',
+  assignedCourseIds: []
+});
+
 const AdminDashboardPage = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('logs');
+  const [activeTab, setActiveTab] = useState('overview');
+
+  // Application Overview & Filters State
+  const [overviewData, setOverviewData] = useState(null);
+  const [overviewFilters, setOverviewFilters] = useState({
+    courseId: 'ALL',
+    status: 'ALL',
+    collegeOrDept: '',
+    q: ''
+  });
+
+  // Profile Inspection Modal State (Teacher or Student)
+  const [profileModalData, setProfileModalData] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [modalCourseIds, setModalCourseIds] = useState([]);
+  const [savingModalCourses, setSavingModalCourses] = useState(false);
+
+  // Core Data Collections
   const [pendingLogs, setPendingLogs] = useState([]);
+  const [allLogs, setAllLogs] = useState([]);
+  const [logViewMode, setLogViewMode] = useState('PENDING');
+  const [logFeedbackMap, setLogFeedbackMap] = useState({});
   const [enrollments, setEnrollments] = useState([]);
   const [grievances, setGrievances] = useState([]);
+  const [grievanceFilter, setGrievanceFilter] = useState('ALL');
   const [usersList, setUsersList] = useState([]);
+  const [userRoleFilter, setUserRoleFilter] = useState('ALL');
+  const [userStatusFilter, setUserStatusFilter] = useState('ALL');
+  const [userSearch, setUserSearch] = useState('');
   const [courses, setCourses] = useState([]);
   const [mous, setMous] = useState([]);
   const [certificates, setCertificates] = useState([]);
+  const [certSearch, setCertSearch] = useState('');
+  const [enquiries, setEnquiries] = useState([]);
+  const [enquiryFilter, setEnquiryFilter] = useState('ALL');
+  const [enquiryEdits, setEnquiryEdits] = useState({});
+  const [auditLogs, setAuditLogs] = useState([]);
+
+  // SMTP Diagnostics State
+  const [smtpStatus, setSmtpStatus] = useState(null);
+  const [smtpChecking, setSmtpChecking] = useState(false);
+  const [testEmailTo, setTestEmailTo] = useState('digifoxneotech@gmail.com');
+  const [sendingTestMail, setSendingTestMail] = useState(false);
 
   const [resolutionText, setResolutionText] = useState({});
   const [resolutionStatus, setResolutionStatus] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [copiedHash, setCopiedHash] = useState('');
 
   // Certificate Issuance State
   const [enrollmentIdToCertify, setEnrollmentIdToCertify] = useState('');
@@ -64,6 +160,7 @@ const AdminDashboardPage = () => {
     linkedServiceId: 'web-software-dev',
     prerequisiteCourseIds: [],
     nextCourseIds: [],
+    modules: emptyModules(),
     isActive: true
   });
 
@@ -79,47 +176,255 @@ const AdminDashboardPage = () => {
     activeInternsCount: 0
   });
 
-  // User Provisioning State
-  const [newUserForm, setNewUserForm] = useState({
-    name: '',
-    email: '',
-    password: '',
-    role: 'ROLE_EVALUATOR',
-    organizationOrCollege: '',
-    enrollmentNumber: ''
-  });
+  // Teacher / User Provision & Edit State
+  const [editingUserId, setEditingUserId] = useState(null);
+  const [userForm, setUserForm] = useState(initialUserForm);
 
-  useEffect(() => {
-    Promise.allSettled([
+  useModalLock(Boolean(profileModalData), () => setProfileModalData(null));
+
+  const fetchOverview = useCallback(async (filters = overviewFilters) => {
+    try {
+      const params = new URLSearchParams();
+      if (filters.courseId && filters.courseId !== 'ALL') params.set('courseId', filters.courseId);
+      if (filters.status && filters.status !== 'ALL') params.set('status', filters.status);
+      if (filters.collegeOrDept.trim()) params.set('collegeOrDept', filters.collegeOrDept.trim());
+      if (filters.q.trim()) params.set('q', filters.q.trim());
+
+      const res = await api.get(`/admin/overview?${params.toString()}`);
+      setOverviewData(res.data?.data || null);
+    } catch (err) {
+      // Keep graceful UI if overview fails transiently
+    }
+  }, [overviewFilters]);
+
+  const refreshAdminWorkspace = useCallback(async (filtersOverride) => {
+    const results = await Promise.allSettled([
       api.get('/admin/logs/pending'),
+      api.get('/admin/logs/all'),
       api.get('/grievances/admin/all'),
       api.get('/admin/enrollments'),
       api.get('/admin/users'),
       api.get('/admin/internships'),
       api.get('/admin/mous'),
-      api.get('/admin/certificates')
-    ]).then(([logsRes, grievRes, enrRes, usersRes, coursesRes, mousRes, certsRes]) => {
-      if (logsRes.status === 'fulfilled') setPendingLogs(logsRes.value.data.data || []);
-      if (grievRes.status === 'fulfilled') setGrievances(grievRes.value.data.data || []);
-      if (enrRes.status === 'fulfilled') {
-        const list = enrRes.value.data.data || [];
-        setEnrollments(list);
-        if (list.length > 0) setEnrollmentIdToCertify(String(list[0].id));
+      api.get('/admin/certificates'),
+      api.get('/admin/enquiries'),
+      api.get('/admin/audit-logs')
+    ]);
+
+    const [
+      logsRes,
+      allLogsRes,
+      grievRes,
+      enrRes,
+      usersRes,
+      coursesRes,
+      mousRes,
+      certsRes,
+      enqRes,
+      auditRes
+    ] = results;
+
+    if (logsRes.status === 'fulfilled') setPendingLogs(logsRes.value.data?.data || []);
+    if (allLogsRes.status === 'fulfilled') setAllLogs(allLogsRes.value.data?.data || []);
+    if (grievRes.status === 'fulfilled') setGrievances(grievRes.value.data?.data || []);
+    if (enrRes.status === 'fulfilled') {
+      const list = enrRes.value.data?.data || [];
+      setEnrollments(list);
+      if (list.length > 0 && !enrollmentIdToCertify) {
+        setEnrollmentIdToCertify(String(list[0].id));
       }
-      if (usersRes.status === 'fulfilled') setUsersList(usersRes.value.data.data || []);
-      if (coursesRes.status === 'fulfilled') setCourses(coursesRes.value.data.data || []);
-      if (mousRes.status === 'fulfilled') setMous(mousRes.value.data.data || []);
-      if (certsRes.status === 'fulfilled') setCertificates(certsRes.value.data.data || []);
-    });
+    }
+    if (usersRes.status === 'fulfilled') setUsersList(usersRes.value.data?.data || []);
+    if (coursesRes.status === 'fulfilled') setCourses(coursesRes.value.data?.data || []);
+    if (mousRes.status === 'fulfilled') setMous(mousRes.value.data?.data || []);
+    if (certsRes.status === 'fulfilled') setCertificates(certsRes.value.data?.data || []);
+    if (enqRes.status === 'fulfilled') setEnquiries(enqRes.value.data?.data || []);
+    if (auditRes.status === 'fulfilled') setAuditLogs(auditRes.value.data?.data || []);
+
+    await fetchOverview(filtersOverride || overviewFilters);
+  }, [enrollmentIdToCertify, fetchOverview, overviewFilters]);
+
+  const checkSmtpHealth = useCallback(async () => {
+    setSmtpChecking(true);
+    try {
+      const res = await api.get('/admin/smtp/status');
+      setSmtpStatus({ ok: true, ...(res.data?.data || {}) });
+    } catch (err) {
+      setSmtpStatus({
+        ok: false,
+        error: err.response?.data?.data?.error || err.response?.data?.message || 'SMTP check failed'
+      });
+    } finally {
+      setSmtpChecking(false);
+    }
   }, []);
+
+  useEffect(() => {
+    refreshAdminWorkspace();
+    checkSmtpHealth();
+  }, [refreshAdminWorkspace, checkSmtpHealth]);
+
+  useEffect(() => {
+    fetchOverview(overviewFilters);
+  }, [overviewFilters, fetchOverview]);
+
+  // INSPECT TEACHER OR STUDENT PROFILE MODAL
+  const openUserProfileModal = async (userId) => {
+    setProfileLoading(true);
+    setErrorMessage('');
+    try {
+      const res = await api.get(`/admin/users/${userId}/profile`);
+      const dossier = res.data?.data;
+      setProfileModalData(dossier);
+      setModalCourseIds(dossier?.profile?.assignedCourseIds || []);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to load profile dossier.');
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  const handleSaveTeacherAssignedCourses = async () => {
+    if (!profileModalData?.profile?.id) return;
+    setSavingModalCourses(true);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.put(`/admin/users/${profileModalData.profile.id}`, {
+        assignedCourseIds: modalCourseIds
+      });
+      setStatusMessage(`Assigned courses updated for ${profileModalData.profile.name}.`);
+      await openUserProfileModal(profileModalData.profile.id);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Failed to update course assignments.');
+    } finally {
+      setSavingModalCourses(false);
+    }
+  };
+
+  // TEACHER & USER CRUD
+  const resetUserForm = () => {
+    setEditingUserId(null);
+    setUserForm(initialUserForm());
+  };
+
+  const startEditUser = (u) => {
+    setEditingUserId(u.id);
+    setUserForm({
+      name: u.name || '',
+      email: u.email || '',
+      password: '',
+      role: u.role || 'ROLE_TEACHER',
+      phone: u.phone || '',
+      organizationOrCollege: u.organizationOrCollege || '',
+      enrollmentNumber: u.enrollmentNumber || '',
+      designation: u.designation || '',
+      qualification: u.qualification || '',
+      departmentName: u.departmentName || '',
+      experienceYears: u.experienceYears || 0,
+      bio: u.bio || '',
+      assignedCourseIds: Array.isArray(u.assignedCourseIds) ? u.assignedCourseIds : []
+    });
+    setActiveTab('users');
+  };
+
+  const toggleUserAssignedCourse = (courseId) => {
+    setUserForm((prev) => {
+      const current = prev.assignedCourseIds || [];
+      const exists = current.includes(courseId);
+      return {
+        ...prev,
+        assignedCourseIds: exists ? current.filter((id) => id !== courseId) : [...current, courseId]
+      };
+    });
+  };
+
+  const handleSaveUser = async (e) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      if (editingUserId) {
+        await api.put(`/admin/users/${editingUserId}`, userForm);
+        setStatusMessage(`Updated faculty/member profile for ${userForm.name}.`);
+      } else {
+        const res = await api.post('/admin/users', userForm);
+        const createdUser = res.data.data;
+        if (createdUser.emailDispatched) {
+          setStatusMessage(`Created ${createdUser.role} account for ${createdUser.email}. Verification OTP email sent.`);
+        } else {
+          setStatusMessage(`Account created for ${createdUser.email} (OTP PENDING). Note: ${createdUser.smtpError || 'SMTP dispatch failed'}.`);
+        }
+      }
+      resetUserForm();
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to save account. Check inputs.');
+    }
+  };
+
+  const handleResendUserOtp = async (targetUser) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const res = await api.post(`/admin/users/${targetUser.id}/resend-otp`, {});
+      setStatusMessage(res.data?.message || `Activation OTP resent to ${targetUser.email}.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to resend verification OTP.');
+    }
+  };
+
+  const handleToggleUserStatus = async (targetUser) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    const nextStatus = targetUser.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    try {
+      await api.patch(`/admin/users/${targetUser.id}/status`, { status: nextStatus });
+      setStatusMessage(`Account ${targetUser.email} updated to ${nextStatus}.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to update user status.');
+    }
+  };
+
+  const handleRoleChange = async (targetUser, nextRole) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.patch(`/admin/users/${targetUser.id}/role`, { role: nextRole });
+      setStatusMessage(`User ${targetUser.email} reassigned to ${nextRole}.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to change user role.');
+    }
+  };
+
+  const handleDeleteUser = async (targetUser) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.delete(`/admin/users/${targetUser.id}`);
+      setStatusMessage(`Account ${targetUser.email} removed.`);
+      if (profileModalData?.profile?.id === targetUser.id) {
+        setProfileModalData(null);
+      }
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to delete account.');
+    }
+  };
 
   // LOGS CRUD
   const handleApproveLog = async (id) => {
     setErrorMessage('');
+    setStatusMessage('');
     try {
-      await api.patch(`/admin/logs/${id}/approve`, {});
-      setPendingLogs(pendingLogs.filter((log) => log.id !== id));
+      const feedback = (logFeedbackMap[id] || '').trim();
+      await api.patch(`/admin/logs/${id}/approve`, feedback ? { feedback } : {});
       setStatusMessage(`Work log #${id} approved and hours credited to student ledger.`);
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || `Failed to approve work log #${id}.`);
     }
@@ -127,12 +432,50 @@ const AdminDashboardPage = () => {
 
   const handleRejectLog = async (id) => {
     setErrorMessage('');
+    setStatusMessage('');
     try {
-      await api.patch(`/admin/logs/${id}/reject`, {});
-      setPendingLogs(pendingLogs.filter((log) => log.id !== id));
+      const feedback = (logFeedbackMap[id] || '').trim();
+      await api.patch(`/admin/logs/${id}/reject`, feedback ? { feedback } : {});
       setStatusMessage(`Work log #${id} flagged for student revision.`);
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || `Failed to flag work log #${id}.`);
+    }
+  };
+
+  // COMMERCIAL LEADS CRM
+  const handleUpdateEnquiry = async (enquiry) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    const draft = enquiryEdits[enquiry.id] || {};
+    const payload = {
+      pipelineStatus: draft.pipelineStatus || enquiry.pipelineStatus || 'NEW',
+      adminNotes: draft.adminNotes !== undefined ? draft.adminNotes : enquiry.adminNotes || '',
+      replyMessage: (draft.replyMessage || '').trim()
+    };
+
+    try {
+      const res = await api.patch(`/admin/enquiries/${enquiry.id}/status`, payload);
+      setEnquiryEdits((prev) => ({
+        ...prev,
+        [enquiry.id]: { ...payload, replyMessage: '' }
+      }));
+      setStatusMessage(res.data?.message || `Lead ${enquiry.referenceId} updated.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to update service lead.');
+    }
+  };
+
+  const handleDeleteEnquiry = async (enquiry) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.delete(`/admin/enquiries/${enquiry.id}`);
+      setStatusMessage(`Service lead ${enquiry.referenceId} removed.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to delete service lead.');
     }
   };
 
@@ -152,6 +495,7 @@ const AdminDashboardPage = () => {
       linkedServiceId: 'web-software-dev',
       prerequisiteCourseIds: [],
       nextCourseIds: [],
+      modules: emptyModules(),
       isActive: true
     });
   };
@@ -171,8 +515,10 @@ const AdminDashboardPage = () => {
       linkedServiceId: c.linkedServiceId || 'web-software-dev',
       prerequisiteCourseIds: c.prerequisiteCourseIds || [],
       nextCourseIds: c.nextCourseIds || [],
+      modules: Array.isArray(c.modules) && c.modules.length > 0 ? c.modules : emptyModules(),
       isActive: c.isActive !== false
     });
+    setActiveTab('courses');
   };
 
   const toggleCourseConnection = (field, targetCourseId) => {
@@ -186,26 +532,53 @@ const AdminDashboardPage = () => {
     });
   };
 
+  const updateCourseModule = (index, field, val) => {
+    setCourseForm((prev) => {
+      const updated = prev.modules.map((m, i) =>
+        i === index ? { ...m, [field]: field === 'hours' ? Number(val) || 0 : val } : m
+      );
+      return { ...prev, modules: updated };
+    });
+  };
+
+  const addCourseModule = () => {
+    setCourseForm((prev) => ({
+      ...prev,
+      modules: [
+        ...prev.modules,
+        { id: `mod-${Date.now()}-${prev.modules.length + 1}`, title: '', hours: 80 }
+      ]
+    }));
+  };
+
+  const removeCourseModule = (index) => {
+    setCourseForm((prev) => ({
+      ...prev,
+      modules: prev.modules.filter((_, i) => i !== index)
+    }));
+  };
+
   const handleSaveCourse = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setStatusMessage('');
     const linkedSvc = SERVICE_PRACTICES.find((s) => s.id === courseForm.linkedServiceId);
+    const cleanModules = (courseForm.modules || []).filter((m) => (m.title || '').trim().length > 0);
     const payload = {
       ...courseForm,
+      modules: cleanModules,
       linkedServiceTitle: linkedSvc?.title || 'Enterprise Engineering'
     };
     try {
       if (editingCourseId) {
         const res = await api.put(`/admin/internships/${editingCourseId}`, payload);
-        setCourses(courses.map((c) => (c.id === editingCourseId ? res.data.data : c)));
-        setStatusMessage(`Course "${res.data.data.title}" & interconnections updated.`);
+        setStatusMessage(`Course "${res.data.data.title}" updated.`);
       } else {
         const res = await api.post('/admin/internships', payload);
-        setCourses([...courses, res.data.data]);
         setStatusMessage(`New course "${res.data.data.title}" created.`);
       }
       resetCourseForm();
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to save course details.');
     }
@@ -216,8 +589,8 @@ const AdminDashboardPage = () => {
     setStatusMessage('');
     try {
       await api.delete(`/admin/internships/${courseId}`);
-      setCourses(courses.filter((c) => c.id !== courseId));
       setStatusMessage(`Course #${courseId} deleted.`);
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to delete course.');
     }
@@ -235,11 +608,11 @@ const AdminDashboardPage = () => {
       });
       const cert = res.data.data;
       setIssuedCert(cert);
-      setCertificates([cert, ...certificates]);
-      setStatusMessage(`Tamper-proof verifiable certificate ${cert.certificateId} generated and published!`);
+      setStatusMessage(`Verifiable SHA-256 certificate ${cert.certificateId} published!`);
       setProjectTitle('');
+      await refreshAdminWorkspace();
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to issue certificate. Ensure the student enrollment ID exists.');
+      setErrorMessage(err.response?.data?.message || 'Unable to issue certificate.');
     }
   };
 
@@ -248,15 +621,27 @@ const AdminDashboardPage = () => {
     setStatusMessage('');
     try {
       const res = await api.patch(`/admin/certificates/${certIdNum}/revoke`, {});
-      const updated = res.data.data;
-      setCertificates(certificates.map((c) => (c.id === certIdNum ? updated : c)));
       setStatusMessage(res.data.message);
+      await refreshAdminWorkspace();
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to toggle certificate verification status.');
+      setErrorMessage(err.response?.data?.message || 'Unable to toggle certificate status.');
     }
   };
 
   // MOUS CRUD
+  const resetMouForm = () => {
+    setEditingMouId(null);
+    setMouForm({
+      collegeName: '',
+      collegeCode: '',
+      contactPerson: '',
+      contactEmail: '',
+      mouSignDate: new Date().toISOString().split('T')[0],
+      validUntil: '2029-12-31',
+      activeInternsCount: 0
+    });
+  };
+
   const handleSaveMou = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -264,23 +649,13 @@ const AdminDashboardPage = () => {
     try {
       if (editingMouId) {
         const res = await api.put(`/admin/mous/${editingMouId}`, mouForm);
-        setMous(mous.map((m) => (m.id === editingMouId ? res.data.data : m)));
         setStatusMessage(`Institutional MOU updated for ${res.data.data.collegeName}.`);
       } else {
         const res = await api.post('/admin/mous', mouForm);
-        setMous([res.data.data, ...mous]);
         setStatusMessage(`Institutional MOU created for ${res.data.data.collegeName}.`);
       }
-      setEditingMouId(null);
-      setMouForm({
-        collegeName: '',
-        collegeCode: '',
-        contactPerson: '',
-        contactEmail: '',
-        mouSignDate: new Date().toISOString().split('T')[0],
-        validUntil: '2029-12-31',
-        activeInternsCount: 0
-      });
+      resetMouForm();
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to save MOU.');
     }
@@ -290,8 +665,8 @@ const AdminDashboardPage = () => {
     setErrorMessage('');
     try {
       await api.delete(`/admin/mous/${mouId}`);
-      setMous(mous.filter((m) => m.id !== mouId));
       setStatusMessage(`Institutional MOU #${mouId} removed.`);
+      await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to remove MOU.');
     }
@@ -300,6 +675,7 @@ const AdminDashboardPage = () => {
   // GRIEVANCES
   const handleResolveGrievance = async (ticketId) => {
     setErrorMessage('');
+<<<<<<< HEAD
     const responseNote = resolutionText[ticketId] || 'Reviewed and updated by Grievance Officer.';
     const nextStatus = resolutionStatus[ticketId] || 'RESOLVED';
     try {
@@ -312,247 +688,629 @@ const AdminDashboardPage = () => {
         res.data?.message ||
           `Ticket ${res.data?.data?.ticketCode || `#${ticketId}`} marked as ${nextStatus}.`
       );
+=======
+    setStatusMessage('');
+    const responseNote = resolutionText[ticketId] || 'Reviewed and resolved by Grievance Officer.';
+    try {
+      await api.patch(`/grievances/admin/${ticketId}/resolve`, {
+        adminResponse: responseNote
+      });
+      setStatusMessage(`Grievance ticket #${ticketId} marked as RESOLVED.`);
+      await refreshAdminWorkspace();
+>>>>>>> 4414ca5 (Updated project changes)
     } catch (err) {
       setErrorMessage(err.response?.data?.message || `Failed to update ticket #${ticketId}.`);
     }
   };
 
-  // USERS & ROLE ACCESS CRUD
-  const handleProvisionUser = async (e) => {
+  const handleSendTestEmail = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setStatusMessage('');
+    setSendingTestMail(true);
     try {
-      const res = await api.post('/admin/users', newUserForm);
-      const createdUser = res.data.data;
-      setUsersList([...usersList, createdUser]);
-      setStatusMessage(`Authorized ${createdUser.role} account created for ${createdUser.email}.`);
-      setNewUserForm({
-        name: '',
-        email: '',
-        password: '',
-        role: 'ROLE_EVALUATOR',
-        organizationOrCollege: '',
-        enrollmentNumber: ''
-      });
+      const res = await api.post('/admin/smtp/test', { to: testEmailTo.trim() });
+      setStatusMessage(res.data?.message || `Test email sent to ${testEmailTo}.`);
+      await checkSmtpHealth();
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to provision account. Check inputs.');
+      setErrorMessage(err.response?.data?.message || 'SMTP test email failed.');
+    } finally {
+      setSendingTestMail(false);
     }
   };
 
-  const handleToggleUserStatus = async (targetUser) => {
-    setErrorMessage('');
-    const nextStatus = targetUser.status === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
-    try {
-      const res = await api.patch(`/admin/users/${targetUser.id}/status`, { status: nextStatus });
-      setUsersList(usersList.map((u) => (u.id === targetUser.id ? res.data.data : u)));
-      setStatusMessage(`Account ${targetUser.email} updated to ${nextStatus}.`);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to update user status.');
-    }
+  const handleCopyHash = (hash) => {
+    if (!hash || !navigator.clipboard) return;
+    navigator.clipboard.writeText(hash).then(() => {
+      setCopiedHash(hash);
+      setTimeout(() => setCopiedHash(''), 2000);
+    }).catch(() => {});
   };
 
-  const handleRoleChange = async (targetUser, nextRole) => {
-    setErrorMessage('');
-    try {
-      const res = await api.patch(`/admin/users/${targetUser.id}/role`, { role: nextRole });
-      setUsersList(usersList.map((u) => (u.id === targetUser.id ? res.data.data : u)));
-      setStatusMessage(`User ${targetUser.email} reassigned to ${nextRole}.`);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to change user role.');
-    }
+  const summary = overviewData?.summary || {
+    totalTeachers: usersList.filter((u) => u.role === 'ROLE_TEACHER').length,
+    filteredTeachersCount: usersList.filter((u) => u.role === 'ROLE_TEACHER').length,
+    totalStudents: usersList.filter((u) => u.role === 'ROLE_STUDENT').length,
+    filteredStudentsCount: usersList.filter((u) => u.role === 'ROLE_STUDENT').length,
+    totalCourses: courses.length,
+    activeCourses: courses.filter((c) => c.isActive !== false).length,
+    totalEnrollments: enrollments.length,
+    pendingLogsCount: pendingLogs.length,
+    openGrievancesCount: grievances.filter((g) => g.status !== 'RESOLVED').length,
+    validCertificatesCount: certificates.filter((c) => !c.isRevoked).length,
+    newLeadsCount: enquiries.filter((e) => (e.pipelineStatus || 'NEW') === 'NEW').length,
+    totalLeadsCount: enquiries.length
   };
 
-  const handleDeleteUser = async (targetUser) => {
-    setErrorMessage('');
-    try {
-      await api.delete(`/admin/users/${targetUser.id}`);
-      setUsersList(usersList.filter((u) => u.id !== targetUser.id));
-      setStatusMessage(`Account ${targetUser.email} removed.`);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to delete account.');
+  const courseBreakdown = overviewData?.courseBreakdown || [];
+  const filteredTeachersOverview = overviewData?.filteredTeachers || [];
+  const filteredStudentsOverview = overviewData?.filteredStudents || [];
+
+  const filteredEnquiries = useMemo(() => {
+    if (enquiryFilter === 'ALL') return enquiries;
+    return enquiries.filter((e) => (e.pipelineStatus || 'NEW') === enquiryFilter);
+  }, [enquiries, enquiryFilter]);
+
+  const filteredCertificates = useMemo(() => {
+    const q = certSearch.trim().toLowerCase();
+    if (!q) return certificates;
+    return certificates.filter(
+      (c) =>
+        (c.certificateId || '').toLowerCase().includes(q) ||
+        (c.studentName || '').toLowerCase().includes(q) ||
+        (c.uniqueHash || '').toLowerCase().includes(q)
+    );
+  }, [certificates, certSearch]);
+
+  const filteredGrievances = useMemo(() => {
+    if (grievanceFilter === 'ALL') return grievances;
+    return grievances.filter((g) => g.status === grievanceFilter);
+  }, [grievances, grievanceFilter]);
+
+  const filteredUsersDirectory = useMemo(() => {
+    const q = userSearch.trim().toLowerCase();
+    return usersList.filter((u) => {
+      const roleMatch = userRoleFilter === 'ALL' || u.role === userRoleFilter;
+      const statusMatch = userStatusFilter === 'ALL' || u.status === userStatusFilter;
+      const textMatch =
+        !q ||
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.organizationOrCollege || '').toLowerCase().includes(q) ||
+        (u.designation || '').toLowerCase().includes(q) ||
+        (u.departmentName || '').toLowerCase().includes(q);
+      return roleMatch && statusMatch && textMatch;
+    });
+  }, [usersList, userRoleFilter, userStatusFilter, userSearch]);
+
+  const displayedLogs = logViewMode === 'PENDING' ? pendingLogs : allLogs;
+
+  const getTabCount = (id) => {
+    switch (id) {
+      case 'overview':
+        return summary.totalCourses;
+      case 'users':
+        return usersList.length;
+      case 'courses':
+        return courses.length;
+      case 'logs':
+        return pendingLogs.length;
+      case 'enquiries':
+        return enquiries.length;
+      case 'certificates':
+        return certificates.length;
+      case 'mous':
+        return mous.length;
+      case 'grievances':
+        return grievances.filter((g) => g.status !== 'RESOLVED').length;
+      case 'audit':
+        return auditLogs.length;
+      default:
+        return 0;
     }
   };
 
   return (
-    <div className="min-h-screen bg-transparent py-10 text-slate-100">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-        {/* Header */}
-        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl flex items-center justify-between border border-white/[0.08]">
-          <div>
-            <div className="text-xs uppercase font-bold tracking-widest text-[#e0a648] mb-1">
-              DIGIFOX Corporate Administration • ROLE_ADMIN Console
+        {/* Executive Header */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#071c30]/95 via-[#09243d]/90 to-[#041221]/95 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/15">
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#9b6a1b] via-[#e0a648] to-[#9b6a1b]" />
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#f3c873] text-[11px] font-bold uppercase tracking-wider">
+                <Briefcase className="w-3.5 h-3.5" />
+                <span>Corporate Admin Console • {user?.email}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-extrabold font-heading tracking-tight">
+                {user?.name || 'DIGIFOX Executive Admin'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-300">
+                Complete platform control: Teacher Faculty &amp; Student management, Course-wise counts, Profile dossiers, Course CRUD, CRM &amp; Audit.
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-heading">
-              Executive Governance, Courses & RBAC Console
-            </h1>
-            <p className="text-xs text-slate-300 mt-1">
-              Full CRUD control over Courses & Interconnections, Daily Logs, SHA-256 Certificates, College MOUs, Grievances & User Roles
-            </p>
-          </div>
-          <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/10 border border-white/15 text-xs text-slate-200">
-            <Briefcase className="w-4 h-4 text-[#C68A2B]" /> Role: Executive Admin
-          </div>
-        </div>
 
-        {/* Role Identity, Responsibilities & Authorization Panel */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  resetUserForm();
+                  setActiveTab('users');
+                }}
+                className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shadow"
+              >
+                <UserPlus className="w-3.5 h-3.5" /> Add Teacher / Faculty
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetCourseForm();
+                  setActiveTab('courses');
+                }}
+                className="px-3.5 py-2 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#e0a648]" /> New Course
+              </button>
+              <button
+                type="button"
+                onClick={checkSmtpHealth}
+                disabled={smtpChecking}
+                className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                  smtpStatus?.ok
+                    ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+                    : 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                }`}
+              >
+                <MailCheck className="w-3.5 h-3.5" />
+                <span>{smtpChecking ? 'Checking...' : smtpStatus?.ok ? 'SMTP Live' : 'Check SMTP'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => refreshAdminWorkspace()}
+                className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition"
+              >
+                <RefreshCw className="w-3.5 h-3.5 text-[#e0a648]" /> Sync
+              </button>
+            </div>
+          </div>
+
+          {/* 6-KPI Executive Summary Strip */}
+          <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: 'Teachers / Faculty', value: summary.totalTeachers, accent: 'text-sky-300', tab: 'overview' },
+              { label: 'Total Students', value: summary.totalStudents, accent: 'text-emerald-300', tab: 'overview' },
+              { label: 'Active Courses', value: `${summary.activeCourses}/${summary.totalCourses}`, accent: 'text-[#f3c873]', tab: 'courses' },
+              { label: 'Pending Logs', value: summary.pendingLogsCount, accent: 'text-amber-300', tab: 'logs' },
+              { label: 'New Leads', value: summary.newLeadsCount, accent: 'text-purple-300', tab: 'enquiries' },
+              { label: 'Certificates', value: summary.validCertificatesCount, accent: 'text-white', tab: 'certificates' }
+            ].map((kpi) => (
+              <button
+                key={kpi.label}
+                type="button"
+                onClick={() => setActiveTab(kpi.tab)}
+                className="text-left bg-[#041221]/65 hover:bg-white/[0.07] border border-white/10 rounded-xl p-3.5 transition"
+              >
+                <div className="text-[11px] text-slate-400 font-semibold">{kpi.label}</div>
+                <div className={`text-2xl font-extrabold mt-1 ${kpi.accent}`}>{kpi.value}</div>
+              </button>
+            ))}
+          </div>
+        </section>
+
         <RoleProfileBanner
           user={user}
           roleCode="ROLE_ADMIN"
           roleTitle="Corporate Executive & Technical Admin"
           department="Corporate Operations, Mentorship & Governance"
+          defaultExpanded={false}
           responsibilities={[
-            'Create, configure, interconnect, and retire technical courses and modular pathways',
-            'Approve or request revisions on intern daily work logs and Git commit proofs',
-            'Issue, audit, or revoke SHA-256 cryptographic completion certificates',
-            'Execute institutional College MOUs, resolve grievance tickets, and provision role accounts'
+            'Create and manage detailed Teacher/Faculty profiles and assign them to internship courses',
+            'Monitor whole-application analytics with filtered teacher & student counts per course',
+            'Inspect individual Teacher and Student profiles, log histories, and course progress',
+            'Create, update, and delete courses, issue SHA-256 certificates, triage leads, and resolve grievances'
           ]}
           permissions={[
+            'TEACHER_FACULTY_CRUD',
+            'APP_OVERVIEW_ANALYTICS',
+            'PROFILE_DOSSIERS_READ',
             'COURSES_FULL_CRUD',
-            'INTERCONNECTIONS_MANAGE',
+            'LEADS_CRM_SMTP',
             'LOGS_APPROVE_REJECT',
             'CERTIFICATES_ISSUE_REVOKE',
             'MOUS_FULL_CRUD',
-            'GRIEVANCES_RESOLVE',
-            'USERS_ROLE_PROVISIONING'
+            'GRIEVANCES_RESOLVE'
           ]}
         />
 
         {statusMessage && (
-          <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs flex items-center gap-2">
-            <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-            <span>{statusMessage}</span>
+          <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{statusMessage}</span>
+            </div>
+            <button type="button" onClick={() => setStatusMessage('')} className="font-bold hover:underline">Dismiss</button>
           </div>
         )}
 
         {errorMessage && (
-          <div className="p-4 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
-            <span>{errorMessage}</span>
+          <div className="p-4 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 text-xs flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+            <button type="button" onClick={() => setErrorMessage('')} className="font-bold hover:underline">Dismiss</button>
           </div>
         )}
 
-        {/* Navigation Tabs */}
-        <div className="flex border-b border-white/15 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap">
-          {[
-            { id: 'logs', label: `Daily Logs (${pendingLogs.length})` },
-            { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
-            { id: 'certificates', label: `Certificates (${certificates.length})` },
-            { id: 'mous', label: `College MOUs (${mous.length})` },
-            { id: 'grievances', label: `Grievances (${grievances.length})` },
-            { id: 'users', label: `Users & Roles (${usersList.length})` }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition shrink-0 ${
-                activeTab === tab.id ? 'text-[#e0a648]' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {tab.label}
-              {activeTab === tab.id && (
-                <motion.span
-                  layoutId="admin-tab-underline"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#C68A2B]"
-                />
-              )}
-            </button>
-          ))}
+        {/* Executive Tab Pills */}
+        <div className="flex p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1 overflow-x-auto">
+          {ADMIN_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative px-3.5 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 whitespace-nowrap ${
+                  isActive ? 'text-slate-950' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                {isActive && (
+                  <motion.span
+                    layoutId="admin-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow"
+                  />
+                )}
+                <Icon className={`relative z-10 w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-[#e0a648]'}`} />
+                <span className="relative z-10">{tab.label}</span>
+                <span className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                  isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-white/10 text-slate-300'
+                }`}>
+                  {getTabCount(tab.id)}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* TAB 1: DAILY LOGS REVIEW */}
-        {activeTab === 'logs' && (
+        {/* TAB 0: APPLICATION OVERVIEW + FILTERED COUNTS + COURSE BREAKDOWN */}
+        {activeTab === 'overview' && (
           <div className="space-y-6">
-            <h2 className="text-lg font-bold text-white">Pending Student Technical Logs</h2>
-            {pendingLogs.length === 0 ? (
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
-                All daily intern work logs have been reviewed and approved.
+            {/* Global Filter Bar */}
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#e0a648]">
+                  <Filter className="w-4 h-4" /> Filter Teachers &amp; Students Across Application
+                </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-200 font-bold">
+                    Matching Teachers: {summary.filteredTeachersCount} / {summary.totalTeachers}
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-bold">
+                    Matching Students: {summary.filteredStudentsCount} / {summary.totalStudents}
+                  </span>
+                </div>
               </div>
-            ) : (
-              <div className="space-y-4">
-                {pendingLogs.map((log) => {
-                  const studentName = log.studentName || log.enrollment?.user?.name || 'Student Intern';
-                  const internshipTitle = log.internship || log.enrollment?.internship?.title || 'Technical Track';
-                  const proofUrl = log.gitCommit || log.gitCommitOrPrLink;
-                  return (
-                    <div key={log.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-4">
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                        <div>
-                          <strong className="text-sm text-white block">{studentName}</strong>
-                          <span className="text-xs text-slate-300">{internshipTitle} • Date: {log.logDate}</span>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Filter by Course</label>
+                  <select
+                    value={overviewFilters.courseId}
+                    onChange={(e) => setOverviewFilters({ ...overviewFilters, courseId: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option className="bg-[#061e33]" value="ALL">All Courses ({courses.length})</option>
+                    {courses.map((c) => (
+                      <option className="bg-[#061e33]" key={c.id} value={String(c.id)}>
+                        {c.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Account Status</label>
+                  <select
+                    value={overviewFilters.status}
+                    onChange={(e) => setOverviewFilters({ ...overviewFilters, status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option className="bg-[#061e33]" value="ALL">All Statuses</option>
+                    <option className="bg-[#061e33]" value="ACTIVE">ACTIVE (Verified)</option>
+                    <option className="bg-[#061e33]" value="PENDING_VERIFICATION">OTP PENDING</option>
+                    <option className="bg-[#061e33]" value="SUSPENDED">SUSPENDED</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">College / Department</label>
+                  <input
+                    type="text"
+                    placeholder="Filter college or dept..."
+                    value={overviewFilters.collegeOrDept}
+                    onChange={(e) => setOverviewFilters({ ...overviewFilters, collegeOrDept: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white placeholder-slate-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold uppercase text-slate-400 mb-1">Search Name / Email / ID</label>
+                  <input
+                    type="text"
+                    placeholder="Search teacher or student..."
+                    value={overviewFilters.q}
+                    onChange={(e) => setOverviewFilters({ ...overviewFilters, q: e.target.value })}
+                    className="w-full px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white placeholder-slate-400"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Course-wise Teacher & Student Counts Breakdown */}
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-white">Courses Breakdown — Teachers &amp; Students per Course</h2>
+                  <span className="text-xs text-slate-400">
+                    Click a course to filter rosters, inspect assigned teachers, or edit/delete courses
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    resetCourseForm();
+                    setActiveTab('courses');
+                  }}
+                  className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" /> Create Course
+                </button>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#041221]/80 text-slate-300 uppercase border-b border-white/10 font-bold">
+                    <tr>
+                      <th className="py-3.5 px-5">Course &amp; Code</th>
+                      <th className="py-3.5 px-5">Teachers Assigned</th>
+                      <th className="py-3.5 px-5">Enrolled Students</th>
+                      <th className="py-3.5 px-5">Logs / Certs</th>
+                      <th className="py-3.5 px-5 text-right">Course Controls</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {courseBreakdown.map((c) => {
+                      const isFilteredHere = String(overviewFilters.courseId) === String(c.id);
+                      return (
+                        <tr key={c.id} className={`hover:bg-white/5 ${isFilteredHere ? 'bg-[#C68A2B]/10' : ''}`}>
+                          <td className="py-3.5 px-5">
+                            <div className="font-bold text-white">{c.title}</div>
+                            <div className="text-[11px] text-slate-400 font-mono">
+                              {c.curriculumCode} • {c.technology} • {c.duration}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-5">
+                            <div className="font-extrabold text-sky-300 text-sm">{c.teachersCount} Teachers</div>
+                            {(c.assignedTeachers || []).length > 0 && (
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {c.assignedTeachers.map((t) => (
+                                  <button
+                                    key={t.id}
+                                    type="button"
+                                    onClick={() => openUserProfileModal(t.id)}
+                                    className="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/30 text-sky-200 hover:bg-sky-500/25 text-[10px] font-semibold"
+                                  >
+                                    {t.name}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-5">
+                            <div className="font-extrabold text-emerald-300 text-sm">
+                              {c.studentsCount} <span className="text-xs font-normal text-slate-400">/ {c.maxSeats}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-5 text-[11px] text-slate-300">
+                            <div>Pending: <strong className="text-amber-300">{c.pendingLogsCount}</strong> • Approved: <strong className="text-emerald-300">{c.approvedLogsCount}</strong></div>
+                            <div>Certificates: <strong className="text-white">{c.certificatesCount}</strong></div>
+                          </td>
+                          <td className="py-3.5 px-5 text-right whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setOverviewFilters({
+                                  ...overviewFilters,
+                                  courseId: isFilteredHere ? 'ALL' : String(c.id)
+                                })}
+                                className={`px-2.5 py-1 rounded-lg border text-[11px] font-bold ${
+                                  isFilteredHere
+                                    ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                                    : 'border-white/15 bg-white/5 hover:bg-white/15 text-slate-200'
+                                }`}
+                              >
+                                {isFilteredHere ? 'Clear Filter' : 'Filter'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const fullCourse = courses.find((item) => item.id === c.id) || c;
+                                  startEditCourse(fullCourse);
+                                }}
+                                className="p-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200"
+                                title="Edit Course"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteCourse(c.id)}
+                                className="p-1.5 rounded-lg border border-red-400/30 bg-red-500/10 hover:bg-red-500/20 text-red-300"
+                                title="Delete Course"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Filtered Teachers & Filtered Students Side-by-Side Rosters */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              {/* Filtered Teachers */}
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+                <div className="p-5 border-b border-white/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-sky-300" />
+                    <h3 className="text-sm font-bold text-white">
+                      Teachers &amp; Faculty ({filteredTeachersOverview.length})
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      resetUserForm();
+                      setActiveTab('users');
+                    }}
+                    className="text-xs font-bold text-[#e0a648] hover:underline"
+                  >
+                    + Add Faculty
+                  </button>
+                </div>
+
+                {filteredTeachersOverview.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No teachers match the current filter. Use &quot;Add Teacher / Faculty&quot; to create faculty accounts and assign courses.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-white/10 max-h-96 overflow-y-auto text-xs">
+                    {filteredTeachersOverview.map((t) => (
+                      <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-white/5">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <strong className="text-white text-sm">{t.name}</strong>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              t.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'
+                            }`}>
+                              {t.status === 'PENDING_VERIFICATION' ? 'OTP PENDING' : t.status}
+                            </span>
+                          </div>
+                          <div className="text-slate-300">
+                            {t.designation || 'Faculty'} {t.departmentName ? `• ${t.departmentName}` : ''}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono">
+                            {t.email} • {(t.assignedCourses || []).length} Courses • {t.studentsCovered || 0} Students
+                          </div>
                         </div>
-                        <div className="font-mono text-xs font-bold text-[#e0a648] bg-white/10 border border-white/15 px-3 py-1 rounded">
-                          {log.hoursLogged} Hours Claimed
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openUserProfileModal(t.id)}
+                            className="px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-400/35 text-sky-200 hover:bg-sky-500/25 font-bold inline-flex items-center gap-1"
+                          >
+                            <Eye className="w-3.5 h-3.5" /> View Profile
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => startEditUser(t)}
+                            className="p-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200"
+                            title="Edit Teacher"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                      <div className="text-xs space-y-2 text-slate-300">
-                        <div>
-                          <strong className="text-white block mb-0.5">Task Description:</strong>
-                          <p className="bg-[#041221]/75 p-2.5 rounded border border-white/10">{log.taskDescription}</p>
+              {/* Filtered Students */}
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+                <div className="p-5 border-b border-white/10 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <GraduationCap className="w-4 h-4 text-emerald-300" />
+                    <h3 className="text-sm font-bold text-white">
+                      Students ({filteredStudentsOverview.length})
+                    </h3>
+                  </div>
+                </div>
+
+                {filteredStudentsOverview.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-slate-400">
+                    No students match the current filter.
+                  </div>
+                ) : (
+                  <div className="divide-y divide-white/10 max-h-96 overflow-y-auto text-xs">
+                    {filteredStudentsOverview.map((s) => (
+                      <div key={s.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-white/5">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <strong className="text-white text-sm">{s.name}</strong>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              s.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'
+                            }`}>
+                              {s.status === 'PENDING_VERIFICATION' ? 'OTP PENDING' : s.status}
+                            </span>
+                          </div>
+                          <div className="text-slate-300">
+                            {s.organizationOrCollege || 'College'} {s.enrollmentNumber ? `• ${s.enrollmentNumber}` : ''}
+                          </div>
+                          <div className="text-[11px] text-slate-400 font-mono">
+                            {s.email} • {s.enrollmentsCount} Track(s) • Attendance: {s.avgAttendance}%
+                          </div>
                         </div>
-                        {log.learningOutcomes && (
-                          <div>
-                            <strong className="text-white block mb-0.5">Learning Outcome:</strong>
-                            <p className="text-slate-300">{log.learningOutcomes}</p>
-                          </div>
-                        )}
-                        {proofUrl && (
-                          <div className="break-all">
-                            <strong className="text-white">Proof of Work: </strong>
-                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono hover:underline">
-                              {proofUrl}
-                            </a>
-                          </div>
-                        )}
-                      </div>
 
-                      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-end gap-3">
                         <button
                           type="button"
-                          onClick={() => handleRejectLog(log.id)}
-                          className="px-4 py-2 rounded-lg border border-red-400/35 bg-red-500/10 text-red-200 text-xs font-bold hover:bg-red-500/20 transition"
+                          onClick={() => openUserProfileModal(s.id)}
+                          className="px-3 py-1.5 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648] hover:bg-[#C68A2B]/25 font-bold inline-flex items-center gap-1"
                         >
-                          Request Changes
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleApproveLog(log.id)}
-                          className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider transition shadow"
-                        >
-                          Approve & Credit Hours
+                          <Eye className="w-3.5 h-3.5" /> View Profile
                         </button>
                       </div>
-                    </div>
-                  );
-                })}
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </div>
         )}
 
-        {/* TAB 2: COURSES & INTERCONNECTIONS FULL CRUD */}
-        {activeTab === 'courses' && (
+        {/* TAB 1: DETAILED TEACHER FACULTY CREATION + STUDENTS & RBAC DIRECTORY */}
+        {activeTab === 'users' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Course Form */}
-            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
               <div className="flex items-center justify-between border-b border-white/10 pb-3">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-[#C68A2B]" />
-                  <h2 className="text-base font-bold text-white">
-                    {editingCourseId ? `Edit Course #${editingCourseId}` : 'Create Course & Pathways'}
-                  </h2>
+                  <UserPlus className="w-5 h-5 text-[#C68A2B]" />
+                  <div>
+                    <h2 className="text-base font-bold text-white">
+                      {editingUserId ? `Edit Profile #${editingUserId}` : 'Create Teacher / Role Account'}
+                    </h2>
+                    <span className="text-[11px] text-slate-300">
+                      {editingUserId ? 'Update details and course assignments' : 'Creates account & sends 6-digit OTP email'}
+                    </span>
+                  </div>
                 </div>
-                {editingCourseId && (
-                  <button type="button" onClick={resetCourseForm} className="text-xs text-slate-300 hover:text-white hover:underline">
+                {editingUserId && (
+                  <button type="button" onClick={resetUserForm} className="text-xs text-[#e0a648] hover:underline">
                     Cancel Edit
                   </button>
                 )}
               </div>
 
+<<<<<<< HEAD
               <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
                 <div>
                   <label className="block font-bold text-slate-200 uppercase mb-1">Course Title *</label>
@@ -1094,27 +1852,31 @@ const AdminDashboardPage = () => {
               </div>
 
               <form onSubmit={handleProvisionUser} className="space-y-3.5 text-xs">
+=======
+              <form onSubmit={handleSaveUser} className="space-y-3.5 text-xs">
+>>>>>>> 4414ca5 (Updated project changes)
                 <div>
                   <label className="block font-bold text-slate-200 uppercase mb-1">Full Name *</label>
                   <input
                     type="text"
                     required
                     placeholder="e.g., Prof. Anita Menon"
-                    value={newUserForm.name}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, name: e.target.value })}
+                    value={userForm.name}
+                    onChange={(e) => setUserForm({ ...userForm, name: e.target.value })}
                     className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-200 uppercase mb-1">Official Email *</label>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Official Email (Receives OTP) *</label>
                   <input
                     type="email"
                     required
-                    placeholder="evaluator@college.edu.in"
-                    value={newUserForm.email}
-                    onChange={(e) => setNewUserForm({ ...newUserForm, email: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                    disabled={Boolean(editingUserId)}
+                    placeholder="faculty@digifoxneo.com"
+                    value={userForm.email}
+                    onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 disabled:opacity-60"
                   />
                 </div>
 
@@ -1122,87 +1884,237 @@ const AdminDashboardPage = () => {
                   <div>
                     <label className="block font-bold text-slate-200 uppercase mb-1">Assigned Role *</label>
                     <select
-                      value={newUserForm.role}
-                      onChange={(e) => setNewUserForm({ ...newUserForm, role: e.target.value })}
-                      className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+                      disabled={Boolean(editingUserId)}
+                      value={userForm.role}
+                      onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                      className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white disabled:opacity-60"
                     >
-                      <option className="bg-[#061e33] text-white" value="ROLE_EVALUATOR">ROLE_EVALUATOR (Evaluator)</option>
-                      <option className="bg-[#061e33] text-white" value="ROLE_ADMIN">ROLE_ADMIN (Admin)</option>
-                      <option className="bg-[#061e33] text-white" value="ROLE_STUDENT">ROLE_STUDENT (Student)</option>
+                      <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER (Teacher / Faculty)</option>
+                      <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR (Auditor)</option>
+                      <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT (Student)</option>
+                      <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN (Admin)</option>
                     </select>
                   </div>
 
-                  <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Initial Password *</label>
-                    <input
-                      type="password"
-                      required
-                      minLength={8}
-                      placeholder="Min 8 characters"
-                      value={newUserForm.password}
-                      onChange={(e) => setNewUserForm({ ...newUserForm, password: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
+                  {!editingUserId && (
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Initial Password *</label>
+                      <input
+                        type="password"
+                        required
+                        minLength={8}
+                        placeholder="Min 8 characters"
+                        value={userForm.password}
+                        onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400"
+                      />
+                    </div>
+                  )}
+
+                  {editingUserId && (
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Phone</label>
+                      <input
+                        type="tel"
+                        value={userForm.phone}
+                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                      />
+                    </div>
+                  )}
                 </div>
+
+                {!editingUserId && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Phone Number</label>
+                      <input
+                        type="tel"
+                        placeholder="+91 9876543210"
+                        value={userForm.phone}
+                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Faculty / Staff / USN ID</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., FAC-DFX-101"
+                        value={userForm.enrollmentNumber}
+                        onChange={(e) => setUserForm({ ...userForm, enrollmentNumber: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg font-mono text-white"
+                      />
+                    </div>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-200 uppercase mb-1">Institution / Unit</label>
                     <input
                       type="text"
-                      placeholder="University or Dept"
-                      value={newUserForm.organizationOrCollege}
-                      onChange={(e) => setNewUserForm({ ...newUserForm, organizationOrCollege: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                      placeholder="DIGIFOX NEO / College"
+                      value={userForm.organizationOrCollege}
+                      onChange={(e) => setUserForm({ ...userForm, organizationOrCollege: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
                     />
                   </div>
                   <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Staff / Roll ID</label>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Department / Specialization</label>
                     <input
                       type="text"
-                      placeholder="e.g., EVAL-2026-01"
-                      value={newUserForm.enrollmentNumber}
-                      onChange={(e) => setNewUserForm({ ...newUserForm, enrollmentNumber: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                      placeholder="e.g., Full Stack & Cloud"
+                      value={userForm.departmentName}
+                      onChange={(e) => setUserForm({ ...userForm, departmentName: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
                     />
                   </div>
                 </div>
 
+                {(userForm.role === 'ROLE_TEACHER' || userForm.role === 'ROLE_EVALUATOR') && (
+                  <div className="bg-[#041221]/75 p-4 rounded-xl border border-white/10 space-y-3">
+                    <div className="font-bold text-[#e0a648] uppercase tracking-wider text-[11px]">
+                      Detailed Faculty Profile &amp; Course Assignment
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-slate-300 uppercase mb-1">Designation</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., Assistant Professor / Lead Instructor"
+                          value={userForm.designation}
+                          onChange={(e) => setUserForm({ ...userForm, designation: e.target.value })}
+                          className="w-full px-2.5 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-300 uppercase mb-1">Exp (Yrs)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={userForm.experienceYears}
+                          onChange={(e) => setUserForm({ ...userForm, experienceYears: e.target.value })}
+                          className="w-full px-2.5 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-300 uppercase mb-1">Academic Qualification</label>
+                      <input
+                        type="text"
+                        placeholder="e.g., M.Tech CSE, AWS Certified Architect"
+                        value={userForm.qualification}
+                        onChange={(e) => setUserForm({ ...userForm, qualification: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-300 uppercase mb-1">Faculty Bio / Teaching Responsibilities</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Course mentorship focus, research domains..."
+                        value={userForm.bio}
+                        onChange={(e) => setUserForm({ ...userForm, bio: e.target.value })}
+                        className="w-full px-2.5 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-300 uppercase mb-1.5">
+                        Assign Courses to Faculty ({(userForm.assignedCourseIds || []).length} selected)
+                      </label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {courses.map((c) => {
+                          const assigned = (userForm.assignedCourseIds || []).includes(c.id);
+                          return (
+                            <button
+                              key={c.id}
+                              type="button"
+                              onClick={() => toggleUserAssignedCourse(c.id)}
+                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                                assigned
+                                  ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                                  : 'bg-[#071c30] border-white/15 text-slate-300 hover:bg-white/10'
+                              }`}
+                            >
+                              {assigned ? '✓ ' : '+ '}{c.title}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <button
                   type="submit"
-                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition shadow"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider transition shadow"
                 >
-                  Authorize & Create Account
+                  {editingUserId ? 'Update Profile & Course Assignments' : 'Create Account & Dispatch OTP'}
                 </button>
               </form>
             </div>
 
             <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
-              <div className="p-5 border-b border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#C68A2B]" />
-                  <h2 className="text-base font-bold text-white">Role Access Directory</h2>
+              <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-bold text-white">Teachers, Students &amp; RBAC Directory ({filteredUsersDirectory.length})</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    placeholder="Search name, email, dept..."
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#041221] border border-white/15 text-xs text-white placeholder-slate-400"
+                  />
+                  <select
+                    value={userRoleFilter}
+                    onChange={(e) => setUserRoleFilter(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#041221] border border-white/15 text-xs text-white"
+                  >
+                    <option className="bg-[#061e33]" value="ALL">All Roles</option>
+                    <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER</option>
+                    <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT</option>
+                    <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
+                    <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN</option>
+                  </select>
+                  <select
+                    value={userStatusFilter}
+                    onChange={(e) => setUserStatusFilter(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#041221] border border-white/15 text-xs text-white"
+                  >
+                    <option className="bg-[#061e33]" value="ALL">All Statuses</option>
+                    <option className="bg-[#061e33]" value="ACTIVE">ACTIVE</option>
+                    <option className="bg-[#061e33]" value="PENDING_VERIFICATION">OTP PENDING</option>
+                    <option className="bg-[#061e33]" value="SUSPENDED">SUSPENDED</option>
+                  </select>
                 </div>
-                <span className="text-xs text-slate-300">{usersList.length} Accounts</span>
               </div>
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#041221]/80 text-slate-300 uppercase border-b border-white/10 font-bold">
                     <tr>
-                      <th className="py-3 px-4">User</th>
-                      <th className="py-3 px-4">Role Assignment</th>
+                      <th className="py-3 px-4">Member &amp; Faculty Details</th>
+                      <th className="py-3 px-4">Role</th>
                       <th className="py-3 px-4">Status</th>
                       <th className="py-3 px-4 text-right">Controls</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/10">
-                    {usersList.map((u) => (
+                    {filteredUsersDirectory.map((u) => (
                       <tr key={u.id} className="hover:bg-white/5">
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white">{u.name}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                          {(u.designation || u.departmentName) && (
+                            <div className="text-[10px] text-[#e0a648] mt-0.5">
+                              {u.designation} {u.departmentName ? `• ${u.departmentName}` : ''}
+                            </div>
+                          )}
                         </td>
                         <td className="py-3.5 px-4">
                           <select
@@ -1212,25 +2124,55 @@ const AdminDashboardPage = () => {
                             onChange={(e) => handleRoleChange(u, e.target.value)}
                             className="px-2 py-1 rounded bg-[#041221] border border-white/15 font-mono text-[10px] font-bold text-slate-200 disabled:opacity-60"
                           >
-                            <option className="bg-[#061e33] text-white" value="ROLE_STUDENT">ROLE_STUDENT</option>
-                            <option className="bg-[#061e33] text-white" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
-                            <option className="bg-[#061e33] text-white" value="ROLE_ADMIN">ROLE_ADMIN</option>
+                            <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER</option>
+                            <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT</option>
+                            <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
+                            <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN</option>
                           </select>
                         </td>
                         <td className="py-3.5 px-4">
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                            u.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                            u.status === 'ACTIVE'
+                              ? 'bg-emerald-500/20 text-emerald-300'
+                              : u.status === 'PENDING_VERIFICATION'
+                              ? 'bg-amber-500/20 text-amber-200 border border-amber-400/30'
+                              : 'bg-red-500/20 text-red-300'
                           }`}>
-                            {u.status}
+                            {u.status === 'PENDING_VERIFICATION' ? 'OTP PENDING' : u.status}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
+                              onClick={() => openUserProfileModal(u.id)}
+                              className="px-2 py-1 rounded-lg border border-sky-400/35 bg-sky-500/10 text-sky-200 hover:bg-sky-500/20 text-[11px] font-bold inline-flex items-center gap-1"
+                              title="Inspect Profile Dossier"
+                            >
+                              <Eye className="w-3 h-3" /> Profile
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEditUser(u)}
+                              className="p-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200"
+                              title="Edit Details"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            {u.status === 'PENDING_VERIFICATION' && (
+                              <button
+                                type="button"
+                                onClick={() => handleResendUserOtp(u)}
+                                className="px-2 py-1 rounded-lg border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-bold"
+                              >
+                                Resend OTP
+                              </button>
+                            )}
+                            <button
+                              type="button"
                               disabled={u.id === user?.id}
                               onClick={() => handleToggleUserStatus(u)}
-                              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition disabled:opacity-40 ${
+                              className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition disabled:opacity-40 ${
                                 u.status === 'ACTIVE'
                                   ? 'border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20'
                                   : 'border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
@@ -1256,6 +2198,950 @@ const AdminDashboardPage = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {/* TAB 2: COURSES & INTERCONNECTIONS FULL CRUD */}
+        {activeTab === 'courses' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-5 h-5 text-[#C68A2B]" />
+                  <h2 className="text-base font-bold text-white">
+                    {editingCourseId ? `Edit Course #${editingCourseId}` : 'Create Course & Modules'}
+                  </h2>
+                </div>
+                {editingCourseId && (
+                  <button type="button" onClick={resetCourseForm} className="text-xs text-[#e0a648] hover:underline">
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Course Title *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g., Distributed Systems & Microservices"
+                    value={courseForm.title}
+                    onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Tech Stack *</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="React / Node / Docker"
+                      value={courseForm.technology}
+                      onChange={(e) => setCourseForm({ ...courseForm, technology: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Duration *</label>
+                    <input
+                      type="text"
+                      required
+                      value={courseForm.duration}
+                      onChange={(e) => setCourseForm({ ...courseForm, duration: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Code</label>
+                    <input
+                      type="text"
+                      placeholder="DFX-05"
+                      value={courseForm.curriculumCode}
+                      onChange={(e) => setCourseForm({ ...courseForm, curriculumCode: e.target.value })}
+                      className="w-full px-2.5 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Level</label>
+                    <input
+                      type="text"
+                      value={courseForm.level}
+                      onChange={(e) => setCourseForm({ ...courseForm, level: e.target.value })}
+                      className="w-full px-2.5 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-bold text-slate-200 uppercase mb-1">Seats</label>
+                    <input
+                      type="number"
+                      min="5"
+                      value={courseForm.maxSeats}
+                      onChange={(e) => setCourseForm({ ...courseForm, maxSeats: e.target.value })}
+                      className="w-full px-2.5 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Prerequisites Summary</label>
+                  <input
+                    type="text"
+                    placeholder="e.g., Core Java, Git, SQL basics"
+                    value={courseForm.prerequisites}
+                    onChange={(e) => setCourseForm({ ...courseForm, prerequisites: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Description</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Course scope and project expectations..."
+                    value={courseForm.description}
+                    onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">Linked Enterprise Practice</label>
+                  <select
+                    value={courseForm.linkedServiceId}
+                    onChange={(e) => setCourseForm({ ...courseForm, linkedServiceId: e.target.value })}
+                    className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white"
+                  >
+                    {SERVICE_PRACTICES.map((s) => (
+                      <option className="bg-[#061e33]" key={s.id} value={s.id}>{s.title}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="bg-[#041221]/75 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-slate-200 uppercase">Syllabus Modules ({courseForm.modules.length})</span>
+                    <button
+                      type="button"
+                      onClick={addCourseModule}
+                      className="px-2 py-1 rounded bg-[#C68A2B]/20 text-[#e0a648] font-bold inline-flex items-center gap-1"
+                    >
+                      <Plus className="w-3 h-3" /> Add Module
+                    </button>
+                  </div>
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {courseForm.modules.map((mod, idx) => (
+                      <div key={mod.id || idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder={`Module ${idx + 1} title`}
+                          value={mod.title}
+                          onChange={(e) => updateCourseModule(idx, 'title', e.target.value)}
+                          className="flex-1 px-2.5 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                        />
+                        <input
+                          type="number"
+                          min="10"
+                          value={mod.hours}
+                          onChange={(e) => updateCourseModule(idx, 'hours', e.target.value)}
+                          className="w-16 px-2 py-1.5 bg-[#071c30] border border-white/15 rounded-lg text-white text-center font-mono"
+                        />
+                        {courseForm.modules.length > 1 && (
+                          <button type="button" onClick={() => removeCourseModule(idx)} className="p-1 rounded text-red-300 hover:bg-red-500/15">
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-[#041221]/75 p-3.5 rounded-xl border border-white/10 space-y-2.5">
+                  <div className="font-bold text-slate-200 uppercase flex items-center gap-1.5">
+                    <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Prerequisite Courses
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {courses.filter((c) => c.id !== editingCourseId).map((c) => {
+                      const active = (courseForm.prerequisiteCourseIds || []).includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => toggleCourseConnection('prerequisiteCourseIds', c.id)}
+                          className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
+                            active ? 'bg-[#C68A2B] text-slate-950 border-[#C68A2B]' : 'bg-white/5 text-slate-300 border-white/15'
+                          }`}
+                        >
+                          ← {c.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="font-bold text-[#e0a648] uppercase pt-1 flex items-center gap-1.5">
+                    <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Next / Advanced Courses
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {courses.filter((c) => c.id !== editingCourseId).map((c) => {
+                      const active = (courseForm.nextCourseIds || []).includes(c.id);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => toggleCourseConnection('nextCourseIds', c.id)}
+                          className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
+                            active ? 'bg-[#1F4E5F] text-white border-[#C68A2B]/60' : 'bg-white/5 text-slate-300 border-white/15'
+                          }`}
+                        >
+                          → {c.title}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 font-semibold text-slate-200">
+                  <input
+                    type="checkbox"
+                    checked={courseForm.isActive}
+                    onChange={(e) => setCourseForm({ ...courseForm, isActive: e.target.checked })}
+                    className="rounded border-white/30 bg-[#041221]"
+                  />
+                  Course Active &amp; Open for Student Enrollment
+                </label>
+
+                <button
+                  type="submit"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition shadow"
+                >
+                  {editingCourseId ? 'Update Course & Interconnections' : 'Publish New Course'}
+                </button>
+              </form>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              {courses.map((c) => {
+                const teachersCount = usersList.filter(
+                  (u) => u.role === 'ROLE_TEACHER' && Array.isArray(u.assignedCourseIds) && u.assignedCourseIds.includes(c.id)
+                ).length;
+                return (
+                  <div key={c.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-3 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
+                          {c.curriculumCode}
+                        </span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          c.isActive !== false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'
+                        }`}>
+                          {c.isActive !== false ? 'ACTIVE' : 'ARCHIVED'}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => startEditCourse(c)}
+                          className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 font-bold inline-flex items-center gap-1"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" /> Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCourse(c.id)}
+                          className="px-2.5 py-1 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 text-red-200 font-bold inline-flex items-center gap-1"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" /> Delete
+                        </button>
+                      </div>
+                    </div>
+
+                    <h3 className="text-base font-bold text-white">{c.title}</h3>
+                    <div className="text-slate-300">
+                      {c.technology} • {c.duration} • {(c.modules || []).length} Modules • Teachers: <strong className="text-sky-300">{teachersCount}</strong> • Students: <strong className="text-emerald-300">{c.enrolledCount || 0}/{c.maxSeats}</strong>
+                    </div>
+
+                    <div className="bg-[#041221]/75 p-3 rounded-xl border border-white/10 space-y-1 text-[11px] text-slate-300">
+                      <div>
+                        <strong className="text-white">Prerequisites:</strong>{' '}
+                        {(c.interconnections?.prerequisites || []).map((p) => p.title).join(', ') || c.prerequisites || 'None'}
+                      </div>
+                      <div>
+                        <strong className="text-white">Next Courses:</strong>{' '}
+                        {(c.interconnections?.nextTracks || []).map((n) => n.title).join(', ') || 'Terminal Capstone'}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: DAILY LOGS REVIEW & COHORT ENROLLMENTS */}
+        {activeTab === 'logs' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-lg font-bold text-white">Student Technical Work Logs</h2>
+                <div className="inline-flex rounded-xl bg-[#071c30] border border-white/15 p-1 text-xs">
+                  {['PENDING', 'ALL'].map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => setLogViewMode(mode)}
+                      className={`px-3 py-1 rounded-lg font-bold transition ${
+                        logViewMode === mode ? 'bg-[#C68A2B] text-slate-950' : 'text-slate-300 hover:text-white'
+                      }`}
+                    >
+                      {mode === 'PENDING' ? `Pending (${pendingLogs.length})` : `All Logs (${allLogs.length})`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {displayedLogs.length === 0 ? (
+                <div className="bg-[#071c30]/75 backdrop-blur-xl p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
+                  {logViewMode === 'PENDING'
+                    ? 'All pending daily intern work logs have been reviewed.'
+                    : 'No daily technical logs submitted by students yet.'}
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {displayedLogs.map((log) => {
+                    const studentName = log.studentName || log.enrollment?.user?.name || 'Student Intern';
+                    const internshipTitle = log.internship || log.enrollment?.internship?.title || 'Technical Track';
+                    const proofUrl = log.gitCommit || log.gitCommitOrPrLink;
+                    const isPending = log.approvalStatus === 'PENDING';
+                    return (
+                      <div key={log.id} className="bg-[#071c30]/80 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+                          <div>
+                            <strong className="text-sm text-white block">{studentName}</strong>
+                            <span className="text-xs text-slate-300">{internshipTitle} • Date: {log.logDate}</span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                              log.approvalStatus === 'APPROVED'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : log.approvalStatus === 'REJECTED'
+                                ? 'bg-red-500/20 text-red-300'
+                                : 'bg-amber-500/20 text-amber-200'
+                            }`}>
+                              {log.approvalStatus}
+                            </span>
+                            <span className="font-mono text-xs font-bold text-[#e0a648] bg-white/10 border border-white/15 px-3 py-1 rounded">
+                              {log.hoursLogged} hrs
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="text-xs space-y-2 text-slate-300">
+                          <p className="bg-[#041221]/75 p-3 rounded-xl border border-white/10">{log.taskDescription}</p>
+                          {proofUrl && (
+                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono hover:underline inline-flex items-center gap-1">
+                              <GitCommit className="w-3.5 h-3.5" /> {proofUrl}
+                            </a>
+                          )}
+                        </div>
+
+                        {isPending && (
+                          <div className="pt-3 border-t border-white/10 space-y-3">
+                            <input
+                              type="text"
+                              placeholder="Optional mentor feedback / review note..."
+                              value={logFeedbackMap[log.id] || ''}
+                              onChange={(e) => setLogFeedbackMap({ ...logFeedbackMap, [log.id]: e.target.value })}
+                              className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-xl text-xs text-white"
+                            />
+                            <div className="flex flex-wrap items-center justify-end gap-3">
+                              <button
+                                type="button"
+                                onClick={() => handleRejectLog(log.id)}
+                                className="px-4 py-2 rounded-xl border border-red-400/35 bg-red-500/10 text-red-200 text-xs font-bold"
+                              >
+                                Request Changes
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleApproveLog(log.id)}
+                                className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-wider shadow"
+                              >
+                                Approve &amp; Credit Hours
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex items-center justify-between">
+                <h3 className="text-base font-bold text-white">Active Cohort Enrollments ({enrollments.length})</h3>
+              </div>
+              {enrollments.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">No students enrolled yet.</div>
+              ) : (
+                <div className="divide-y divide-white/10 max-h-[540px] overflow-y-auto">
+                  {enrollments.map((enr) => (
+                    <div key={enr.id} className="p-4 space-y-2 text-xs hover:bg-white/5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <div className="font-bold text-white">{enr.user?.name || 'Student'}</div>
+                          <div className="text-[11px] text-slate-400">{enr.user?.email}</div>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-200">
+                          {enr.status}
+                        </span>
+                      </div>
+                      <div className="text-slate-300 font-medium">{enr.internship?.title}</div>
+                      <div className="flex items-center justify-between pt-1">
+                        <span className="text-[11px] text-slate-400">
+                          Attendance: <strong className="text-white">{enr.attendancePercentage ?? 100}%</strong>
+                        </span>
+                        <div className="flex items-center gap-2">
+                          {enr.user?.id && (
+                            <button
+                              type="button"
+                              onClick={() => openUserProfileModal(enr.user.id)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 text-white text-[11px] font-bold"
+                            >
+                              Profile
+                            </button>
+                          )}
+                          {enr.status !== 'COMPLETED' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEnrollmentIdToCertify(String(enr.id));
+                                setActiveTab('certificates');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648] text-[11px] font-bold"
+                            >
+                              Certify →
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: COMMERCIAL SERVICE LEADS CRM */}
+        {activeTab === 'enquiries' && (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-lg font-bold text-white">Commercial Service Enquiries &amp; Leads CRM</h2>
+                <p className="text-xs text-slate-400">Triage incoming client enquiries and reply via Gmail SMTP.</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {['ALL', ...PIPELINE_STAGES].map((stage) => (
+                  <button
+                    key={stage}
+                    type="button"
+                    onClick={() => setEnquiryFilter(stage)}
+                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition ${
+                      enquiryFilter === stage ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'
+                    }`}
+                  >
+                    {stage}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredEnquiries.length === 0 ? (
+              <div className="bg-[#071c30]/75 p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
+                No commercial service enquiries in this pipeline stage yet.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {filteredEnquiries.map((enq) => {
+                  const draft = enquiryEdits[enq.id] || {};
+                  const currentStage = draft.pipelineStatus || enq.pipelineStatus || 'NEW';
+                  const currentNotes = draft.adminNotes !== undefined ? draft.adminNotes : (enq.adminNotes || '');
+                  const currentReply = draft.replyMessage || '';
+                  return (
+                    <div key={enq.id} className="bg-[#071c30]/85 p-6 rounded-2xl border border-white/15 shadow-lg space-y-4 text-xs">
+                      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
+                        <div className="space-y-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-mono font-bold text-[#e0a648]">{enq.referenceId}</span>
+                            <span className="px-2 py-0.5 rounded bg-white/10 text-slate-200 font-semibold">{enq.serviceTitle}</span>
+                          </div>
+                          <div className="text-sm font-bold text-white">{enq.name}</div>
+                          <div className="text-slate-300">{enq.email} {enq.phone ? `• ${enq.phone}` : ''}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase ${PIPELINE_BADGE_STYLES[enq.pipelineStatus || 'NEW']}`}>
+                            {enq.pipelineStatus || 'NEW'}
+                          </span>
+                          <button type="button" onClick={() => handleDeleteEnquiry(enq)} className="p-1.5 rounded-lg border border-red-400/30 bg-red-500/10 text-red-300">
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="bg-[#041221]/80 p-3.5 rounded-xl border border-white/10 text-slate-200">{enq.message}</div>
+                      <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                        <select
+                          value={currentStage}
+                          onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], pipelineStatus: e.target.value } }))}
+                          className="md:col-span-3 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white font-semibold"
+                        >
+                          {PIPELINE_STAGES.map((st) => <option className="bg-[#061e33]" key={st} value={st}>{st}</option>)}
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Internal CRM notes..."
+                          value={currentNotes}
+                          onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], adminNotes: e.target.value } }))}
+                          className="md:col-span-4 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white"
+                        />
+                        <div className="md:col-span-5 flex gap-2">
+                          <input
+                            type="text"
+                            placeholder="Reply via SMTP email..."
+                            value={currentReply}
+                            onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], replyMessage: e.target.value } }))}
+                            className="flex-1 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateEnquiry(enq)}
+                            className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] text-slate-950 font-bold inline-flex items-center gap-1.5 shrink-0"
+                          >
+                            <Send className="w-3.5 h-3.5" /> {currentReply.trim() ? 'Update & Email' : 'Save'}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: CERTIFICATES */}
+        {activeTab === 'certificates' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 bg-[#071c30]/85 p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
+              <div>
+                <h2 className="text-lg font-bold text-white">Issue Cryptographic Certificate</h2>
+                <span className="text-xs text-slate-300">Publishes SHA-256 verifiable credential &amp; emails student</span>
+              </div>
+              <form onSubmit={handleIssueCertificate} className="space-y-4">
+                {enrollments.length > 0 ? (
+                  <select
+                    value={enrollmentIdToCertify}
+                    onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white"
+                  >
+                    {enrollments.map((enr) => (
+                      <option className="bg-[#061e33]" key={enr.id} value={String(enr.id)}>
+                        #{enr.id} — {enr.user?.name || 'Student'} ({enr.internship?.title})
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    type="text"
+                    required
+                    placeholder="Enter Enrollment ID"
+                    value={enrollmentIdToCertify}
+                    onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
+                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white"
+                  />
+                )}
+                <input
+                  type="text"
+                  required
+                  placeholder="Capstone Project Title *"
+                  value={projectTitle}
+                  onChange={(e) => setProjectTitle(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white"
+                />
+                <select
+                  value={grade}
+                  onChange={(e) => setGrade(e.target.value)}
+                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white"
+                >
+                  <option className="bg-[#061e33]" value="Distinction (A+)">Distinction (A+)</option>
+                  <option className="bg-[#061e33]" value="First Class (A)">First Class (A)</option>
+                  <option className="bg-[#061e33]" value="Second Class (B+)">Second Class (B+)</option>
+                </select>
+                <button type="submit" className="btn-sheen px-6 py-2.5 rounded-xl bg-[#C68A2B] text-slate-950 font-bold text-xs uppercase">
+                  Publish Certificate
+                </button>
+              </form>
+              {issuedCert && (
+                <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2">
+                  <div className="text-emerald-300 font-bold">✓ Published {issuedCert.certificateId}</div>
+                  <div className="font-mono text-[10px] break-all text-slate-300">{issuedCert.uniqueHash}</div>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-7 bg-[#071c30]/85 rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-base font-bold text-white">Issued Certificates Ledger ({certificates.length})</h3>
+                <input
+                  type="text"
+                  placeholder="Search ID, student, hash..."
+                  value={certSearch}
+                  onChange={(e) => setCertSearch(e.target.value)}
+                  className="px-3 py-1.5 rounded-lg bg-[#041221] border border-white/15 text-xs text-white"
+                />
+              </div>
+              {filteredCertificates.length === 0 ? (
+                <div className="p-10 text-center text-xs text-slate-400">No certificates found.</div>
+              ) : (
+                <div className="divide-y divide-white/10">
+                  {filteredCertificates.map((c) => (
+                    <div key={c.id} className="p-5 flex flex-wrap items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="font-bold text-white">{c.studentName} • <span className="font-mono text-[#e0a648]">{c.certificateId}</span></div>
+                        <div className="text-slate-300">{c.internshipTitle} • {c.gradeOrEvaluation}</div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${c.isRevoked ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                          {c.isRevoked ? 'REVOKED' : 'VALID'}
+                        </span>
+                        <button type="button" onClick={() => handleCopyHash(c.uniqueHash)} className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 text-slate-200 text-[11px] inline-flex items-center gap-1">
+                          <Copy className="w-3 h-3" /> {copiedHash === c.uniqueHash ? 'Copied' : 'Hash'}
+                        </button>
+                        <button type="button" onClick={() => handleToggleRevokeCert(c.id)} className="px-3 py-1 rounded-lg border border-white/15 bg-white/5 text-white font-bold text-[11px]">
+                          {c.isRevoked ? 'Reinstate' : 'Revoke'}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: COLLEGE MOUS */}
+        {activeTab === 'mous' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 bg-[#071c30]/85 p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white">{editingMouId ? `Edit MOU #${editingMouId}` : 'Register Institutional MOU'}</h2>
+                {editingMouId && (
+                  <button type="button" onClick={resetMouForm} className="text-xs text-[#e0a648] hover:underline">Cancel Edit</button>
+                )}
+              </div>
+              <form onSubmit={handleSaveMou} className="space-y-3 text-xs">
+                <input type="text" required placeholder="College / University Name *" value={mouForm.collegeName} onChange={(e) => setMouForm({ ...mouForm, collegeName: e.target.value })} className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                <div className="grid grid-cols-2 gap-3">
+                  <input type="text" placeholder="Institution Code" value={mouForm.collegeCode} onChange={(e) => setMouForm({ ...mouForm, collegeCode: e.target.value })} className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white font-mono" />
+                  <input type="number" placeholder="Active Interns" value={mouForm.activeInternsCount} onChange={(e) => setMouForm({ ...mouForm, activeInternsCount: e.target.value })} className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                </div>
+                <input type="text" required placeholder="Faculty Coordinator / Dean *" value={mouForm.contactPerson} onChange={(e) => setMouForm({ ...mouForm, contactPerson: e.target.value })} className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                <input type="email" placeholder="Coordinator Email" value={mouForm.contactEmail} onChange={(e) => setMouForm({ ...mouForm, contactEmail: e.target.value })} className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                <div className="grid grid-cols-2 gap-3">
+                  <input type="date" value={mouForm.mouSignDate} onChange={(e) => setMouForm({ ...mouForm, mouSignDate: e.target.value })} className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                  <input type="date" value={mouForm.validUntil} onChange={(e) => setMouForm({ ...mouForm, validUntil: e.target.value })} className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                </div>
+                <button type="submit" className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] text-slate-950 font-bold uppercase">{editingMouId ? 'Update MOU' : 'Publish Institutional MOU'}</button>
+              </form>
+            </div>
+            <div className="lg:col-span-7 space-y-4">
+              {mous.length === 0 ? (
+                <div className="bg-[#071c30]/75 p-10 rounded-2xl border border-white/15 text-center text-xs text-slate-400">No college MOUs recorded yet.</div>
+              ) : (
+                mous.map((m) => (
+                  <div key={m.id} className="bg-[#071c30]/75 p-5 rounded-2xl border border-white/15 shadow-lg flex flex-wrap items-center justify-between gap-4 text-xs">
+                    <div>
+                      <strong className="text-sm text-white block">{m.collegeName}</strong>
+                      <div className="text-slate-300">{m.contactPerson} • {m.contactEmail}</div>
+                      <div className="text-[11px] text-slate-400">Code: {m.collegeCode} • Interns: {m.activeInternsCount || 0} • Valid Until: {m.validUntil}</div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button type="button" onClick={() => { setEditingMouId(m.id); setMouForm(m); }} className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 font-bold text-slate-200">Edit</button>
+                      <button type="button" onClick={() => handleDeleteMou(m.id)} className="px-3 py-1.5 rounded-lg border border-red-400/35 bg-red-500/10 font-bold text-red-200">Delete</button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 7: GRIEVANCES */}
+        {activeTab === 'grievances' && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-white">Student Grievance Redressal</h2>
+              <div className="flex gap-1.5">
+                {['ALL', 'SUBMITTED', 'RESOLVED'].map((st) => (
+                  <button key={st} type="button" onClick={() => setGrievanceFilter(st)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${grievanceFilter === st ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'}`}>{st}</button>
+                ))}
+              </div>
+            </div>
+            {filteredGrievances.length === 0 ? (
+              <div className="bg-[#071c30]/75 p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">No matching grievance tickets found.</div>
+            ) : (
+              filteredGrievances.map((g) => (
+                <div key={g.id} className="bg-[#071c30]/75 p-6 rounded-2xl border border-white/15 shadow-lg space-y-3 text-xs">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                    <span className="font-bold text-white">{g.studentName} • Ticket #{g.id}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>{g.status}</span>
+                  </div>
+                  <div className="text-slate-300"><strong>{g.category}:</strong> {g.subject}</div>
+                  <p className="text-slate-300 bg-[#041221]/75 p-2.5 rounded border border-white/10">{g.description}</p>
+                  {g.adminResponse ? (
+                    <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200"><strong className="text-[#e0a648]">Resolution:</strong> {g.adminResponse}</div>
+                  ) : (
+                    <div className="flex gap-2 pt-1">
+                      <input type="text" placeholder="Enter resolution notes..." value={resolutionText[g.id] || ''} onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })} className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
+                      <button type="button" onClick={() => handleResolveGrievance(g.id)} className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] text-slate-950 font-bold">Mark Resolved</button>
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* TAB 8: AUDIT & SMTP */}
+        {activeTab === 'audit' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-5 bg-[#071c30]/85 p-6 rounded-2xl border border-white/15 shadow-xl space-y-5 text-xs">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white">SMTP Gateway Diagnostics</h2>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${smtpStatus?.ok ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'}`}>{smtpStatus?.ok ? 'CONNECTED' : 'CHECK'}</span>
+              </div>
+              <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-1.5">
+                <div><strong className="text-slate-400">Host:</strong> <span className="font-mono text-white">{smtpStatus?.host || 'smtp.gmail.com'}:{smtpStatus?.port || 587}</span></div>
+                <div><strong className="text-slate-400">Sender:</strong> <span className="font-mono text-[#e0a648]">{smtpStatus?.user || 'digifoxneotech@gmail.com'}</span></div>
+              </div>
+              <button type="button" onClick={checkSmtpHealth} disabled={smtpChecking} className="w-full py-2 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-white font-bold">
+                {smtpChecking ? 'Verifying...' : 'Verify Live SMTP Connection'}
+              </button>
+              <form onSubmit={handleSendTestEmail} className="space-y-3 pt-2 border-t border-white/10">
+                <label className="block font-bold text-slate-200 uppercase">Dispatch Test Email</label>
+                <div className="flex gap-2">
+                  <input type="email" required value={testEmailTo} onChange={(e) => setTestEmailTo(e.target.value)} className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-xl text-white" />
+                  <button type="submit" disabled={sendingTestMail} className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] text-slate-950 font-bold">{sendingTestMail ? 'Sending...' : 'Send Test'}</button>
+                </div>
+              </form>
+            </div>
+            <div className="lg:col-span-7 bg-[#071c30]/85 rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10"><h2 className="text-base font-bold text-white">Governance Audit Ledger ({auditLogs.length})</h2></div>
+              <div className="divide-y divide-white/10 max-h-[520px] overflow-y-auto text-xs">
+                {auditLogs.map((entry) => (
+                  <div key={entry.id} className="p-4 flex flex-wrap items-start justify-between gap-2">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="px-2 py-0.5 rounded bg-[#C68A2B]/20 border border-[#C68A2B]/35 font-mono text-[10px] font-bold text-[#e0a648]">{entry.action}</span>
+                        <span className="font-semibold text-white">{entry.performedBy}</span>
+                      </div>
+                      <p className="text-slate-300">{entry.details}</p>
+                    </div>
+                    <span className="text-[10px] font-mono text-slate-400">{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* MODAL: DETAILED TEACHER / STUDENT PROFILE DOSSIER */}
+        {profileModalData && createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+            onClick={() => setProfileModalData(null)}
+          >
+            <div
+              className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/45 max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6 text-slate-100"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                  <span className="text-[11px] font-mono font-bold uppercase px-2.5 py-0.5 rounded bg-[#C68A2B]/20 text-[#e0a648] border border-[#C68A2B]/40">
+                    {profileModalData.profileType === 'FACULTY' ? 'Teacher & Faculty Profile' : 'Student Profile Dossier'} • {profileModalData.profile?.role}
+                  </span>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-white mt-2">
+                    {profileModalData.profile?.name}
+                  </h2>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    {profileModalData.profile?.email} • {profileModalData.profile?.phone || 'No phone'} • ID: {profileModalData.profile?.enrollmentNumber || 'N/A'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProfileModalData(null)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10"
+                  aria-label="Close profile"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {profileLoading ? (
+                <div className="py-10 text-center text-xs text-slate-300">Loading profile details...</div>
+              ) : profileModalData.profileType === 'FACULTY' ? (
+                <div className="space-y-5 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#041221]/80 p-4 rounded-xl border border-white/10">
+                    <div><span className="text-slate-400 block">Designation</span><strong className="text-white">{profileModalData.profile?.designation || 'Technical Faculty'}</strong></div>
+                    <div><span className="text-slate-400 block">Qualification</span><strong className="text-white">{profileModalData.profile?.qualification || 'N/A'}</strong></div>
+                    <div><span className="text-slate-400 block">Department / Specialization</span><strong className="text-white">{profileModalData.profile?.departmentName || 'General'}</strong></div>
+                    <div><span className="text-slate-400 block">Experience &amp; Institution</span><strong className="text-white">{profileModalData.profile?.experienceYears || 0} yrs • {profileModalData.profile?.organizationOrCollege}</strong></div>
+                  </div>
+
+                  {profileModalData.profile?.bio && (
+                    <div className="bg-[#041221]/70 p-4 rounded-xl border border-white/10">
+                      <strong className="text-[#e0a648] block mb-1">Faculty Bio</strong>
+                      <p className="text-slate-300 leading-relaxed">{profileModalData.profile.bio}</p>
+                    </div>
+                  )}
+
+                  {/* Assign / Unassign Courses */}
+                  <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <strong className="text-white uppercase">Assigned Courses ({modalCourseIds.length})</strong>
+                      <button
+                        type="button"
+                        disabled={savingModalCourses}
+                        onClick={handleSaveTeacherAssignedCourses}
+                        className="px-3.5 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold"
+                      >
+                        {savingModalCourses ? 'Saving...' : 'Save Course Assignments'}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {courses.map((c) => {
+                        const checked = modalCourseIds.includes(c.id);
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => setModalCourseIds((prev) => checked ? prev.filter((id) => id !== c.id) : [...prev, c.id])}
+                            className={`px-3 py-1.5 rounded-lg border font-bold transition ${
+                              checked ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30] border-white/15 text-slate-300'
+                            }`}
+                          >
+                            {checked ? '✓ ' : '+ '}{c.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Students Under This Teacher's Courses */}
+                  <div className="space-y-2">
+                    <strong className="text-white uppercase block">
+                      Students Covered ({(profileModalData.studentsInAssignedCourses || []).length}) • Pending Logs: {profileModalData.pendingLogsCount || 0}
+                    </strong>
+                    {(profileModalData.studentsInAssignedCourses || []).length === 0 ? (
+                      <div className="p-4 rounded-xl bg-[#041221]/60 border border-white/10 text-slate-400">
+                        No students enrolled in this teacher&apos;s assigned courses yet.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#041221]/70">
+                        {profileModalData.studentsInAssignedCourses.map((st) => (
+                          <div key={st.enrollmentId} className="p-3 flex items-center justify-between gap-2">
+                            <div>
+                              <strong className="text-white">{st.studentName}</strong>
+                              <span className="text-slate-400 block">{st.courseTitle} • Attendance: {st.attendancePercentage}%</span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => openUserProfileModal(st.studentId)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 text-white font-bold"
+                            >
+                              View Student
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-5 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-[#041221]/80 p-4 rounded-xl border border-white/10">
+                    <div><span className="text-slate-400 block">College / Institution</span><strong className="text-white">{profileModalData.profile?.organizationOrCollege || 'N/A'}</strong></div>
+                    <div><span className="text-slate-400 block">Approved Work Hours</span><strong className="text-[#e0a648] text-base">{profileModalData.totalApprovedHours ?? 0} hrs</strong></div>
+                    <div><span className="text-slate-400 block">Account Status</span><strong className="text-emerald-300">{profileModalData.profile?.status}</strong></div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <strong className="text-white uppercase block">Course Enrollments ({(profileModalData.enrollments || []).length})</strong>
+                    {(profileModalData.enrollments || []).length === 0 ? (
+                      <div className="p-4 rounded-xl bg-[#041221]/60 border border-white/10 text-slate-400">No course enrollments yet.</div>
+                    ) : (
+                      profileModalData.enrollments.map((enr) => (
+                        <div key={enr.id} className="p-3.5 rounded-xl bg-[#041221]/80 border border-white/10 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <strong className="text-white block">{enr.internship?.title}</strong>
+                            <span className="text-slate-400">Attendance: {enr.attendancePercentage}% • Modules: {enr.moduleCompletionPct ?? 0}% • Status: {enr.status}</span>
+                          </div>
+                          {enr.status !== 'COMPLETED' && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEnrollmentIdToCertify(String(enr.id));
+                                setProfileModalData(null);
+                                setActiveTab('certificates');
+                              }}
+                              className="px-3 py-1 rounded-lg bg-[#C68A2B] text-slate-950 font-bold"
+                            >
+                              Issue Certificate
+                            </button>
+                          )}
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="bg-[#041221]/75 p-4 rounded-xl border border-white/10 space-y-2">
+                      <strong className="text-white uppercase block">Recent Daily Logs ({(profileModalData.logs || []).length})</strong>
+                      {(profileModalData.logs || []).slice(0, 5).map((l) => (
+                        <div key={l.id} className="text-[11px] border-b border-white/10 pb-1.5">
+                          <span className="font-mono text-[#e0a648]">{l.logDate}</span> • <strong>{l.approvalStatus}</strong> ({l.hoursLogged}h)
+                          <div className="text-slate-300 truncate">{l.taskDescription}</div>
+                        </div>
+                      ))}
+                      {(profileModalData.logs || []).length === 0 && <span className="text-slate-400">No daily logs submitted.</span>}
+                    </div>
+
+                    <div className="bg-[#041221]/75 p-4 rounded-xl border border-white/10 space-y-2">
+                      <strong className="text-white uppercase block">Certificates ({(profileModalData.certificates || []).length}) &amp; Remarks ({(profileModalData.evaluatorRemarks || []).length})</strong>
+                      {(profileModalData.certificates || []).map((c) => (
+                        <div key={c.certificateId} className="text-[11px] text-emerald-300 font-mono">{c.certificateId} ({c.gradeOrEvaluation})</div>
+                      ))}
+                      {(profileModalData.evaluatorRemarks || []).map((r) => (
+                        <div key={r.id} className="text-[11px] text-slate-300">{r.recommendation}: {r.remarkText}</div>
+                      ))}
+                      {(profileModalData.certificates || []).length === 0 && (profileModalData.evaluatorRemarks || []).length === 0 && (
+                        <span className="text-slate-400">No certificates or evaluation remarks yet.</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body
         )}
 
       </div>

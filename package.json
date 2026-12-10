@@ -27,5 +27,8 @@
     "jwt"
   ],
   "author": "DIGIFOX NEO TECHNOLOGIES",
-  "license": "Proprietary"
+  "license": "Proprietary",
+  "dependencies": {
+    "nodemailer": "^10.6.6"
+  }
 }

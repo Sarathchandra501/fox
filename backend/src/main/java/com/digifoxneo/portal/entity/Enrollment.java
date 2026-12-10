@@ -5,6 +5,8 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "enrollments", indexes = {
@@ -53,6 +55,11 @@ public class Enrollment {
 
     @Column(name = "attendance_percentage", precision = 5, scale = 2)
     private BigDecimal attendancePercentage = BigDecimal.ZERO;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "enrollment_module_progress", joinColumns = @JoinColumn(name = "enrollment_id"))
+    @Column(name = "module_id", length = 100)
+    private List<String> completedModuleIds = new ArrayList<>();
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -175,6 +182,14 @@ public class Enrollment {
 
     public void setAttendancePercentage(BigDecimal attendancePercentage) {
         this.attendancePercentage = attendancePercentage;
+    }
+
+    public List<String> getCompletedModuleIds() {
+        return completedModuleIds;
+    }
+
+    public void setCompletedModuleIds(List<String> completedModuleIds) {
+        this.completedModuleIds = completedModuleIds != null ? completedModuleIds : new ArrayList<>();
     }
 
     public LocalDateTime getCreatedAt() {

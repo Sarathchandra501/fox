@@ -63,7 +63,8 @@ public class SecurityConfig {
 
                 // Role-Based Endpoints
                 .requestMatchers("/api/v1/student/**").hasRole("STUDENT")
-                .requestMatchers("/api/v1/evaluator/**").hasAnyRole("EVALUATOR", "ADMIN")
+                .requestMatchers("/api/v1/teacher/**").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers("/api/v1/evaluator/**").hasAnyRole("EVALUATOR", "TEACHER", "ADMIN")
                 .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/grievances/**").authenticated()
 

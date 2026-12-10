@@ -20,11 +20,16 @@ CREATE TABLE users (
     name VARCHAR(150) NOT NULL,
     email VARCHAR(180) NOT NULL UNIQUE,
     password_hash VARCHAR(255) NOT NULL,
-    role ENUM('ROLE_ADMIN', 'ROLE_STUDENT', 'ROLE_EVALUATOR') NOT NULL DEFAULT 'ROLE_STUDENT',
+    role ENUM('ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_STUDENT', 'ROLE_EVALUATOR') NOT NULL DEFAULT 'ROLE_STUDENT',
     status ENUM('ACTIVE', 'PENDING_VERIFICATION', 'SUSPENDED') NOT NULL DEFAULT 'PENDING_VERIFICATION',
     phone VARCHAR(20),
     organization_or_college VARCHAR(255),
     enrollment_number VARCHAR(100),
+    designation VARCHAR(120),
+    qualification VARCHAR(150),
+    department_name VARCHAR(150),
+    experience_years INT DEFAULT 0,
+    bio TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_email (email),
@@ -86,18 +91,30 @@ CREATE TABLE enrollments (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------
+<<<<<<< HEAD
 -- 3B. ENROLLMENT_MODULE_PROGRESS TABLE (Normalized Module Completion Tracking)
+=======
+-- 3B. ENROLLMENT_MODULE_PROGRESS TABLE (BR-05 Syllabus Module Completion)
+>>>>>>> 4414ca5 (Updated project changes)
 -- ------------------------------------------------------------------------------
 DROP TABLE IF EXISTS enrollment_module_progress;
 CREATE TABLE enrollment_module_progress (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     enrollment_id BIGINT NOT NULL,
+<<<<<<< HEAD
     module_id VARCHAR(80) NOT NULL,
     is_completed BOOLEAN NOT NULL DEFAULT TRUE,
     completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_modprog_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
     UNIQUE KEY uk_enrollment_module (enrollment_id, module_id),
     INDEX idx_modprog_enrollment (enrollment_id)
+=======
+    module_id VARCHAR(100) NOT NULL,
+    completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_emp_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_enrollment_module (enrollment_id, module_id),
+    INDEX idx_emp_enrollment (enrollment_id)
+>>>>>>> 4414ca5 (Updated project changes)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------
@@ -284,6 +301,40 @@ CREATE TABLE evaluator_remarks (
     CONSTRAINT fk_remark_evaluator FOREIGN KEY (evaluator_user_id) REFERENCES users(id) ON DELETE RESTRICT,
     INDEX idx_remark_enrollment (enrollment_id),
     INDEX idx_remark_evaluator (evaluator_user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 9. SERVICE_ENQUIRIES TABLE (BR-02 Commercial Lead Capture & Admin CRM)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS service_enquiries;
+CREATE TABLE service_enquiries (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    reference_id VARCHAR(50) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(180) NOT NULL,
+    phone VARCHAR(30),
+    service_title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    pipeline_status ENUM('NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED') NOT NULL DEFAULT 'NEW',
+    admin_notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_enquiry_status (pipeline_status),
+    INDEX idx_enquiry_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 10. TEACHER_COURSE_ASSIGNMENTS TABLE (Faculty <-> Course Mapping)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS teacher_course_assignments;
+CREATE TABLE teacher_course_assignments (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    internship_id BIGINT NOT NULL,
+    assigned_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_tca_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_tca_internship FOREIGN KEY (internship_id) REFERENCES internships(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_teacher_course (user_id, internship_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

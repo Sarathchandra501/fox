@@ -88,6 +88,12 @@
             <version>${springdoc.version}</version>
         </dependency>
 
+        <!-- JavaMail / SMTP Email Support -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Lombok (Optional productivity) -->
         <dependency>
             <groupId>org.projectlombok</groupId>

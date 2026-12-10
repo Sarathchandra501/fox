@@ -10,7 +10,8 @@ import {
   LayoutDashboard,
   LogOut,
   LogIn,
-  Phone
+  Phone,
+  BookOpen
 } from 'lucide-react';
 import ContactUsModal from './ContactUsModal';
 
@@ -23,7 +24,7 @@ const NAV_ITEMS = [
 ];
 
 const Navbar = () => {
-  const { isAuthenticated, logout, isAdmin, isStudent, isEvaluator } = useAuth();
+  const { isAuthenticated, logout, isAdmin, isTeacher, isStudent, isEvaluator } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -128,6 +129,18 @@ const Navbar = () => {
                     >
                       <LayoutDashboard className="w-3.5 h-3.5" />
                       <span>Dashboard</span>
+                    </Link>
+                  </motion.div>
+                )}
+
+                {isTeacher && (
+                  <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
+                    <Link
+                      to="/teacher/dashboard"
+                      className="h-9 px-3.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                    >
+                      <BookOpen className="w-3.5 h-3.5" />
+                      <span>Faculty</span>
                     </Link>
                   </motion.div>
                 )}
@@ -304,6 +317,16 @@ const Navbar = () => {
                         >
                           <LayoutDashboard className="w-4 h-4" />
                           <span>Student Dashboard</span>
+                        </Link>
+                      )}
+                      {isTeacher && (
+                        <Link
+                          to="/teacher/dashboard"
+                          onClick={() => setIsOpen(false)}
+                          className="h-11 px-4 rounded-xl bg-sky-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                        >
+                          <BookOpen className="w-4 h-4" />
+                          <span>Faculty Console</span>
                         </Link>
                       )}
                       {isEvaluator && (

@@ -55,7 +55,13 @@ export const AuthProvider = ({ children }) => {
               responsibilities: profile.responsibilities || [],
               permissions: profile.permissions || [],
               organizationOrCollege: profile.organizationOrCollege,
-              enrollmentNumber: profile.enrollmentNumber
+              enrollmentNumber: profile.enrollmentNumber,
+              designation: profile.designation,
+              qualification: profile.qualification,
+              departmentName: profile.departmentName,
+              experienceYears: profile.experienceYears,
+              bio: profile.bio,
+              assignedCourseIds: profile.assignedCourseIds || []
             };
             setUser((prev) => ({ ...(prev || {}), ...refreshedUser }));
             localStorage.setItem('digifox_user', JSON.stringify({ ...(readStoredUser() || {}), ...refreshedUser }));
@@ -101,7 +107,13 @@ export const AuthProvider = ({ children }) => {
         responsibilities: authData.responsibilities || [],
         permissions: authData.permissions || [],
         organizationOrCollege: authData.organizationOrCollege,
-        enrollmentNumber: authData.enrollmentNumber
+        enrollmentNumber: authData.enrollmentNumber,
+        designation: authData.designation,
+        qualification: authData.qualification,
+        departmentName: authData.departmentName,
+        experienceYears: authData.experienceYears,
+        bio: authData.bio,
+        assignedCourseIds: authData.assignedCourseIds || []
       };
 
       api.defaults.headers.common['Authorization'] = `Bearer ${authData.token}`;
@@ -120,9 +132,25 @@ export const AuthProvider = ({ children }) => {
         };
       }
       const message = error.response?.data?.message || 'Login failed. Please verify credentials.';
-      return { success: false, message };
+      const errData = error.response?.data?.data || {};
+      return {
+        success: false,
+        message,
+        requiresVerification: Boolean(errData.requiresVerification),
+        email: errData.email,
+        role: errData.role
+      };
     }
   };
+
+  const updateUserProfile = useCallback((updatedFields) => {
+    if (!updatedFields) return;
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...updatedFields };
+      localStorage.setItem('digifox_user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const value = {
     user,
@@ -130,8 +158,10 @@ export const AuthProvider = ({ children }) => {
     loading,
     login,
     logout,
+    updateUserProfile,
     isAuthenticated: Boolean(token && user),
     isAdmin: user?.role === 'ROLE_ADMIN',
+    isTeacher: user?.role === 'ROLE_TEACHER',
     isStudent: user?.role === 'ROLE_STUDENT',
     isEvaluator: user?.role === 'ROLE_EVALUATOR',
   };

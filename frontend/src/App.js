@@ -23,6 +23,7 @@ import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
 
 // Role-Based Dashboards
 import StudentDashboardPage from './pages/student/StudentDashboardPage';
+import TeacherDashboardPage from './pages/teacher/TeacherDashboardPage';
 import EvaluatorDashboardPage from './pages/evaluator/EvaluatorDashboardPage';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 
@@ -77,6 +78,16 @@ function AnimatedRoutes() {
             element={
               <ProtectedRoute allowedRoles={['ROLE_STUDENT', 'ROLE_ADMIN']}>
                 <StudentDashboardPage />
+              </ProtectedRoute>
+            }
+          />
+
+          {/* Protected Teacher & Faculty Console */}
+          <Route
+            path="/teacher/dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['ROLE_TEACHER', 'ROLE_ADMIN']}>
+                <TeacherDashboardPage />
               </ProtectedRoute>
             }
           />

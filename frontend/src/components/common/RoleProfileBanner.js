@@ -17,9 +17,10 @@ const RoleProfileBanner = ({
   responsibilities = [],
   permissions = [],
   accentClass = 'bg-[#0a3d62]',
-  extraAction = null
+  extraAction = null,
+  defaultExpanded = true
 }) => {
-  const [expanded, setExpanded] = useState(true);
+  const [expanded, setExpanded] = useState(defaultExpanded);
 
   const displayTitle = user?.roleTitle || roleTitle;
   const displayDept = user?.department || department;

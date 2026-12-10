@@ -6,6 +6,8 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "users", indexes = {
@@ -50,6 +52,26 @@ public class User {
 
     @Column(name = "enrollment_number", length = 100)
     private String enrollmentNumber;
+
+    @Column(length = 120)
+    private String designation;
+
+    @Column(length = 150)
+    private String qualification;
+
+    @Column(name = "department_name", length = 150)
+    private String departmentName;
+
+    @Column(name = "experience_years")
+    private Integer experienceYears = 0;
+
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "teacher_course_assignments", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "internship_id")
+    private List<Long> assignedCourseIds = new ArrayList<>();
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -165,6 +187,26 @@ public class User {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getDesignation() { return designation; }
+    public void setDesignation(String designation) { this.designation = designation; }
+
+    public String getQualification() { return qualification; }
+    public void setQualification(String qualification) { this.qualification = qualification; }
+
+    public String getDepartmentName() { return departmentName; }
+    public void setDepartmentName(String departmentName) { this.departmentName = departmentName; }
+
+    public Integer getExperienceYears() { return experienceYears; }
+    public void setExperienceYears(Integer experienceYears) { this.experienceYears = experienceYears; }
+
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+
+    public List<Long> getAssignedCourseIds() { return assignedCourseIds; }
+    public void setAssignedCourseIds(List<Long> assignedCourseIds) {
+        this.assignedCourseIds = assignedCourseIds != null ? assignedCourseIds : new ArrayList<>();
     }
 }
 

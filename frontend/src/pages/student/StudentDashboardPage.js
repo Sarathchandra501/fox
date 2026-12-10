@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import {
@@ -15,23 +15,45 @@ import {
   GitBranch,
   Layers,
   ShieldAlert,
-  UserCheck
+  UserCheck,
+  Copy,
+  Printer,
+  ClipboardCheck,
+  FileCheck2,
+  GraduationCap,
+  Sparkles,
+  LifeBuoy
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Link } from 'react-router-dom';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import { useModalLock } from '../../components/common/useModalLock';
 
+const STUDENT_TABS = [
+  { id: 'logbook', label: 'Daily Logbook', icon: BookOpen },
+  { id: 'courses', label: 'Tracks & Modules', icon: Layers },
+  { id: 'credentials', label: 'Certificates & Remarks', icon: Award },
+  { id: 'grievances', label: 'Support & Profile', icon: LifeBuoy }
+];
+
 const StudentDashboardPage = () => {
-  const { user } = useAuth();
+  const { user, updateUserProfile } = useAuth();
   const [activeTab, setActiveTab] = useState('logbook');
   const [enrollments, setEnrollments] = useState([]);
   const [catalogCourses, setCatalogCourses] = useState([]);
   const [selectedEnrollment, setSelectedEnrollment] = useState(null);
   const [logs, setLogs] = useState([]);
+  const [logStatusFilter, setLogStatusFilter] = useState('ALL');
   const [overview, setOverview] = useState(null);
   const [myGrievances, setMyGrievances] = useState([]);
+  const [myCertificates, setMyCertificates] = useState([]);
+  const [myRemarks, setMyRemarks] = useState([]);
+
+  // Syllabus Preview Modal State
+  const [syllabusProgram, setSyllabusProgram] = useState(null);
+  const [enrollingId, setEnrollingId] = useState(null);
 
   // Create / Edit Log Modal State
   const [showLogModal, setShowLogModal] = useState(false);
@@ -55,11 +77,13 @@ const StudentDashboardPage = () => {
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
     phone: user?.phone || '',
-    organizationOrCollege: user?.organizationOrCollege || ''
+    organizationOrCollege: user?.organizationOrCollege || '',
+    enrollmentNumber: user?.enrollmentNumber || ''
   });
 
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [warningMsg, setWarningMsg] = useState('');
+  const [copiedHash, setCopiedHash] = useState('');
 
   useModalLock(showLogModal, () => setShowLogModal(false));
 
@@ -78,10 +102,12 @@ const StudentDashboardPage = () => {
 
   const fetchStudentData = useCallback(async () => {
     try {
-      const [enrRes, catRes, grievRes] = await Promise.allSettled([
+      const [enrRes, catRes, grievRes, certRes, remRes] = await Promise.allSettled([
         api.get('/student/enrollments'),
         api.get('/internships/catalog'),
-        api.get('/grievances/my-tickets')
+        api.get('/grievances/my-tickets'),
+        api.get('/student/certificates'),
+        api.get('/student/remarks')
       ]);
 
       if (catRes.status === 'fulfilled') {
@@ -89,6 +115,12 @@ const StudentDashboardPage = () => {
       }
       if (grievRes.status === 'fulfilled') {
         setMyGrievances(grievRes.value.data?.data || []);
+      }
+      if (certRes.status === 'fulfilled') {
+        setMyCertificates(certRes.value.data?.data || []);
+      }
+      if (remRes.status === 'fulfilled') {
+        setMyRemarks(remRes.value.data?.data || []);
       }
 
       const list = enrRes.status === 'fulfilled' ? (enrRes.value.data?.data || []) : [];
@@ -104,8 +136,11 @@ const StudentDashboardPage = () => {
         setSelectedEnrollment(null);
         setOverview({
           totalHoursApproved: 0,
+          targetHours: 480,
           totalLogsSubmitted: 0,
           approvedLogsCount: 0,
+          pendingLogsCount: 0,
+          rejectedLogsCount: 0,
           attendancePercentage: 0
         });
         setLogs([]);
@@ -125,14 +160,23 @@ const StudentDashboardPage = () => {
       setProfileForm({
         name: user.name || '',
         phone: user.phone || '',
-        organizationOrCollege: user.organizationOrCollege || ''
+        organizationOrCollege: user.organizationOrCollege || '',
+        enrollmentNumber: user.enrollmentNumber || ''
       });
     }
   }, [user]);
 
+  const handleSelectTrack = (enrollment) => {
+    if (!enrollment) return;
+    setSelectedEnrollment(enrollment);
+    setLogStatusFilter('ALL');
+    loadEnrollmentDetails(enrollment.id);
+  };
+
   const openCreateModal = () => {
     if (!selectedEnrollment) {
-      setWarningMsg('Please enroll in a course track first before logging daily work.');
+      setWarningMsg('Enroll in a course track first so we know which program to log your work under.');
+      setActiveTab('courses');
       return;
     }
     setEditingLogId(null);
@@ -152,12 +196,19 @@ const StudentDashboardPage = () => {
     setLearningOutcomes(log.learningOutcomes || '');
     setHoursLogged(String(log.hoursLogged || '8.00'));
     setGitCommit(log.gitCommitOrPrLink || '');
+    setWarningMsg('');
     setShowLogModal(true);
   };
 
   const handleLogSubmit = async (e) => {
     e.preventDefault();
     if (!selectedEnrollment) return;
+
+    if (taskDescription.trim().length < 5) {
+      setWarningMsg('Please describe the technical work completed (minimum 5 characters).');
+      return;
+    }
+
     setSubmittingLog(true);
     setFeedbackMsg('');
     setWarningMsg('');
@@ -167,24 +218,20 @@ const StudentDashboardPage = () => {
         enrollmentId: selectedEnrollment.id,
         logDate,
         taskDescription,
-        learningOutcomes,
+        learningOutcomes: learningOutcomes.trim(),
         hoursLogged: parseFloat(hoursLogged),
-        gitCommitOrPrLink: gitCommit
+        gitCommitOrPrLink: gitCommit.trim()
       };
 
       if (editingLogId) {
-        const res = await api.put(`/student/logs/${editingLogId}`, payload);
-        setLogs(logs.map((l) => (l.id === editingLogId ? res.data.data : l)));
-        setFeedbackMsg(`Work log #${editingLogId} updated and resubmitted for mentor verification.`);
+        await api.put(`/student/logs/${editingLogId}`, payload);
+        setFeedbackMsg(`Work log #${editingLogId} updated and resubmitted for mentor review.`);
       } else {
-        const res = await api.post('/student/logs', payload);
-        setLogs([res.data.data, ...logs]);
-        setOverview((prev) =>
-          prev ? { ...prev, totalLogsSubmitted: (prev.totalLogsSubmitted || 0) + 1 } : prev
-        );
-        setFeedbackMsg('Daily log submitted for mentor verification.');
+        await api.post('/student/logs', payload);
+        setFeedbackMsg('Daily work log submitted for mentor review.');
       }
 
+      await loadEnrollmentDetails(selectedEnrollment.id);
       setShowLogModal(false);
       setEditingLogId(null);
       setTaskDescription('');
@@ -193,7 +240,7 @@ const StudentDashboardPage = () => {
     } catch (err) {
       setWarningMsg(
         err.response?.data?.message ||
-          'Unable to save daily log. Please verify permissions and try again.'
+          'Unable to save daily log. Please verify inputs and try again.'
       );
     } finally {
       setSubmittingLog(false);
@@ -205,8 +252,12 @@ const StudentDashboardPage = () => {
     setFeedbackMsg('');
     try {
       await api.delete(`/student/logs/${logId}`);
-      setLogs(logs.filter((l) => l.id !== logId));
-      setFeedbackMsg(`Pending daily log #${logId} deleted.`);
+      if (selectedEnrollment) {
+        await loadEnrollmentDetails(selectedEnrollment.id);
+      } else {
+        setLogs(logs.filter((l) => l.id !== logId));
+      }
+      setFeedbackMsg(`Pending daily log #${logId} removed.`);
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to delete daily log.');
     }
@@ -215,10 +266,12 @@ const StudentDashboardPage = () => {
   const handleEnrollCourse = async (internshipId) => {
     setWarningMsg('');
     setFeedbackMsg('');
+    setEnrollingId(internshipId);
     try {
       const res = await api.post('/student/enroll', { internshipId });
       const newEnr = res.data.data;
-      setFeedbackMsg(res.data.message || 'Successfully enrolled in course track.');
+      setFeedbackMsg(res.data.message || 'Successfully enrolled in track.');
+      setSyllabusProgram(null);
       await fetchStudentData();
       if (newEnr) {
         setSelectedEnrollment(newEnr);
@@ -226,6 +279,8 @@ const StudentDashboardPage = () => {
       }
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to enroll in selected course.');
+    } finally {
+      setEnrollingId(null);
     }
   };
 
@@ -238,7 +293,7 @@ const StudentDashboardPage = () => {
       if (selectedEnrollment?.id === enrollmentId) {
         setSelectedEnrollment((prev) => ({ ...prev, completedModuleIds: updated.completedModuleIds }));
       }
-      setFeedbackMsg('Course module completion state updated.');
+      setFeedbackMsg('Module completion updated.');
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to update module progress.');
     }
@@ -249,10 +304,10 @@ const StudentDashboardPage = () => {
     setFeedbackMsg('');
     try {
       await api.delete(`/student/enrollments/${enrollmentId}`);
-      setFeedbackMsg(`Withdrawn from course enrollment #${enrollmentId}.`);
+      setFeedbackMsg(`Withdrawn from enrollment #${enrollmentId}.`);
       await fetchStudentData();
     } catch (err) {
-      setWarningMsg(err.response?.data?.message || 'Unable to withdraw from course.');
+      setWarningMsg(err.response?.data?.message || 'Unable to withdraw from track.');
     }
   };
 
@@ -269,12 +324,16 @@ const StudentDashboardPage = () => {
         subject: '',
         description: ''
       });
+<<<<<<< HEAD
       setFeedbackMsg(
         res.data?.message ||
           `Ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority} priority).`
       );
+=======
+      setFeedbackMsg(`Support ticket #${res.data.data.id} submitted.`);
+>>>>>>> 4414ca5 (Updated project changes)
     } catch (err) {
-      setWarningMsg(err.response?.data?.message || 'Unable to submit grievance.');
+      setWarningMsg(err.response?.data?.message || 'Unable to submit support ticket.');
     }
   };
 
@@ -284,11 +343,19 @@ const StudentDashboardPage = () => {
     setFeedbackMsg('');
     try {
       const res = await api.put('/auth/me', profileForm);
-      localStorage.setItem('digifox_user', JSON.stringify(res.data.data));
-      setFeedbackMsg('Student profile details updated successfully.');
+      updateUserProfile(res.data.data);
+      setFeedbackMsg('Your student profile has been updated.');
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Failed to update profile.');
     }
+  };
+
+  const handleCopyHash = (hash) => {
+    if (!hash || !navigator.clipboard) return;
+    navigator.clipboard.writeText(hash).then(() => {
+      setCopiedHash(hash);
+      setTimeout(() => setCopiedHash(''), 2000);
+    }).catch(() => {});
   };
 
   const activeCourse = selectedEnrollment?.internship;
@@ -299,53 +366,124 @@ const StudentDashboardPage = () => {
       ? Math.round((completedModuleIds.length / courseModules.length) * 100)
       : 0;
 
+  const targetHours = overview?.targetHours || 480;
+  const approvedHours = overview?.totalHoursApproved ?? 0;
+  const hoursProgressPct = Math.min(100, Math.round((approvedHours / targetHours) * 100));
+  const attendancePct = overview?.attendancePercentage ?? 0;
+
+  const filteredLogs = useMemo(() => {
+    if (logStatusFilter === 'ALL') return logs;
+    return logs.filter((l) => l.approvalStatus === logStatusFilter);
+  }, [logs, logStatusFilter]);
+
+  const journeyMilestones = [
+    { label: 'Track Enrolled', done: Boolean(selectedEnrollment) },
+    { label: 'Modules', done: courseModules.length > 0 && moduleProgressPct === 100, sub: `${moduleProgressPct}%` },
+    { label: '75%+ Attendance', done: Boolean(selectedEnrollment) && attendancePct >= 75, sub: `${attendancePct}%` },
+    { label: 'Certificate', done: myCertificates.some((c) => !c.isRevoked) }
+  ];
+
+  const getTabBadge = (tabId) => {
+    if (tabId === 'logbook') return logs.length;
+    if (tabId === 'courses') return enrollments.length;
+    if (tabId === 'credentials') return myCertificates.length;
+    return myGrievances.length;
+  };
+
   return (
-    <div className="min-h-screen bg-transparent py-10 text-slate-100">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-        {/* Top Welcome Header */}
-        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-6 border border-white/[0.08]">
-          <div>
-            <div className="text-xs uppercase font-bold tracking-widest text-[#e0a648] mb-1">
-              Student Intern Portal • ROLE_STUDENT Workspace
+        {/* EXCLUSIVE STUDENT HERO CARD */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#071c30]/95 via-[#09243d]/90 to-[#041221]/95 backdrop-blur-xl rounded-2xl border border-white/15 shadow-2xl p-6 sm:p-8 print:hidden">
+          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-[#9b6a1b] via-[#e0a648] to-[#9b6a1b]" />
+
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#f3c873] text-[11px] font-bold uppercase tracking-wider">
+                <GraduationCap className="w-3.5 h-3.5" />
+                <span>Student Workspace</span>
+                {user?.enrollmentNumber && (
+                  <span className="text-white/75 font-mono">• {user.enrollmentNumber}</span>
+                )}
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl font-extrabold font-heading tracking-tight text-white">
+                {user?.name || 'Student Intern'}
+              </h1>
+
+              <p className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>{user?.organizationOrCollege || selectedEnrollment?.user?.organizationOrCollege || 'Registered Engineering Student'}</span>
+                <span className="text-slate-500">•</span>
+                <span className="text-slate-300">{user?.email}</span>
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-heading">
-              Welcome back, {user?.name || 'Student Intern'}
-            </h1>
-            <p className="text-xs text-slate-300 mt-1">
-              {user?.organizationOrCollege || selectedEnrollment?.user?.organizationOrCollege || 'Registered Student Intern'}
-              {user?.enrollmentNumber ? ` • USN/ID: ${user.enrollmentNumber}` : ''}
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="btn-sheen h-10 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition shadow-md inline-flex items-center gap-2"
+              >
+                <PlusCircle className="w-4 h-4" /> Log Daily Work
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('courses')}
+                className="h-10 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-white text-xs font-semibold transition inline-flex items-center gap-2"
+              >
+                <BookOpen className="w-4 h-4 text-[#e0a648]" /> Explore Tracks
+              </button>
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={openCreateModal}
-              className="btn-sheen h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-semibold transition shadow inline-flex items-center gap-2"
-            >
-              <PlusCircle className="w-4 h-4" /> Log Daily Work
-            </button>
+          {/* Clean Student Milestone Bar */}
+          <div className="mt-6 pt-5 border-t border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {journeyMilestones.map((m, i) => (
+              <div
+                key={m.label}
+                className={`rounded-xl px-3.5 py-2.5 border flex items-center gap-2.5 text-xs ${
+                  m.done
+                    ? 'bg-emerald-500/10 border-emerald-400/35 text-emerald-200'
+                    : 'bg-[#041221]/60 border-white/10 text-slate-300'
+                }`}
+              >
+                <span
+                  className={`w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shrink-0 ${
+                    m.done ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  {m.done ? '✓' : i + 1}
+                </span>
+                <div className="min-w-0">
+                  <div className="font-bold truncate text-white">{m.label}</div>
+                  {m.sub && <div className="text-[11px] text-slate-400">{m.sub}</div>}
+                </div>
+              </div>
+            ))}
           </div>
-        </div>
+        </section>
 
-        {/* Role Belongings, Responsibilities & Authorization Panel */}
+        {/* Compact Collapsible Role Charter (Closed by default so Student UI stays clean) */}
         <RoleProfileBanner
           user={user}
           roleCode="ROLE_STUDENT"
           roleTitle="Technical Engineering Intern"
           department="Applied Engineering & Cloud Software Labs"
+          defaultExpanded={false}
           responsibilities={[
-            'Enroll in curriculum-mapped internship tracks and follow interconnected learning pathways',
-            'Complete structured course modules and maintain minimum 75% verified attendance',
-            'Submit authentic daily technical logs with Git commit or Pull Request URLs',
-            'Revise flagged logs upon mentor feedback and raise grievance tickets when blocked'
+            'Enroll in curriculum tracks, inspect module syllabi, and track module completion',
+            'Submit authentic daily technical logs with Git commit links and maintain 75%+ attendance',
+            'Revise rejected logs after mentor review and file support tickets when blocked',
+            'Review academic evaluator remarks and print your SHA-256 verifiable certificate'
           ]}
           permissions={[
             'COURSES_BROWSE_ENROLL',
+            'SYLLABUS_INSPECT',
             'MODULE_PROGRESS_UPDATE',
             'DAILY_LOGS_SELF_CRUD',
             'PERSONAL_ATTENDANCE_READ',
+            'CREDENTIALS_REMARKS_READ',
             'GRIEVANCE_SUBMIT_TRACK',
             'PROFILE_SELF_UPDATE'
           ]}
@@ -367,160 +505,193 @@ const StudentDashboardPage = () => {
           </div>
         )}
 
-        {/* Navigation Tabs */}
-        <div className="flex border-b border-white/15 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap">
-          {[
-            { id: 'logbook', label: `Daily Logbook & Progress (${logs.length})` },
-            { id: 'courses', label: `Courses & Interconnections (${enrollments.length} Enrolled)` },
-            { id: 'grievances', label: `Grievances & Profile (${myGrievances.length})` }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition shrink-0 ${
-                activeTab === tab.id ? 'text-[#e0a648]' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {tab.label}
-              {activeTab === tab.id && (
-                <motion.span
-                  layoutId="student-tab-underline"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#C68A2B]"
-                />
+        {/* Active Track Selector Bar + Executive Tab Pills */}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 print:hidden">
+          <div className="inline-flex p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1 overflow-x-auto">
+            {STUDENT_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.id;
+              const badgeCount = getTabBadge(tab.id);
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`relative px-4 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 whitespace-nowrap ${
+                    isActive ? 'text-slate-950' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="student-tab-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow"
+                    />
+                  )}
+                  <Icon className={`relative z-10 w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-[#e0a648]'}`} />
+                  <span className="relative z-10">{tab.label}</span>
+                  <span
+                    className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
+                      isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {badgeCount}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          {enrollments.length > 0 && (
+            <div className="bg-[#071c30]/80 backdrop-blur-xl rounded-xl border border-white/10 px-3.5 py-2 flex items-center gap-2.5 text-xs shrink-0">
+              <Sparkles className="w-3.5 h-3.5 text-[#e0a648] shrink-0" />
+              <span className="text-slate-400 font-medium">Track:</span>
+              {enrollments.length > 1 ? (
+                <select
+                  aria-label="Switch Active Track"
+                  value={selectedEnrollment?.id || ''}
+                  onChange={(e) => {
+                    const found = enrollments.find((item) => String(item.id) === e.target.value);
+                    if (found) handleSelectTrack(found);
+                  }}
+                  className="bg-[#041221] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white font-semibold focus:outline-none focus:border-[#C68A2B]"
+                >
+                  {enrollments.map((enr) => (
+                    <option className="bg-[#061e33] text-white" key={enr.id} value={enr.id}>
+                      {enr.internship?.title || `Track #${enr.id}`}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-bold text-white truncate max-w-[240px]">
+                  {selectedEnrollment?.internship?.title}
+                </span>
               )}
-            </button>
-          ))}
+            </div>
+          )}
         </div>
 
         {/* TAB 1: DAILY LOGBOOK & METRICS */}
         {activeTab === 'logbook' && (
           <div className="space-y-6">
             {!selectedEnrollment && (
-              <div className="bg-amber-500/15 backdrop-blur-md border border-amber-400/35 rounded-2xl p-6 text-center space-y-3">
-                <h3 className="text-base font-bold text-[#e0a648]">
-                  No Active Course Enrollment Found
+              <div className="bg-[#071c30]/85 backdrop-blur-xl border border-[#C68A2B]/40 rounded-2xl p-8 text-center space-y-3 shadow-xl">
+                <div className="w-12 h-12 rounded-2xl bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] flex items-center justify-center mx-auto">
+                  <GraduationCap className="w-6 h-6" />
+                </div>
+                <h3 className="text-lg font-extrabold text-white">
+                  Start Your Internship Track
                 </h3>
-                <p className="text-xs text-slate-200 max-w-lg mx-auto">
-                  Switch to the <strong>Courses & Interconnections</strong> tab or browse the catalog to enroll in a technical track and activate daily Git logging.
+                <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                  You have not enrolled in an internship track yet. Inspect course syllabi and enroll in your chosen track to unlock daily Git logging and attendance tracking.
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
+                <div className="flex flex-wrap justify-center gap-3 pt-1">
                   <button
                     type="button"
                     onClick={() => setActiveTab('courses')}
-                    className="btn-sheen inline-flex items-center gap-1.5 px-4 py-2 bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-bold rounded-lg transition"
+                    className="btn-sheen inline-flex items-center gap-2 px-5 py-2.5 bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold rounded-xl transition shadow"
                   >
-                    Enroll in a Course <ArrowRight className="w-3.5 h-3.5" />
+                    Browse &amp; Enroll in a Track <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <Link
                     to="/internships"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-bold rounded-lg transition"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-white/5 hover:bg-white/10 border border-white/15 text-white text-xs font-semibold rounded-xl transition"
                   >
-                    View Public Catalog
+                    Public Training Catalogue
                   </Link>
                 </div>
               </div>
             )}
 
-            {/* Metrics Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/[0.08] shadow-lg">
+            {/* Clean 4-Card KPI Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-5 rounded-2xl border border-white/10 shadow-lg space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Attendance Metric</span>
-                  <Clock className="w-5 h-5 text-slate-400" />
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Attendance Rate</span>
+                  <Clock className="w-4 h-4 text-[#e0a648]" />
                 </div>
-                <div className="text-3xl font-extrabold text-white mt-3">
-                  {overview?.attendancePercentage ?? 0}%
+                <div className="text-3xl font-extrabold text-white">{attendancePct}%</div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all ${attendancePct >= 75 ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                    style={{ width: `${Math.min(100, attendancePct)}%` }}
+                  />
                 </div>
-                {!selectedEnrollment ? (
-                  <div className="text-[11px] text-slate-400 font-medium mt-1">
-                    Enroll in a course to track attendance
-                  </div>
-                ) : (overview?.attendancePercentage ?? 0) >= 75 ? (
-                  <div className="text-[11px] text-emerald-400 font-semibold mt-1">
-                    ✓ Complies with 75% minimum attendance rule
-                  </div>
-                ) : (
-                  <div className="text-[11px] text-amber-300 font-semibold mt-1">
-                    Below 75% minimum attendance threshold
-                  </div>
-                )}
-              </div>
-
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/[0.08] shadow-lg">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Approved Work Hours</span>
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                </div>
-                <div className="text-3xl font-extrabold text-white mt-3">
-                  {overview?.totalHoursApproved ?? 0} hrs
-                </div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  Target requirement: 480 technical hours
+                <div className={`text-[11px] font-medium ${!selectedEnrollment ? 'text-slate-400' : attendancePct >= 75 ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  {!selectedEnrollment ? 'No active track' : attendancePct >= 75 ? 'Meets 75% attendance target' : 'Target: 75% minimum'}
                 </div>
               </div>
 
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/[0.08] shadow-lg">
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-5 rounded-2xl border border-white/10 shadow-lg space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Daily Logs Verified</span>
-                  <BookOpen className="w-5 h-5 text-[#C68A2B]" />
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Approved Hours</span>
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 </div>
-                <div className="text-3xl font-extrabold text-white mt-3">
-                  {overview?.approvedLogsCount ?? 0} {(overview?.approvedLogsCount ?? 0) === 1 ? 'Log' : 'Logs'}
+                <div className="text-3xl font-extrabold text-white">{approvedHours} <span className="text-sm font-semibold text-slate-400">/ {targetHours}h</span></div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full bg-[#C68A2B] transition-all" style={{ width: `${hoursProgressPct}%` }} />
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1">
-                  {logs.length} total submitted • Course Modules: {moduleProgressPct}%
+                <div className="text-[11px] text-slate-400">{hoursProgressPct}% completed toward capstone</div>
+              </div>
+
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-5 rounded-2xl border border-white/10 shadow-lg space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Syllabus Progress</span>
+                  <BookOpen className="w-4 h-4 text-teal-300" />
+                </div>
+                <div className="text-3xl font-extrabold text-white">{moduleProgressPct}%</div>
+                <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                  <div className="h-full rounded-full bg-teal-400 transition-all" style={{ width: `${moduleProgressPct}%` }} />
+                </div>
+                <div className="text-[11px] text-slate-400">
+                  {completedModuleIds.length} of {courseModules.length} modules completed
                 </div>
               </div>
 
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/[0.08] shadow-lg">
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-5 rounded-2xl border border-white/10 shadow-lg space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Enrollment Status</span>
-                  <Award className="w-5 h-5 text-[#C68A2B]" />
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Work Logs Status</span>
+                  <Award className="w-4 h-4 text-[#e0a648]" />
                 </div>
-                <div className={`text-2xl font-extrabold mt-3 ${selectedEnrollment ? 'text-emerald-400' : 'text-slate-400'}`}>
-                  {selectedEnrollment ? selectedEnrollment.status : 'NOT ENROLLED'}
+                <div className="text-3xl font-extrabold text-white">{overview?.approvedLogsCount ?? 0} <span className="text-sm font-semibold text-slate-400">Verified</span></div>
+                <div className="text-[11px] text-slate-300">
+                  {logs.length} total • {overview?.pendingLogsCount ?? logs.filter(l => l.approvalStatus === 'PENDING').length} pending
+                  {(overview?.rejectedLogsCount ?? 0) > 0 && (
+                    <span className="text-red-300 font-semibold"> • {overview.rejectedLogsCount} need revision</span>
+                  )}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-1 truncate">
-                  Mentor: {selectedEnrollment?.mentorName?.split(',')[0] || (selectedEnrollment ? 'Lead Mentor' : 'None')}
+                <div className="text-[11px] text-slate-400 truncate">
+                  Status: <span className="text-white font-semibold">{selectedEnrollment ? selectedEnrollment.status : 'NOT ENROLLED'}</span>
                 </div>
               </div>
             </div>
 
-            {/* Daily Logbook Table with Edit & Delete CRUD */}
-            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/[0.08] shadow-xl overflow-hidden">
-              <div className="p-6 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-4">
+            {/* Verifiable Technical Logbook */}
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/10 shadow-xl overflow-hidden">
+              <div className="p-5 sm:p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-white">Verifiable Technical Logbook</h2>
+                  <h2 className="text-base sm:text-lg font-bold text-white">Daily Technical Logbook</h2>
                   <span className="text-xs text-slate-400">
-                    Create, revise pending/flagged entries, or remove mistaken pending logs
+                    Submit daily engineering tasks with Git proof. Approved entries lock permanently for audit integrity.
                   </span>
                 </div>
-                {enrollments.length > 1 ? (
-                  <select
-                    aria-label="Select Enrolled Internship Track"
-                    value={selectedEnrollment?.id || ''}
-                    onChange={(e) => {
-                      const found = enrollments.find((item) => String(item.id) === e.target.value);
-                      if (found) {
-                        setSelectedEnrollment(found);
-                        loadEnrollmentDetails(found.id);
-                      }
-                    }}
-                    className="text-xs font-bold text-slate-200 bg-[#041221]/85 px-3 py-1.5 rounded-lg border border-white/10 focus:outline-none focus:border-[#C68A2B]"
-                  >
-                    {enrollments.map((enr) => (
-                      <option className="bg-[#061e33] text-white" key={enr.id} value={enr.id}>
-                        Track: {enr.internship?.title || `Enrollment #${enr.id}`}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="text-xs font-medium text-slate-300 bg-white/[0.05] px-3 py-1.5 rounded-lg border border-white/[0.08]">
-                    Track: {selectedEnrollment?.internship?.title || 'No Active Track'}
-                  </span>
-                )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {['ALL', 'PENDING', 'APPROVED', 'REJECTED'].map((statusKey) => (
+                    <button
+                      key={statusKey}
+                      type="button"
+                      onClick={() => setLogStatusFilter(statusKey)}
+                      className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition border ${
+                        logStatusFilter === statusKey
+                          ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                          : 'bg-[#041221]/80 border-white/15 text-slate-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {statusKey}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="overflow-x-auto">
@@ -528,18 +699,18 @@ const StudentDashboardPage = () => {
                   <thead className="bg-[#041221]/80 text-slate-300 uppercase tracking-wider border-b border-white/10 font-bold">
                     <tr>
                       <th className="py-3.5 px-6">Date</th>
-                      <th className="py-3.5 px-6">Technical Tasks Completed</th>
+                      <th className="py-3.5 px-6">Work Completed &amp; Outcomes</th>
                       <th className="py-3.5 px-6">Hours</th>
-                      <th className="py-3.5 px-6">Git Evidence</th>
-                      <th className="py-3.5 px-6">Status & Feedback</th>
+                      <th className="py-3.5 px-6">Git Proof</th>
+                      <th className="py-3.5 px-6">Status &amp; Mentor Note</th>
                       <th className="py-3.5 px-6 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/10">
-                    {logs.length > 0 ? (
-                      logs.map((log) => (
+                    {filteredLogs.length > 0 ? (
+                      filteredLogs.map((log) => (
                         <tr key={log.id} className="hover:bg-white/5 transition-colors">
-                          <td className="py-4 px-6 font-semibold text-slate-200 whitespace-nowrap">
+                          <td className="py-4 px-6 font-mono font-semibold text-slate-200 whitespace-nowrap">
                             {log.logDate}
                           </td>
                           <td className="py-4 px-6 max-w-md">
@@ -559,12 +730,12 @@ const StudentDashboardPage = () => {
                                 href={log.gitCommitOrPrLink}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="inline-flex items-center gap-1 text-[#e0a648] hover:underline font-mono text-[11px]"
+                                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[#e0a648] hover:bg-white/10 font-mono text-[11px]"
                               >
-                                <GitCommit className="w-3.5 h-3.5 text-[#C68A2B]" /> view commit
+                                <GitCommit className="w-3.5 h-3.5 text-[#C68A2B]" /> Commit
                               </a>
                             ) : (
-                              <span className="text-slate-500 text-[11px]">N/A</span>
+                              <span className="text-slate-500 text-[11px]">No link</span>
                             )}
                           </td>
                           <td className="py-4 px-6">
@@ -572,7 +743,7 @@ const StudentDashboardPage = () => {
                               className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-1 ${
                                 log.approvalStatus === 'APPROVED'
                                   ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                                  : log.approvalStatus === 'REJECTED'
+                                  : log.approvalStatus === 'REJECTED' || log.approvalStatus === 'FLAGGED'
                                   ? 'bg-red-500/20 text-red-300 border border-red-400/30'
                                   : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                               }`}
@@ -589,10 +760,13 @@ const StudentDashboardPage = () => {
                                 <button
                                   type="button"
                                   onClick={() => openEditLogModal(log)}
-                                  className="p-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 text-slate-200"
+                                  className="px-2.5 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/15 text-slate-200 inline-flex items-center gap-1"
                                   title="Edit / Revise Log"
                                 >
                                   <Edit3 className="w-3.5 h-3.5" />
+                                  {(log.approvalStatus === 'REJECTED' || log.approvalStatus === 'FLAGGED') && (
+                                    <span className="text-[10px] font-bold text-amber-300">Revise</span>
+                                  )}
                                 </button>
                                 <button
                                   type="button"
@@ -604,18 +778,22 @@ const StudentDashboardPage = () => {
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[10px] font-semibold text-slate-400">Locked</span>
+                              <span className="text-[10px] font-semibold text-slate-400">Verified</span>
                             )}
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="6" className="py-10 text-center text-slate-400">
-                          <div className="max-w-sm mx-auto space-y-1">
-                            <p className="font-semibold text-slate-200 text-xs">No technical work logs submitted yet</p>
+                        <td colSpan="6" className="py-12 text-center text-slate-400">
+                          <div className="max-w-sm mx-auto space-y-2">
+                            <p className="font-semibold text-slate-200 text-xs">
+                              {logs.length === 0 ? 'No daily logs submitted yet' : `No ${logStatusFilter.toLowerCase()} logs found`}
+                            </p>
                             <p className="text-[11px] text-slate-400">
-                              Click "Log Daily Work" above to submit daily tasks and Git commit links.
+                              {logs.length === 0
+                                ? 'Click "Log Daily Work" to record today’s engineering progress and Git commit link.'
+                                : 'Try switching the status filter back to ALL.'}
                             </p>
                           </div>
                         </td>
@@ -628,33 +806,39 @@ const StudentDashboardPage = () => {
           </div>
         )}
 
-        {/* TAB 2: COURSES, MODULES & INTERCONNECTIONS */}
+        {/* TAB 2: COURSES, MODULES, SYLLABI & INTERCONNECTIONS */}
         {activeTab === 'courses' && (
           <div className="space-y-8">
-            {/* Enrolled Course Modules & Pathway Interconnections */}
             {selectedEnrollment && activeCourse && (
               <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl p-6 sm:p-8 space-y-6">
                 <div className="flex flex-wrap items-start justify-between gap-4 border-b border-white/10 pb-5">
                   <div>
                     <span className="text-[10px] font-mono font-bold px-2.5 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
-                      ACTIVE ENROLLED COURSE • {activeCourse.curriculumCode}
+                      ACTIVE TRACK • {activeCourse.curriculumCode}
                     </span>
                     <h2 className="text-xl font-extrabold text-white mt-2">{activeCourse.title}</h2>
                     <p className="text-xs text-slate-300 mt-0.5">{activeCourse.technology} • {activeCourse.duration}</p>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <div className="text-right">
-                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Module Progress</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="text-right pr-2">
+                      <span className="text-[10px] font-bold uppercase text-slate-400 block">Modules Complete</span>
                       <span className="text-lg font-extrabold text-[#e0a648]">{moduleProgressPct}%</span>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => setSyllabusProgram(activeCourse)}
+                      className="px-3.5 py-2 rounded-xl border border-white/15 bg-[#041221]/80 hover:bg-white/10 text-white text-xs font-bold transition inline-flex items-center gap-1.5"
+                    >
+                      <BookOpen className="w-3.5 h-3.5 text-[#C68A2B]" /> Full Syllabus
+                    </button>
                     {selectedEnrollment.status !== 'COMPLETED' && (
                       <button
                         type="button"
                         onClick={() => handleWithdrawEnrollment(selectedEnrollment.id)}
-                        className="px-3.5 py-2 rounded-lg border border-red-400/35 bg-red-500/10 text-red-200 hover:bg-red-500/20 text-xs font-bold transition"
+                        className="px-3.5 py-2 rounded-xl border border-red-400/35 bg-red-500/10 text-red-200 hover:bg-red-500/20 text-xs font-bold transition"
                       >
-                        Withdraw Track
+                        Withdraw
                       </button>
                     )}
                   </div>
@@ -664,7 +848,7 @@ const StudentDashboardPage = () => {
                   {/* Course Modules Checklist */}
                   <div className="lg:col-span-7 space-y-3">
                     <h3 className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
-                      Course Syllabus Modules (Click to Mark Completed)
+                      Syllabus Checklist (Click a module to mark completed)
                     </h3>
                     {courseModules.map((mod, idx) => {
                       const done = completedModuleIds.includes(mod.id);
@@ -680,18 +864,20 @@ const StudentDashboardPage = () => {
                           }`}
                         >
                           <div className="flex items-start gap-3">
-                            <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${done ? 'text-emerald-400' : 'text-slate-500'}`} />
+                            <span className={`w-6 h-6 rounded-lg font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                              done ? 'bg-emerald-500 text-slate-950' : 'bg-white/10 text-slate-300'
+                            }`}>
+                              {done ? '✓' : `0${idx + 1}`}
+                            </span>
                             <div>
-                              <div className="text-xs font-bold">
-                                Module {idx + 1}: {mod.title}
-                              </div>
-                              <div className="text-[11px] text-slate-400">Allocated Effort: {mod.hours} Hours</div>
+                              <div className="text-xs font-bold">{mod.title}</div>
+                              <div className="text-[11px] text-slate-400 mt-0.5">Estimated Effort: {mod.hours} Hours</div>
                             </div>
                           </div>
-                          <span className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded ${
+                          <span className={`text-[10px] font-bold uppercase px-2.5 py-1 rounded-lg shrink-0 ${
                             done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 border border-white/15 text-slate-300'
                           }`}>
-                            {done ? 'Completed' : 'In Progress'}
+                            {done ? 'Completed' : 'Mark Done'}
                           </span>
                         </button>
                       );
@@ -701,11 +887,11 @@ const StudentDashboardPage = () => {
                   {/* Course Pathway Interconnections */}
                   <div className="lg:col-span-5 bg-[#041221]/75 p-5 rounded-xl border border-white/10 space-y-4 text-xs">
                     <div className="font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-                      <GitBranch className="w-4 h-4 text-[#C68A2B]" /> Course Pathway Interconnections
+                      <GitBranch className="w-4 h-4 text-[#C68A2B]" /> Learning Pathway
                     </div>
 
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-400 block mb-1">Prerequisite Courses:</span>
+                      <span className="text-[11px] font-semibold text-slate-400 block mb-1.5">Recommended Prerequisites:</span>
                       {(activeCourse.interconnections?.prerequisites || []).length > 0 ? (
                         activeCourse.interconnections.prerequisites.map((p) => (
                           <div key={p.id} className="p-2.5 rounded-lg bg-white/5 border border-white/10 mb-1.5 font-semibold text-white">
@@ -713,12 +899,12 @@ const StudentDashboardPage = () => {
                           </div>
                         ))
                       ) : (
-                        <div className="text-[11px] text-slate-400 italic">Entry-level foundation track (No prior track required)</div>
+                        <div className="text-[11px] text-slate-400 italic">Entry-level foundation track (no prerequisite track needed)</div>
                       )}
                     </div>
 
                     <div>
-                      <span className="text-[11px] font-semibold text-slate-400 block mb-1">Recommended Next Interconnected Courses:</span>
+                      <span className="text-[11px] font-semibold text-slate-400 block mb-1.5">Next Interconnected Tracks:</span>
                       {(activeCourse.interconnections?.nextTracks || []).length > 0 ? (
                         activeCourse.interconnections.nextTracks.map((n) => (
                           <div key={n.id} className="p-2.5 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/35 mb-1.5 flex items-center justify-between gap-2">
@@ -741,7 +927,7 @@ const StudentDashboardPage = () => {
 
                     {activeCourse.interconnections?.linkedService && (
                       <div className="pt-2 border-t border-white/10">
-                        <span className="text-[11px] font-semibold text-slate-400 block mb-1">Linked Enterprise Practice:</span>
+                        <span className="text-[11px] font-semibold text-slate-400 block mb-1">Industry Practice Area:</span>
                         <Link
                           to={`/services#${activeCourse.interconnections.linkedService.id}`}
                           className="inline-flex items-center gap-1.5 font-bold text-[#e0a648] hover:underline"
@@ -756,45 +942,72 @@ const StudentDashboardPage = () => {
               </div>
             )}
 
-            {/* Available Courses Directory for Direct Enrollment */}
+            {/* Available Courses Directory */}
             <div className="space-y-4">
-              <h3 className="text-lg font-bold text-white">Available Courses & Pathway Enrollment</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-lg font-bold text-white">All Internship Tracks &amp; Syllabi</h3>
+                <span className="text-xs text-slate-400">{catalogCourses.length} tracks available</span>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {catalogCourses.map((course) => {
-                  const isEnrolled = enrollments.some((e) => e.internship?.id === course.id);
+                  const matchingEnrollment = enrollments.find((e) => e.internship?.id === course.id);
+                  const isActiveSelected = selectedEnrollment?.internship?.id === course.id;
                   return (
-                    <div key={course.id} className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] p-6 shadow-lg flex flex-col justify-between space-y-4">
-                      <div className="space-y-2">
+                    <div
+                      key={course.id}
+                      className={`bg-[#071c30]/80 backdrop-blur-xl rounded-2xl border p-6 shadow-lg flex flex-col justify-between space-y-4 transition ${
+                        isActiveSelected ? 'border-[#C68A2B]/70 ring-1 ring-[#C68A2B]/25' : 'border-white/10 hover:border-white/20'
+                      }`}
+                    >
+                      <div className="space-y-2.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-medium px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-200">
+                          <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-slate-200">
                             {course.technology}
                           </span>
                           <span className="font-mono text-[10px] text-slate-400 font-medium">{course.curriculumCode}</span>
                         </div>
                         <h4 className="text-base font-bold text-white">{course.title}</h4>
-                        <p className="text-xs text-slate-300">{course.description}</p>
+                        <p className="text-xs text-slate-300 leading-relaxed">{course.description}</p>
                         {(course.interconnections?.nextTracks || []).length > 0 && (
-                          <div className="text-[11px] text-slate-300 font-semibold pt-1">
+                          <div className="text-[11px] text-[#e0a648] font-medium pt-0.5">
                             Leads to → {course.interconnections.nextTracks.map(n => n.title).join(', ')}
                           </div>
                         )}
                       </div>
 
-                      <div className="pt-3 border-t border-white/10 flex items-center justify-between">
+                      <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs text-slate-400 font-semibold">{course.duration} • {(course.modules || []).length} Modules</span>
-                        {isEnrolled ? (
-                          <span className="text-xs font-bold text-emerald-300 bg-emerald-500/15 px-3 py-1.5 rounded-lg border border-emerald-400/30">
-                            ✓ Enrolled
-                          </span>
-                        ) : (
+                        <div className="flex items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => handleEnrollCourse(course.id)}
-                            className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-bold transition"
+                            onClick={() => setSyllabusProgram(course)}
+                            className="px-3 py-1.5 rounded-lg bg-[#041221]/85 hover:bg-white/10 border border-white/15 text-xs font-semibold text-slate-200 transition"
                           >
-                            Enroll Now
+                            View Syllabus
                           </button>
-                        )}
+                          {matchingEnrollment ? (
+                            <button
+                              type="button"
+                              onClick={() => handleSelectTrack(matchingEnrollment)}
+                              className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border transition ${
+                                isActiveSelected
+                                  ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35'
+                                  : 'text-[#e0a648] bg-[#C68A2B]/15 border-[#C68A2B]/40 hover:bg-[#C68A2B]/25'
+                              }`}
+                            >
+                              {isActiveSelected ? '✓ Active Track' : 'Switch Track'}
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handleEnrollCourse(course.id)}
+                              disabled={enrollingId === course.id}
+                              className="btn-sheen px-4 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition disabled:opacity-60"
+                            >
+                              {enrollingId === course.id ? 'Enrolling...' : 'Enroll Now'}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
@@ -804,62 +1017,260 @@ const StudentDashboardPage = () => {
           </div>
         )}
 
-        {/* TAB 3: MY GRIEVANCES & SELF PROFILE CRUD */}
+        {/* TAB 3: CREDENTIALS, GRADUATION READINESS & EVALUATOR FEEDBACK */}
+        {activeTab === 'credentials' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-6">
+              {/* Earned SHA-256 Certificates */}
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <Award className="w-5 h-5 text-[#C68A2B]" />
+                    <h2 className="text-base font-bold text-white">Your Verifiable Certificates</h2>
+                  </div>
+                  <span className="text-xs text-slate-400">{myCertificates.length} Issued</span>
+                </div>
+
+                {myCertificates.length === 0 ? (
+                  <div className="bg-[#041221]/70 rounded-xl p-8 text-center space-y-2 border border-white/10">
+                    <FileCheck2 className="w-9 h-9 text-slate-500 mx-auto" />
+                    <p className="text-sm font-bold text-white">Certificate Pending Completion</p>
+                    <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                      Finish your syllabus modules, maintain at least 75% verified attendance, and submit your daily Git logs for mentor review to earn your SHA-256 credential.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {myCertificates.map((cert) => (
+                      <div
+                        key={cert.id || cert.certificateId}
+                        className="relative overflow-hidden bg-gradient-to-br from-[#06182b] via-[#08223d] to-[#041221] rounded-2xl border-2 border-[#C68A2B]/60 p-6 space-y-4 shadow-xl"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div>
+                            <span className="font-mono text-xs font-bold text-[#e0a648]">{cert.certificateId}</span>
+                            <h3 className="text-lg font-extrabold text-white mt-0.5">{cert.internshipTitle}</h3>
+                            <p className="text-xs text-slate-300 mt-1">
+                              Project: <strong className="text-white">{cert.projectTitle}</strong> • Grade:{' '}
+                              <strong className="text-emerald-300">{cert.gradeOrEvaluation}</strong>
+                            </p>
+                          </div>
+                          <span className={`px-3 py-1 rounded-full text-[10px] font-bold uppercase ${
+                            cert.isRevoked
+                              ? 'bg-red-500/20 text-red-300 border border-red-400/30'
+                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                          }`}>
+                            {cert.isRevoked ? 'REVOKED' : 'VERIFIED ACTIVE'}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs bg-white/[0.04] p-3.5 rounded-xl border border-white/10">
+                          <div>
+                            <span className="text-slate-400 block text-[11px]">Issue Date</span>
+                            <strong className="text-white">{cert.issueDate}</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[11px]">Approved Hours</span>
+                            <strong className="text-white">{cert.totalHoursCompleted} hrs</strong>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block text-[11px]">Technology Domain</span>
+                            <strong className="text-white">{cert.technologyDomain}</strong>
+                          </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] font-bold uppercase text-slate-400 block">SHA-256 Verification Hash</span>
+                          <div className="flex items-center gap-2 bg-black/35 p-2.5 rounded-xl border border-white/10">
+                            <code className="text-[11px] font-mono text-[#e0a648] break-all flex-1">{cert.uniqueHash}</code>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyHash(cert.uniqueHash)}
+                              className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] font-semibold inline-flex items-center gap-1 shrink-0"
+                            >
+                              <Copy className="w-3 h-3" />
+                              {copiedHash === cert.uniqueHash ? 'Copied' : 'Copy'}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => window.print()}
+                            className="h-9 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shadow"
+                          >
+                            <Printer className="w-3.5 h-3.5" /> Print Credential
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Official Evaluator Remarks */}
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                  <div className="flex items-center gap-2">
+                    <ClipboardCheck className="w-5 h-5 text-[#C68A2B]" />
+                    <h2 className="text-base font-bold text-white">Academic Evaluator Remarks</h2>
+                  </div>
+                  <span className="text-xs text-slate-400">{myRemarks.length} Remarks</span>
+                </div>
+
+                {myRemarks.length === 0 ? (
+                  <p className="text-xs text-slate-400">
+                    No academic evaluation remarks have been recorded yet by your institutional evaluator.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {myRemarks.map((rem) => (
+                      <div key={rem.id} className="bg-[#041221]/75 border border-white/10 rounded-xl p-4 space-y-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <strong className="text-white">{rem.internshipTitle}</strong>
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-mono text-[10px] font-bold">
+                            {rem.recommendation}
+                          </span>
+                        </div>
+                        <p className="text-slate-200 leading-relaxed">{rem.remarkText}</p>
+                        <div className="text-[11px] text-slate-400">
+                          Evaluator: {rem.evaluatorName} {rem.createdAt ? `• ${new Date(rem.createdAt).toLocaleDateString()}` : ''}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Graduation & Capstone Readiness Checklist */}
+            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl p-6 space-y-5">
+              <div>
+                <h2 className="text-base font-bold text-white">Completion Readiness Checklist</h2>
+                <p className="text-xs text-slate-400 mt-1">
+                  Requirements for issuing your official SHA-256 internship certificate
+                </p>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                {[
+                  {
+                    label: 'Enrolled in Active Internship Track',
+                    done: Boolean(selectedEnrollment),
+                    detail: selectedEnrollment ? selectedEnrollment.internship?.title : 'Select and enroll in a track'
+                  },
+                  {
+                    label: 'Minimum 75% Verified Attendance',
+                    done: Boolean(selectedEnrollment) && attendancePct >= 75,
+                    detail: `Current: ${attendancePct}% (minimum 75% required)`
+                  },
+                  {
+                    label: '480 Approved Technical Hours',
+                    done: approvedHours >= targetHours,
+                    detail: `${approvedHours} / ${targetHours} mentor-approved hours`
+                  },
+                  {
+                    label: '100% Syllabus Modules Completed',
+                    done: courseModules.length > 0 && moduleProgressPct === 100,
+                    detail: `${completedModuleIds.length} / ${courseModules.length} modules completed (${moduleProgressPct}%)`
+                  },
+                  {
+                    label: 'SHA-256 Credential Published',
+                    done: myCertificates.some((c) => !c.isRevoked),
+                    detail: myCertificates.length > 0 ? 'Certificate published on verifiable ledger' : 'Issued by Corporate Admin upon completion'
+                  }
+                ].map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3.5 rounded-xl border flex items-start gap-3 ${
+                      item.done ? 'bg-emerald-500/10 border-emerald-400/30' : 'bg-[#041221]/70 border-white/10'
+                    }`}
+                  >
+                    <CheckCircle2 className={`w-4 h-4 shrink-0 mt-0.5 ${item.done ? 'text-emerald-400' : 'text-slate-500'}`} />
+                    <div>
+                      <strong className="text-white block">{item.label}</strong>
+                      <span className="text-[11px] text-slate-300">{item.detail}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: SUPPORT / GRIEVANCES & STUDENT PROFILE */}
         {activeTab === 'grievances' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Submit & Track Grievances */}
             <div className="lg:col-span-7 space-y-6">
               <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg p-6 space-y-4">
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <ShieldAlert className="w-5 h-5 text-[#C68A2B]" /> Submit Grievance Ticket
+                  <ShieldAlert className="w-5 h-5 text-[#C68A2B]" /> Student Support &amp; Grievance Desk
                 </h2>
                 <form onSubmit={handleGrievanceSubmit} className="space-y-3 text-xs">
                   <div>
                     <select
                       value={grievanceForm.category}
                       onChange={(e) => setGrievanceForm({ ...grievanceForm, category: e.target.value })}
+<<<<<<< HEAD
                       className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+=======
+                      className="px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+>>>>>>> 4414ca5 (Updated project changes)
                     >
                       <option className="bg-[#061e33] text-white" value="TECHNICAL_MENTORSHIP">Technical Mentorship</option>
-                      <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance & Daily Logs</option>
-                      <option className="bg-[#061e33] text-white" value="CERTIFICATION">Certificate & Credits</option>
+                      <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance &amp; Daily Logs</option>
+                      <option className="bg-[#061e33] text-white" value="CERTIFICATION">Certificate &amp; Credits</option>
                       <option className="bg-[#061e33] text-white" value="OTHER">General Concern</option>
                     </select>
+<<<<<<< HEAD
+=======
+                    <select
+                      value={grievanceForm.priority}
+                      onChange={(e) => setGrievanceForm({ ...grievanceForm, priority: e.target.value })}
+                      className="px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+                    >
+                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority</option>
+                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority</option>
+                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority</option>
+                    </select>
+>>>>>>> 4414ca5 (Updated project changes)
                   </div>
                   <input
                     type="text"
                     required
-                    placeholder="Grievance subject..."
+                    placeholder="Short summary of your issue or blocker..."
                     value={grievanceForm.subject}
                     onChange={(e) => setGrievanceForm({ ...grievanceForm, subject: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                   <textarea
                     required
                     rows={3}
-                    placeholder="Detailed explanation..."
+                    placeholder="Explain clearly how our mentor or support team can help..."
                     value={grievanceForm.description}
                     onChange={(e) => setGrievanceForm({ ...grievanceForm, description: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                   />
                   <button
                     type="submit"
-                    className="btn-sheen px-5 py-2.5 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition"
+                    className="btn-sheen px-5 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider transition"
                   >
-                    Submit Ticket
+                    Submit Support Ticket
                   </button>
                 </form>
               </div>
 
               <div className="space-y-3">
-                <h3 className="text-sm font-bold text-white">My Grievance Tickets ({myGrievances.length})</h3>
+                <h3 className="text-sm font-bold text-white">My Support Tickets ({myGrievances.length})</h3>
                 {myGrievances.length === 0 ? (
                   <div className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-xl border border-white/15 text-xs text-slate-400 text-center">
-                    No grievance tickets submitted.
+                    No support or grievance tickets submitted yet.
                   </div>
                 ) : (
                   myGrievances.map((g) => (
                     <div key={g.id} className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 space-y-2 text-xs">
+<<<<<<< HEAD
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-mono font-bold text-[#e0a648]">
@@ -878,9 +1289,25 @@ const StudentDashboardPage = () => {
                         <span>Category: <strong className="text-slate-200">{g.category}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
                       </div>
+=======
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-white">#{g.id} — {g.subject}</strong>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">
+                            {g.priority}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                          }`}>
+                            {g.status}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-slate-300 leading-relaxed">{g.description}</p>
+>>>>>>> 4414ca5 (Updated project changes)
                       {g.adminResponse && (
-                        <div className="bg-[#C68A2B]/15 p-2.5 rounded border border-[#C68A2B]/35 text-slate-200">
-                          <strong className="text-[#e0a648]">Ombudsman Response:</strong> {g.adminResponse}
+                        <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200">
+                          <strong className="text-[#e0a648]">Response:</strong> {g.adminResponse}
                         </div>
                       )}
                     </div>
@@ -892,7 +1319,7 @@ const StudentDashboardPage = () => {
             {/* Update Student Profile */}
             <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg p-6 space-y-4">
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                <UserCheck className="w-5 h-5 text-[#C68A2B]" /> Update Intern Belongings & Profile
+                <UserCheck className="w-5 h-5 text-[#C68A2B]" /> Student Profile &amp; Academic ID
               </h2>
               <form onSubmit={handleProfileSave} className="space-y-3.5 text-xs">
                 <div>
@@ -902,7 +1329,7 @@ const StudentDashboardPage = () => {
                     required
                     value={profileForm.name}
                     onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
                 <div>
@@ -911,7 +1338,7 @@ const StudentDashboardPage = () => {
                     type="tel"
                     value={profileForm.phone}
                     onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
                 <div>
@@ -920,12 +1347,21 @@ const StudentDashboardPage = () => {
                     type="text"
                     value={profileForm.organizationOrCollege}
                     onChange={(e) => setProfileForm({ ...profileForm, organizationOrCollege: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#C68A2B]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-200 uppercase mb-1">USN / Roll Number</label>
+                  <input
+                    type="text"
+                    value={profileForm.enrollmentNumber}
+                    onChange={(e) => setProfileForm({ ...profileForm, enrollmentNumber: e.target.value.toUpperCase() })}
+                    className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl font-mono uppercase text-white focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition"
+                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider transition"
                 >
                   Save Profile Changes
                 </button>
@@ -933,6 +1369,16 @@ const StudentDashboardPage = () => {
             </div>
           </div>
         )}
+
+        {/* Modal: Inspect Course Syllabus */}
+        <CourseOverviewModal
+          isOpen={Boolean(syllabusProgram)}
+          onClose={() => setSyllabusProgram(null)}
+          program={syllabusProgram}
+          onEnroll={handleEnrollCourse}
+          isStudentAuthenticated={true}
+          enrolling={enrollingId === syllabusProgram?.id}
+        />
 
         {/* Modal: Create / Edit Daily Work Log */}
         {showLogModal && createPortal(

@@ -1,11 +1,17 @@
 package com.digifoxneo.portal.controller;
 
 import com.digifoxneo.portal.dto.ApiResponse;
+import com.digifoxneo.portal.entity.ServiceEnquiry;
+import com.digifoxneo.portal.exception.BadRequestException;
+import com.digifoxneo.portal.repository.ServiceEnquiryRepository;
+import com.digifoxneo.portal.service.EmailService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -17,6 +23,15 @@ import java.util.Map;
 @RequestMapping("/api/v1/company")
 @Tag(name = "8. Corporate Profile & Services Showcase", description = "Public enterprise services, corporate statutory credentials, and compliance disclosures.")
 public class CompanyProfileController {
+
+    private final EmailService emailService;
+    private final ServiceEnquiryRepository serviceEnquiryRepository;
+
+    public CompanyProfileController(EmailService emailService,
+                                    ServiceEnquiryRepository serviceEnquiryRepository) {
+        this.emailService = emailService;
+        this.serviceEnquiryRepository = serviceEnquiryRepository;
+    }
 
     @Value("${digifox.company.name:DIGIFOX NEO TECHNOLOGIES}")
     private String companyName;
@@ -109,6 +124,57 @@ public class CompanyProfileController {
         );
 
         return ResponseEntity.ok(ApiResponse.success(services));
+    }
+
+    @PostMapping("/enquire")
+    @Operation(summary = "Submit Corporate or Program Enquiry", description = "Dispatches a portal enquiry email notification via configured SMTP.")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> submitEnquiry(@RequestBody Map<String, Object> payload) {
+        String name = firstNonBlank(payload.get("name"), payload.get("fullName"));
+        String email = firstNonBlank(payload.get("email"));
+        String phone = firstNonBlank(payload.get("phone"), payload.get("mobile"));
+        String organization = firstNonBlank(payload.get("organization"), payload.get("collegeName"));
+        String subject = firstNonBlank(payload.get("subject"));
+        String message = firstNonBlank(payload.get("message"));
+
+        String serviceTitle = firstNonBlank(payload.get("serviceTitle"), subject, "Our Services");
+
+        if (name.isBlank() || email.isBlank() || message.isBlank()) {
+            throw new BadRequestException("Name, email, and message are required for enquiry submission.");
+        }
+
+        ServiceEnquiry enquiry = new ServiceEnquiry();
+        enquiry.setReferenceId("DFX-ENQ-" + (1000 + serviceEnquiryRepository.count() + 1));
+        enquiry.setName(name);
+        enquiry.setEmail(email);
+        enquiry.setPhone(phone);
+        enquiry.setServiceTitle(serviceTitle);
+        enquiry.setMessage(message);
+        enquiry.setPipelineStatus("NEW");
+        ServiceEnquiry saved = serviceEnquiryRepository.save(enquiry);
+
+        emailService.sendEnquiryNotification(name, email, phone, organization, serviceTitle, message);
+
+        Map<String, Object> receipt = new HashMap<>();
+        receipt.put("id", saved.getId());
+        receipt.put("referenceId", saved.getReferenceId());
+        receipt.put("name", saved.getName());
+        receipt.put("email", saved.getEmail());
+        receipt.put("serviceTitle", saved.getServiceTitle());
+        receipt.put("pipelineStatus", saved.getPipelineStatus());
+        receipt.put("status", "DISPATCHED");
+        return ResponseEntity.ok(ApiResponse.success("Enquiry submitted successfully.", receipt));
+    }
+
+    private String firstNonBlank(Object... candidates) {
+        for (Object candidate : candidates) {
+            if (candidate != null) {
+                String value = candidate.toString().trim();
+                if (!value.isEmpty()) {
+                    return value;
+                }
+            }
+        }
+        return "";
     }
 }
 
