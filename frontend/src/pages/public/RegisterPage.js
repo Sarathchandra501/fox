@@ -35,42 +35,12 @@ const REGISTRATION_ROLES = [
   {
     code: 'ROLE_STUDENT',
     label: 'Student Intern',
-    subtitle: 'Join training cohorts & log Git work',
+    subtitle: 'Join training cohorts & log Git work (Teacher, Evaluator & Admin accounts are provisioned by Corporate Admin)',
     icon: GraduationCap,
     orgLabel: 'College / University',
     orgPlaceholder: 'e.g., Andhra University',
     idLabel: 'USN / Roll Number',
     idPlaceholder: 'e.g., 21131A0542'
-  },
-  {
-    code: 'ROLE_TEACHER',
-    label: 'Teacher / Faculty',
-    subtitle: 'Instruct courses & verify student logs',
-    icon: BookOpen,
-    orgLabel: 'Department / Faculty Unit',
-    orgPlaceholder: 'e.g., Full Stack Java & Cloud Faculty',
-    idLabel: 'Faculty / Staff ID',
-    idPlaceholder: 'e.g., FAC-DFX-101'
-  },
-  {
-    code: 'ROLE_EVALUATOR',
-    label: 'College Evaluator',
-    subtitle: 'Audit attendance, logs & academic credits',
-    icon: ShieldCheck,
-    orgLabel: 'Affiliated Institution / Dept',
-    orgPlaceholder: 'e.g., Dept. of CSE, JNTU',
-    idLabel: 'Faculty / Evaluator ID',
-    idPlaceholder: 'e.g., EVAL-2026-104'
-  },
-  {
-    code: 'ROLE_ADMIN',
-    label: 'Mentor & Admin',
-    subtitle: 'Manage courses, approvals & governance',
-    icon: Briefcase,
-    orgLabel: 'Organization / Unit',
-    orgPlaceholder: 'e.g., DIGIFOX NEO Engineering',
-    idLabel: 'Staff / Employee ID',
-    idPlaceholder: 'e.g., EMP-DFX-202'
   }
 ];
 

@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { DatabaseSync } = require('node:sqlite');
 const { hashPassword, verifyPassword } = require('./db');
 const {
   SMTP_CONFIG,
@@ -29,7 +30,39 @@ const {
 } = require('./mailer');
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+if (IS_PRODUCTION && !process.env.JWT_SECRET) {
+  console.error('[SECURITY FATAL] JWT_SECRET environment variable is required when NODE_ENV=production.');
+  process.exit(1);
+}
 const DEV_JWT_SECRET = process.env.JWT_SECRET || 'digifox-dev-hmac-secret-2026';
+const SQLITE_DB_PATH = process.env.DIGIFOX_DB_PATH || path.join(__dirname, 'data', 'digifox.sqlite');
+fs.mkdirSync(path.dirname(SQLITE_DB_PATH), { recursive: true });
+const stateDb = new DatabaseSync(SQLITE_DB_PATH);
+stateDb.exec('PRAGMA journal_mode = WAL;');
+stateDb.exec(`
+  CREATE TABLE IF NOT EXISTS portal_collections (
+    key TEXT PRIMARY KEY,
+    json TEXT NOT NULL,
+    updated_at TEXT DEFAULT (datetime('now'))
+  );
+`);
+
+function loadSqliteCollection(key, fallback) {
+  try {
+    const row = stateDb.prepare('SELECT json FROM portal_collections WHERE key = ?').get(key);
+    if (row && row.json) return JSON.parse(row.json);
+  } catch (e) {}
+  return fallback;
+}
+
+function saveSqliteCollection(key, value) {
+  try {
+    stateDb
+      .prepare("INSERT INTO portal_collections (key, json, updated_at) VALUES (?, ?, datetime('now')) ON CONFLICT(key) DO UPDATE SET json = excluded.json, updated_at = datetime('now')")
+      .run(key, JSON.stringify(value));
+  } catch (e) {}
+}
 const MAX_BODY_BYTES = 1024 * 1024;
 const REGISTERED_USERS_FILE = path.join(os.tmpdir(), 'digifox-neo-registered-users.json');
 const OTP_STORE_FILE = path.join(os.tmpdir(), 'digifox-neo-otp-store.json');
@@ -163,31 +196,6 @@ function sanitizeUser(user) {
   };
 }
 
-function enrichCourse(course, allCoursesCache = null) {
-  if (!course) return null;
-  const allCourses = allCoursesCache || internships;
-  const prereqTracks = (course.prerequisiteCourseIds || [])
-    .map((id) => allCourses.find((c) => c.id === id))
-    .filter(Boolean)
-    .map((c) => ({ id: c.id, title: c.title, curriculumCode: c.curriculumCode }));
-  const nextTracks = (course.nextCourseIds || [])
-    .map((id) => allCourses.find((c) => c.id === id))
-    .filter(Boolean)
-    .map((c) => ({ id: c.id, title: c.title, curriculumCode: c.curriculumCode }));
-
-  return {
-    ...course,
-    enrolledCount: enrollments.filter((e) => e.internship?.id === course.id).length,
-    interconnections: {
-      prerequisites: prereqTracks,
-      nextTracks,
-      linkedService: course.linkedServiceId
-        ? { id: course.linkedServiceId, title: course.linkedServiceTitle || course.linkedServiceId }
-        : null
-    }
-  };
-}
-
 function signJwtToken(user) {
   const safePayload = sanitizeUser(user);
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -213,6 +221,8 @@ function getCurrentUser(req) {
   if (parts.length !== 3) return null;
   try {
     const [header, payload, sig] = parts;
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (parsedHeader.alg !== 'HS256' || (parsedHeader.typ && parsedHeader.typ !== 'JWT')) return null;
     const expectedSig = crypto
       .createHmac('sha256', DEV_JWT_SECRET)
       .update(`${header}.${payload}`)
@@ -274,8 +284,13 @@ const SEED_USERS = [
 ];
 
 function loadUsers() {
-  try {
-    if (fs.existsSync(REGISTERED_USERS_FILE)) {
+  const fromDb = loadSqliteCollection('users', null);
+  if (Array.isArray(fromDb) && fromDb.length > 0) {
+    return fromDb;
+  }
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      if (fs.existsSync(REGISTERED_USERS_FILE)) {
       const saved = JSON.parse(fs.readFileSync(REGISTERED_USERS_FILE, 'utf8'));
       if (Array.isArray(saved)) {
         const merged = [...SEED_USERS];
@@ -300,37 +315,53 @@ function loadUsers() {
             merged.push(u);
           }
         });
+        saveSqliteCollection('users', merged);
         return merged;
       }
     }
-  } catch (e) { }
+    } catch (e) { }
+  }
+  saveSqliteCollection('users', SEED_USERS);
   return [...SEED_USERS];
 }
 
 function persistCustomUsers(allUsers) {
-  try {
-    fs.writeFileSync(REGISTERED_USERS_FILE, JSON.stringify(allUsers, null, 2));
-  } catch (e) { }
+  saveSqliteCollection('users', allUsers);
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      fs.writeFileSync(REGISTERED_USERS_FILE, JSON.stringify(allUsers, null, 2));
+    } catch (e) { }
+  }
 }
 
 function loadOtpRecords() {
-  try {
-    if (fs.existsSync(OTP_STORE_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(OTP_STORE_FILE, 'utf8'));
-      if (parsed && typeof parsed === 'object') {
-        return parsed;
+  const fromDb = loadSqliteCollection('otpRecords', null);
+  if (fromDb && typeof fromDb === 'object') {
+    return fromDb;
+  }
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      if (fs.existsSync(OTP_STORE_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(OTP_STORE_FILE, 'utf8'));
+        if (parsed && typeof parsed === 'object') {
+          saveSqliteCollection('otpRecords', parsed);
+          return parsed;
+        }
       }
-    }
-  } catch (e) { }
+    } catch (e) { }
+  }
   return {};
 }
 
 let otpRecords = loadOtpRecords();
 
 function persistOtpRecords() {
-  try {
-    fs.writeFileSync(OTP_STORE_FILE, JSON.stringify(otpRecords, null, 2));
-  } catch (e) { }
+  saveSqliteCollection('otpRecords', otpRecords);
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      fs.writeFileSync(OTP_STORE_FILE, JSON.stringify(otpRecords, null, 2));
+    } catch (e) { }
+  }
 }
 
 function hashOtpCode(salt, code) {
@@ -423,11 +454,15 @@ function verifyPasswordResetToken(email, token) {
   if (parts.length !== 3) return false;
   try {
     const [header, payload, sig] = parts;
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (parsedHeader.alg !== 'HS256' || parsedHeader.typ !== 'RESET') return false;
     const expectedSig = crypto
       .createHmac('sha256', DEV_JWT_SECRET)
       .update(`${header}.${payload}`)
       .digest('base64url');
-    if (sig !== expectedSig) return false;
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (decoded.purpose !== 'PASSWORD_RESET') return false;
     if (!decoded.exp || Date.now() > decoded.exp) return false;
@@ -440,7 +475,7 @@ function verifyPasswordResetToken(email, token) {
 let users = loadUsers();
 
 // Structured Technical Courses & Interconnections
-let internships = [
+const DEFAULT_INTERNSHIPS_SEED = [
   {
     id: 1,
     title: 'Enterprise Full Stack Java & Cloud Development',
@@ -558,24 +593,40 @@ let internships = [
   }
 ];
 
-let enrollments = [];
-let dailyLogs = [];
-let certificates = [];
-let grievances = [];
-let collegeMous = [];
-let evaluatorRemarks = [];
-let serviceEnquiries = [];
-let auditLogs = [
+let internships = loadSqliteCollection('internships', null) || [...DEFAULT_INTERNSHIPS_SEED];
+
+let enrollments = loadSqliteCollection('enrollments', []);
+let dailyLogs = loadSqliteCollection('dailyLogs', []);
+let certificates = loadSqliteCollection('certificates', []);
+let grievances = loadSqliteCollection('grievances', []);
+let collegeMous = loadSqliteCollection('collegeMous', []);
+let evaluatorRemarks = loadSqliteCollection('evaluatorRemarks', []);
+let serviceEnquiries = loadSqliteCollection('serviceEnquiries', []);
+let auditLogs = loadSqliteCollection('auditLogs', [
   {
     id: 1,
     action: 'SYSTEM_INITIALIZATION',
     performedBy: ADMIN_BOOTSTRAP_EMAIL,
     userRole: 'ROLE_ADMIN',
     ipAddress: '127.0.0.1',
-    details: 'DIGIFOX Portal backend started with real Admin authentication.',
+    details: 'DIGIFOX Portal backend started with SQLite persistence.',
     timestamp: new Date().toISOString()
   }
-];
+]);
+
+function persistAllCollections() {
+  saveSqliteCollection('users', users);
+  saveSqliteCollection('otpRecords', otpRecords);
+  saveSqliteCollection('internships', internships);
+  saveSqliteCollection('enrollments', enrollments);
+  saveSqliteCollection('dailyLogs', dailyLogs);
+  saveSqliteCollection('certificates', certificates);
+  saveSqliteCollection('grievances', grievances);
+  saveSqliteCollection('collegeMous', collegeMous);
+  saveSqliteCollection('evaluatorRemarks', evaluatorRemarks);
+  saveSqliteCollection('serviceEnquiries', serviceEnquiries);
+  saveSqliteCollection('auditLogs', auditLogs);
+}
 
 function recordAudit(action, actor, details, req = null) {
   const maxId = auditLogs.reduce((max, a) => Math.max(max, a.id || 0), 0);
@@ -591,6 +642,7 @@ function recordAudit(action, actor, details, req = null) {
   if (auditLogs.length > 250) {
     auditLogs.length = 250;
   }
+  saveSqliteCollection('auditLogs', auditLogs);
 }
 
 function enrichCourse(course) {
@@ -621,22 +673,33 @@ function getCorsHeaders(req) {
   let allowOrigin = EFFECTIVE_ORIGINS[0] || 'http://localhost:5173';
   if (requestOrigin && EFFECTIVE_ORIGINS.includes(requestOrigin)) {
     allowOrigin = requestOrigin;
-  } else if (requestOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(requestOrigin)) {
-    // Allow local dev ports transparently
+  } else if (!IS_PRODUCTION && requestOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(requestOrigin)) {
+    // Allow local dev ports transparently outside production
     allowOrigin = requestOrigin;
   }
-  return {
+  const headers = {
     'Content-Type': 'application/json',
     'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Origin, X-Requested-With',
     'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Max-Age': '3600'
+    'Access-Control-Max-Age': '3600',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
   };
+  if ((req.url || '').startsWith('/api/v1/auth/')) {
+    headers['Cache-Control'] = 'no-store';
+  }
+  return headers;
 }
 
 function sendJson(req, res, statusCode, success, message, data = null) {
+  if (req && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && statusCode >= 200 && statusCode < 400) {
+    persistAllCollections();
+  }
   res.writeHead(statusCode, getCorsHeaders(req));
   res.end(JSON.stringify({
     success,
@@ -938,17 +1001,21 @@ const server = http.createServer((req, res) => {
     }
 
     if ((pathname === '/api/v1/auth/register/student' || pathname === '/api/v1/auth/register') && req.method === 'POST') {
+      if (isRateLimited(req, 'register', 15, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many registration requests. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       const name = (parsedBody.name || '').trim();
       const passwordRaw = parsedBody.passwordHash || parsedBody.password || '';
       const requestedRole = (parsedBody.role || 'ROLE_STUDENT').trim().toUpperCase();
-      const allowedRoles = ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_ADMIN'];
+
+      if (requestedRole !== 'ROLE_STUDENT') {
+        recordAudit('PRIVILEGE_ESCALATION_BLOCKED', { email: email || 'anonymous', role: 'PUBLIC' }, `Blocked self-registration as ${requestedRole}`, req);
+        return sendJson(req, res, 403, false, 'Public self-registration is restricted to Student Intern accounts. Privileged roles must be provisioned by a Corporate Administrator.');
+      }
 
       if (!name || !email || !email.includes('@') || !passwordRaw || passwordRaw.length < 8) {
         return sendJson(req, res, 400, false, 'Valid full name, email, and minimum 8-character password are required.');
-      }
-      if (!allowedRoles.includes(requestedRole)) {
-        return sendJson(req, res, 400, false, 'Invalid role specified. Choose ROLE_STUDENT, ROLE_TEACHER, ROLE_EVALUATOR, or ROLE_ADMIN.');
       }
 
       let targetUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -1026,6 +1093,9 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/verify-otp' && req.method === 'POST') {
+      if (isRateLimited(req, 'verify-otp', 20, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many OTP verification attempts. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       const otp = (parsedBody.otp || '').trim();
       if (!email || !otp) {
@@ -1058,6 +1128,9 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/resend-otp' && req.method === 'POST') {
+      if (isRateLimited(req, 'resend-otp', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many OTP resend requests. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       const purpose = (parsedBody.purpose || 'ACCOUNT_VERIFY').trim().toUpperCase();
       if (!email || !['ACCOUNT_VERIFY', 'PASSWORD_RESET'].includes(purpose)) {
@@ -1099,6 +1172,9 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/forgot-password/initiate' && req.method === 'POST') {
+      if (isRateLimited(req, 'forgot-init', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many password reset requests. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       if (!email || !email.includes('@')) {
         return sendJson(req, res, 400, false, 'Please enter a valid registered email address.');
@@ -1143,6 +1219,9 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/forgot-password/verify-otp' && req.method === 'POST') {
+      if (isRateLimited(req, 'forgot-verify', 15, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many OTP verification attempts. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       const otp = (parsedBody.otp || '').trim();
       if (!email || !otp) {
@@ -1167,6 +1246,9 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/auth/forgot-password/reset' && req.method === 'POST') {
+      if (isRateLimited(req, 'forgot-reset', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many password reset attempts. Please wait a minute and try again.');
+      }
       const email = (parsedBody.email || '').trim();
       const resetToken = parsedBody.resetToken || '';
       const newPassword = parsedBody.newPassword || '';
@@ -2105,6 +2187,33 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/status') && req.method === 'PATCH') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const targetUser = users.find(u => u.id === targetId);
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'User account not found.');
+      }
+      if (targetUser.id === currentUser.id) {
+        return sendJson(req, res, 400, false, 'Administrators cannot suspend their own active session.');
+      }
+      const nextStatus = String(parsedBody.status || '').toUpperCase();
+      if (!['ACTIVE', 'SUSPENDED'].includes(nextStatus)) {
+        return sendJson(req, res, 400, false, 'Status must be ACTIVE or SUSPENDED.');
+      }
+      targetUser.status = nextStatus;
+      if (nextStatus === 'ACTIVE') {
+        targetUser.emailVerified = true;
+        targetUser.verifiedAt = targetUser.verifiedAt || new Date().toISOString();
+      }
+      persistCustomUsers(users);
+      recordAudit('USER_STATUS_UPDATED', currentUser, `${targetUser.email} -> ${nextStatus}`, req);
+      return sendJson(req, res, 200, true, `User #${targetId} status updated to ${nextStatus}`, sanitizeUser(targetUser));
+    }
+
     if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/role') && req.method === 'PATCH') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
@@ -2114,6 +2223,9 @@ const server = http.createServer((req, res) => {
       const targetUser = users.find(u => u.id === targetId);
       if (!targetUser) {
         return sendJson(req, res, 404, false, 'User account not found.');
+      }
+      if (targetUser.id === currentUser.id) {
+        return sendJson(req, res, 400, false, 'Administrators cannot reassign their own active role.');
       }
       const nextRole = (parsedBody.role || '').toUpperCase();
       if (!['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_STUDENT'].includes(nextRole)) {
@@ -2413,8 +2525,18 @@ const server = http.createServer((req, res) => {
     // 6. GRIEVANCES (AUTHENTICATED SUBMIT / SELF TRACK / ADMIN RESOLVE)
     // =========================================================================
     if (pathname === '/api/v1/grievances/submit' && req.method === 'POST') {
+      if (isRateLimited(req, 'grievance', 15, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many grievance submissions. Please wait a minute and try again.');
+      }
       const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
       if (!currentUser) return;
+
+      const category = String(parsedBody.category || 'GENERAL').trim().slice(0, 60);
+      const subject = String(parsedBody.subject || '').trim().slice(0, 200);
+      const description = String(parsedBody.description || '').trim().slice(0, 4000);
+      if (subject.length < 3 || description.length < 10) {
+        return sendJson(req, res, 400, false, 'Grievance subject (min 3 chars) and description (min 10 chars) are required.');
+      }
 
       const maxGId = grievances.reduce((max, g) => Math.max(max, g.id || 100), 100);
       const seqNum = String(grievances.length + 1).padStart(4, '0');
@@ -2425,10 +2547,10 @@ const server = http.createServer((req, res) => {
         userId: currentUser.id,
         studentName: currentUser.name,
         requesterEmail: currentUser.email,
-        category: parsedBody.category,
-        subject: parsedBody.subject,
-        description: parsedBody.description,
-        priority: parsedBody.priority || 'MEDIUM',
+        category,
+        subject,
+        description,
+        priority: String(parsedBody.priority || 'MEDIUM').toUpperCase(),
         status: 'SUBMITTED',
         adminResponse: null,
         createdAt: new Date().toISOString()
@@ -2440,7 +2562,7 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname === '/api/v1/grievances/my-tickets' && req.method === 'GET') {
-      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_ADMIN']);
       if (!currentUser) return;
       const mine = currentUser.role === 'ROLE_ADMIN'
         ? grievances

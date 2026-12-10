@@ -98,7 +98,12 @@ public class AuthController {
             throw new BadRequestException("Email is already registered in DIGIFOX portal.");
         }
 
-        Role assignedRole = registrationUser.getRole() != null ? registrationUser.getRole() : Role.ROLE_STUDENT;
+        if (registrationUser.getRole() != null && registrationUser.getRole() != Role.ROLE_STUDENT) {
+            throw new AccessDeniedException(
+                    "Public self-registration is restricted to Student Intern accounts. Privileged roles must be provisioned by a Corporate Administrator."
+            );
+        }
+        Role assignedRole = Role.ROLE_STUDENT;
         User target = existing != null ? existing : registrationUser;
         if (existing != null) {
             target.setName(registrationUser.getName());
