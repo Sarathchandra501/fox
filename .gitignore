@@ -16,3 +16,9 @@ Thumbs.db
 .env.local
 .env.*.local
 Antigravity IDE.exe
+
+# Local runtime SQLite databases
+backend/data/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm

@@ -44,11 +44,13 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 // Public Corporate & Institutional Information Endpoints
+                .requestMatchers(HttpMethod.GET, "/api/v1/health").permitAll()
                 .requestMatchers("/api/v1/auth/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/internships/catalog/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/certificates/verify/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/partnerships/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/company/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/company/enquire").permitAll()
 
                 // Swagger & API Docs
                 .requestMatchers(

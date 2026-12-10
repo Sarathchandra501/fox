@@ -105,7 +105,8 @@ const LoginPage = () => {
       const requestedPath = location.state?.from?.pathname;
       if (
         requestedPath &&
-        (result.role === 'ROLE_ADMIN' ||
+        (requestedPath === '/grievance' ||
+          result.role === 'ROLE_ADMIN' ||
           (result.role === 'ROLE_EVALUATOR' && requestedPath.startsWith('/evaluator')) ||
           (result.role === 'ROLE_STUDENT' && requestedPath.startsWith('/student')))
       ) {

@@ -16,10 +16,16 @@ public class Grievance {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(name = "ticket_code", unique = true, length = 40)
+    private String ticketCode;
+
     @NotNull(message = "User is required")
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @Column(name = "requester_email", length = 180)
+    private String requesterEmail;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 50)
@@ -39,6 +45,18 @@ public class Grievance {
 
     @Column(length = 20)
     private String priority = "MEDIUM";
+
+    @Column(name = "assigned_desk", length = 120)
+    private String assignedDesk = "Academic & Support Desk";
+
+    @Column(name = "sla_hours")
+    private Integer slaHours = 48;
+
+    @Column(name = "sla_due_at")
+    private LocalDateTime slaDueAt;
+
+    @Column(name = "notification_status", length = 60)
+    private String notificationStatus = "QUEUED_REGISTERED_EMAIL";
 
     @Column(name = "admin_response", columnDefinition = "TEXT")
     private String adminResponse;
@@ -151,6 +169,54 @@ public class Grievance {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getTicketCode() {
+        return ticketCode;
+    }
+
+    public void setTicketCode(String ticketCode) {
+        this.ticketCode = ticketCode;
+    }
+
+    public String getRequesterEmail() {
+        return requesterEmail;
+    }
+
+    public void setRequesterEmail(String requesterEmail) {
+        this.requesterEmail = requesterEmail;
+    }
+
+    public String getAssignedDesk() {
+        return assignedDesk;
+    }
+
+    public void setAssignedDesk(String assignedDesk) {
+        this.assignedDesk = assignedDesk;
+    }
+
+    public Integer getSlaHours() {
+        return slaHours;
+    }
+
+    public void setSlaHours(Integer slaHours) {
+        this.slaHours = slaHours;
+    }
+
+    public LocalDateTime getSlaDueAt() {
+        return slaDueAt;
+    }
+
+    public void setSlaDueAt(LocalDateTime slaDueAt) {
+        this.slaDueAt = slaDueAt;
+    }
+
+    public String getNotificationStatus() {
+        return notificationStatus;
+    }
+
+    public void setNotificationStatus(String notificationStatus) {
+        this.notificationStatus = notificationStatus;
     }
 }
 

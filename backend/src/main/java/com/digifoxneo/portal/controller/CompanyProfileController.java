@@ -92,11 +92,11 @@ public class CompanyProfileController {
                 ),
                 Map.of(
                         "id", "branding-identity",
-                        "title", "Branding, UI/UX & Corporate Identity",
-                        "category", "Creative Direction",
-                        "tagline", "End-to-end design language systems, logo identities, brand guidelines, and design thinking workshops.",
+                        "title", "Branding & Graphic Design",
+                        "category", "Graphic Design",
+                        "tagline", "End-to-end visual systems, graphic design, logo identities, and brand guidelines.",
                         "technologies", List.of("Figma", "Adobe CC", "Tailwind CSS Design Systems"),
-                        "features", List.of("Enterprise design tokens", "Human-centered UI/UX research", "Complete brand rulebooks")
+                        "features", List.of("Enterprise design tokens", "Visual hierarchy & graphic systems", "Complete brand rulebooks")
                 ),
                 Map.of(
                         "id", "automation-integration",

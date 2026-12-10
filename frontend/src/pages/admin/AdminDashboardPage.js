@@ -39,6 +39,7 @@ const AdminDashboardPage = () => {
   const [certificates, setCertificates] = useState([]);
 
   const [resolutionText, setResolutionText] = useState({});
+  const [resolutionStatus, setResolutionStatus] = useState({});
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -299,15 +300,20 @@ const AdminDashboardPage = () => {
   // GRIEVANCES
   const handleResolveGrievance = async (ticketId) => {
     setErrorMessage('');
-    const responseNote = resolutionText[ticketId] || 'Reviewed and resolved by Grievance Officer.';
+    const responseNote = resolutionText[ticketId] || 'Reviewed and updated by Grievance Officer.';
+    const nextStatus = resolutionStatus[ticketId] || 'RESOLVED';
     try {
       const res = await api.patch(`/grievances/admin/${ticketId}/resolve`, {
+        status: nextStatus,
         adminResponse: responseNote
       });
       setGrievances(grievances.map((g) => (g.id === ticketId ? res.data.data : g)));
-      setStatusMessage(`Grievance ticket #${ticketId} marked as RESOLVED.`);
+      setStatusMessage(
+        res.data?.message ||
+          `Ticket ${res.data?.data?.ticketCode || `#${ticketId}`} marked as ${nextStatus}.`
+      );
     } catch (err) {
-      setErrorMessage(err.response?.data?.message || `Failed to resolve grievance #${ticketId}.`);
+      setErrorMessage(err.response?.data?.message || `Failed to update ticket #${ticketId}.`);
     }
   };
 
@@ -1009,9 +1015,26 @@ const AdminDashboardPage = () => {
               </div>
             ) : (
               grievances.map((g) => (
-                <div key={g.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-3">
+                <div key={g.id} className="bg-[#081e34] p-6 rounded-2xl border border-white/10 shadow-lg space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-                    <span className="text-xs font-bold text-white">{g.studentName} • Ticket #{g.id}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#e0a648]">
+                        {g.ticketCode || `#${g.id}`}
+                      </span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
+                        g.priority === 'CRITICAL'
+                          ? 'bg-red-500/20 text-red-200 border-red-400/40'
+                          : g.priority === 'HIGH'
+                          ? 'bg-amber-500/20 text-amber-200 border-amber-400/40'
+                          : 'bg-slate-700/60 text-slate-200 border-slate-500/40'
+                      }`}>
+                        {g.priority} ({g.slaHours || 48}h SLA)
+                      </span>
+                      <span className="text-xs font-bold text-white">{g.studentName}</span>
+                      {g.requesterEmail && (
+                        <span className="text-[11px] text-slate-400">&bull; {g.requesterEmail}</span>
+                      )}
+                    </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                       g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
                     }`}>
@@ -1019,30 +1042,48 @@ const AdminDashboardPage = () => {
                     </span>
                   </div>
                   <div className="text-xs text-slate-300 space-y-1">
-                    <div><strong className="text-white">Category:</strong> {g.category}</div>
+                    <div className="flex flex-wrap gap-4">
+                      <span><strong className="text-white">Category:</strong> {g.category}</span>
+                      <span><strong className="text-white">Assigned Desk:</strong> {g.assignedDesk || 'Academic & Support Desk'}</span>
+                    </div>
                     <div><strong className="text-white">Subject:</strong> {g.subject}</div>
-                    <p className="text-slate-300 bg-[#041221]/75 p-2.5 rounded border border-white/10">{g.description}</p>
+                    <p className="text-slate-300 bg-[#041221] p-2.5 rounded border border-white/10">{g.description}</p>
                   </div>
-                  {g.adminResponse ? (
-                    <div className="text-xs text-slate-200 bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35">
-                      <strong className="text-[#e0a648] block mb-0.5">Ombudsman Resolution:</strong>
-                      {g.adminResponse}
+                  {g.status === 'RESOLVED' || g.status === 'REJECTED' ? (
+                    <div className="text-xs text-slate-200 bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 space-y-1">
+                      <strong className="text-[#e0a648] block">Ombudsman Resolution ({g.status}):</strong>
+                      <div>{g.adminResponse}</div>
+                      {g.requesterEmail && (
+                        <div className="text-[11px] text-slate-400">
+                          Registered email notified: {g.requesterEmail}
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <div className="pt-2 flex flex-col sm:flex-row gap-2">
+                      <select
+                        value={resolutionStatus[g.id] || 'RESOLVED'}
+                        onChange={(e) => setResolutionStatus({ ...resolutionStatus, [g.id]: e.target.value })}
+                        className="px-3 py-2 bg-[#041221] border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
+                      >
+                        <option className="bg-[#061e33]" value="UNDER_REVIEW">UNDER_REVIEW</option>
+                        <option className="bg-[#061e33]" value="ACTION_TAKEN">ACTION_TAKEN</option>
+                        <option className="bg-[#061e33]" value="RESOLVED">RESOLVED</option>
+                        <option className="bg-[#061e33]" value="REJECTED">REJECTED</option>
+                      </select>
                       <input
                         type="text"
-                        placeholder="Enter resolution notes for this ticket..."
+                        placeholder="Enter resolution notes (emailed to registered address)..."
                         value={resolutionText[g.id] || ''}
                         onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })}
-                        className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                        className="flex-1 px-3 py-2 bg-[#041221] border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                       />
                       <button
                         type="button"
                         onClick={() => handleResolveGrievance(g.id)}
-                        className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-xs font-bold transition shrink-0"
+                        className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition shrink-0"
                       >
-                        Mark Resolved
+                        Update &amp; Notify
                       </button>
                     </div>
                   )}

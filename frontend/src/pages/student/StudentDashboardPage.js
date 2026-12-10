@@ -269,7 +269,10 @@ const StudentDashboardPage = () => {
         subject: '',
         description: ''
       });
-      setFeedbackMsg(`Grievance ticket #${res.data.data.id} submitted to Statutory Ombudsman.`);
+      setFeedbackMsg(
+        res.data?.message ||
+          `Ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority} priority).`
+      );
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to submit grievance.');
     }
@@ -827,9 +830,10 @@ const StudentDashboardPage = () => {
                       onChange={(e) => setGrievanceForm({ ...grievanceForm, priority: e.target.value })}
                       className="px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
                     >
-                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority</option>
-                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority</option>
-                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority</option>
+                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority (72h SLA)</option>
+                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority (48h SLA)</option>
+                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority (24h SLA)</option>
+                      <option className="bg-[#061e33] text-white" value="CRITICAL">Critical Priority (4h SLA)</option>
                     </select>
                   </div>
                   <input
@@ -866,8 +870,16 @@ const StudentDashboardPage = () => {
                 ) : (
                   myGrievances.map((g) => (
                     <div key={g.id} className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
-                        <strong className="text-white">#{g.id} — {g.subject}</strong>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-bold text-[#e0a648]">
+                            {g.ticketCode || `#${g.id}`}
+                          </span>
+                          <span className="px-2 py-0.5 rounded bg-[#0f2942] border border-white/10 text-[10px] font-bold text-slate-200">
+                            {g.priority} &bull; {g.slaHours || 48}h SLA
+                          </span>
+                          <strong className="text-white">{g.subject}</strong>
+                        </div>
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                           g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                         }`}>
@@ -875,6 +887,10 @@ const StudentDashboardPage = () => {
                         </span>
                       </div>
                       <p className="text-slate-300">{g.description}</p>
+                      <div className="text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
+                        <span>Desk: <strong className="text-slate-200">{g.assignedDesk || 'Academic & Support Desk'}</strong></span>
+                        <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
+                      </div>
                       {g.adminResponse && (
                         <div className="bg-[#C68A2B]/15 p-2.5 rounded border border-[#C68A2B]/35 text-slate-200">
                           <strong className="text-[#e0a648]">Ombudsman Response:</strong> {g.adminResponse}

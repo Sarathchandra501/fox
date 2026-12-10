@@ -41,11 +41,17 @@ CREATE TABLE internships (
     title VARCHAR(200) NOT NULL,
     technology VARCHAR(100) NOT NULL,
     duration VARCHAR(50) NOT NULL, -- e.g., '12 Weeks', '6 Months'
+    level VARCHAR(100) DEFAULT 'Intermediate',
     description TEXT NOT NULL,
     prerequisites VARCHAR(255),
     syllabus_summary TEXT,
     max_seats INT DEFAULT 50,
     aicte_curriculum_code VARCHAR(50), -- Reference code for AICTE compliance mapping
+    linked_service_id VARCHAR(100),
+    linked_service_title VARCHAR(200),
+    prerequisite_course_ids_json JSON,
+    next_course_ids_json JSON,
+    modules_json JSON,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -69,6 +75,7 @@ CREATE TABLE enrollments (
     college_guide_name VARCHAR(150),
     college_guide_email VARCHAR(180),
     attendance_percentage DECIMAL(5, 2) DEFAULT 0.00,
+    completed_modules_json JSON,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_enrollment_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -76,6 +83,21 @@ CREATE TABLE enrollments (
     INDEX idx_enrollment_user (user_id),
     INDEX idx_enrollment_internship (internship_id),
     INDEX idx_enrollment_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 3B. ENROLLMENT_MODULE_PROGRESS TABLE (Normalized Module Completion Tracking)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS enrollment_module_progress;
+CREATE TABLE enrollment_module_progress (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    enrollment_id BIGINT NOT NULL,
+    module_id VARCHAR(80) NOT NULL,
+    is_completed BOOLEAN NOT NULL DEFAULT TRUE,
+    completed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_modprog_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_enrollment_module (enrollment_id, module_id),
+    INDEX idx_modprog_enrollment (enrollment_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------
@@ -131,19 +153,44 @@ CREATE TABLE certificates (
 DROP TABLE IF EXISTS grievances;
 CREATE TABLE grievances (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    ticket_code VARCHAR(40) NOT NULL UNIQUE, -- Sequential code e.g. DFX-TKT-2026-0001
     user_id BIGINT NOT NULL,
+    requester_email VARCHAR(180) NOT NULL,
     category ENUM('TECHNICAL_MENTORSHIP', 'ATTENDANCE_LOGS', 'CERTIFICATION', 'HARASSMENT_ETHICS', 'INFRASTRUCTURE', 'OTHER') NOT NULL,
     subject VARCHAR(200) NOT NULL,
     description TEXT NOT NULL,
     status ENUM('SUBMITTED', 'UNDER_REVIEW', 'ACTION_TAKEN', 'RESOLVED', 'REJECTED') NOT NULL DEFAULT 'SUBMITTED',
     priority ENUM('LOW', 'MEDIUM', 'HIGH', 'CRITICAL') NOT NULL DEFAULT 'MEDIUM',
+    assigned_desk VARCHAR(120) DEFAULT 'Academic Support Desk',
+    sla_hours INT NOT NULL DEFAULT 48,
+    sla_due_at TIMESTAMP NULL DEFAULT NULL,
+    notification_status VARCHAR(60) DEFAULT 'DISPATCHED',
     admin_response TEXT,
     resolved_at TIMESTAMP NULL DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     CONSTRAINT fk_grievance_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_grievance_user (user_id),
-    INDEX idx_grievance_status (status)
+    INDEX idx_grievance_status (status),
+    INDEX idx_grievance_priority (priority)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 6B. TICKET_NOTIFICATIONS TABLE (Registered-Email Delivery Ledger)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS ticket_notifications;
+CREATE TABLE ticket_notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    ticket_id BIGINT NOT NULL,
+    recipient_email VARCHAR(180) NOT NULL,
+    event_type VARCHAR(60) NOT NULL,
+    subject VARCHAR(255) NOT NULL,
+    body_preview TEXT NOT NULL,
+    delivery_status VARCHAR(60) NOT NULL DEFAULT 'QUEUED',
+    sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_tktnotif_ticket FOREIGN KEY (ticket_id) REFERENCES grievances(id) ON DELETE CASCADE,
+    INDEX idx_tktnotif_ticket (ticket_id),
+    INDEX idx_tktnotif_email (recipient_email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ------------------------------------------------------------------------------
@@ -175,7 +222,49 @@ CREATE TABLE audit_logs (
     user_role VARCHAR(50) NOT NULL,
     ip_address VARCHAR(45),
     details TEXT,
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_audit_action (action),
+    INDEX idx_audit_timestamp (timestamp)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 9. SERVICE_ENQUIRIES TABLE (Commercial Client Leads & CRM Pipeline)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS service_enquiries;
+CREATE TABLE service_enquiries (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    reference_id VARCHAR(40) NOT NULL UNIQUE,
+    name VARCHAR(150) NOT NULL,
+    email VARCHAR(180) NOT NULL,
+    phone VARCHAR(30),
+    service_title VARCHAR(200) NOT NULL,
+    message TEXT NOT NULL,
+    status ENUM('NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED') NOT NULL DEFAULT 'NEW',
+    admin_notes TEXT,
+    assigned_to_user_id BIGINT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_enquiry_assignee FOREIGN KEY (assigned_to_user_id) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_enquiry_status (status),
+    INDEX idx_enquiry_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 10. EVALUATOR_REMARKS TABLE (Institutional / AICTE Inspection Reviews)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS evaluator_remarks;
+CREATE TABLE evaluator_remarks (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    enrollment_id BIGINT NOT NULL,
+    evaluator_user_id BIGINT NOT NULL,
+    recommendation ENUM('SATISFACTORY_CREDIT_ELIGIBLE', 'NEEDS_IMPROVEMENT', 'EXCEPTIONAL_DISTINCTION', 'AUDIT_HOLD') NOT NULL DEFAULT 'SATISFACTORY_CREDIT_ELIGIBLE',
+    remark_text TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_remark_enrollment FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE,
+    CONSTRAINT fk_remark_evaluator FOREIGN KEY (evaluator_user_id) REFERENCES users(id) ON DELETE RESTRICT,
+    INDEX idx_remark_enrollment (enrollment_id),
+    INDEX idx_remark_evaluator (evaluator_user_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

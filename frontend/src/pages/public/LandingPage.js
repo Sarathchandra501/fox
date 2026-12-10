@@ -759,45 +759,61 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* 5. HOW TRAINING WORKS — OPEN 5-STEP FLOW */}
+      {/* 5. HOW TRAINING WORKS */}
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#06182c]/70 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="max-w-2xl mb-12 space-y-2.5"
+            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
             transition={{ duration: 0.3, ease: MOTION_EASE }}
           >
-            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               How It Works
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               From day one to capstone delivery
             </h2>
-            <p className="text-sm sm:text-base text-slate-300">
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               Every student follows a straightforward path backed by daily commits and mentor feedback.
             </p>
           </motion.div>
 
-          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pt-8 border-t border-white/[0.08]">
+          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
             {LIFECYCLE_STEPS.map((item, idx) => (
-              <StaggerItem key={item.step} className="flex flex-col justify-between space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="text-2xl font-extrabold font-heading text-[#e0a648]">
-                      {item.step}
-                    </span>
-                    <span className="text-[11px] font-mono font-medium text-slate-400">
-                      Step {idx + 1}
-                    </span>
+              <StaggerItem key={item.step} className="h-full">
+                <PerspectiveCard3D
+                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
+                        <span className="text-base font-extrabold font-heading text-[#e0a648]">
+                          {item.step}
+                        </span>
+                      </div>
+                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
+                        Step {idx + 1}
+                      </span>
+                    </div>
+
+                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
+                      {item.step}. {item.title}
+                    </h3>
+
+                    <p className="text-sm leading-relaxed text-slate-300 mb-4">
+                      {item.desc}
+                    </p>
                   </div>
-                  <h3 className="text-base font-bold text-white mb-2">{item.title}</h3>
-                  <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
-                </div>
-                <div className="pt-3 border-t border-white/[0.06] text-xs font-semibold text-slate-400">
-                  {item.meta}
-                </div>
+
+                  <div className="pt-3.5 flex items-center justify-between gap-2 border-t border-white/[0.08] mt-auto">
+                    <span className="text-xs font-medium text-slate-400">
+                      {item.meta}
+                    </span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#e0a648] group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  </div>
+                </PerspectiveCard3D>
               </StaggerItem>
             ))}
           </StaggerGrid>

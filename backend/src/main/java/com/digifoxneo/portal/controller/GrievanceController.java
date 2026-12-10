@@ -36,7 +36,7 @@ public class GrievanceController {
     }
 
     @PostMapping("/submit")
-    @Operation(summary = "Submit Grievance Ticket", description = "Allows registered students to submit concerns regarding mentorship, attendance, ethics, or infrastructure.")
+    @Operation(summary = "Submit Grievance Ticket", description = "Allows authenticated users to submit priority-routed support tickets tied to their registered email.")
     public ResponseEntity<ApiResponse<Grievance>> submitGrievance(
             @Valid @RequestBody GrievanceRequest request,
             @AuthenticationPrincipal UserPrincipal currentUser) {
@@ -44,16 +44,52 @@ public class GrievanceController {
         User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", currentUser.getId()));
 
+        String priority = request.getPriority() != null ? request.getPriority().trim().toUpperCase() : "MEDIUM";
+        int slaHours;
+        String desk;
+        GrievanceStatus initialStatus;
+
+        switch (priority) {
+            case "CRITICAL":
+                slaHours = 4;
+                desk = "Director & Grievance Ombudsman Desk";
+                initialStatus = GrievanceStatus.UNDER_REVIEW;
+                break;
+            case "HIGH":
+                slaHours = 24;
+                desk = "Senior Technical Lead Desk";
+                initialStatus = GrievanceStatus.UNDER_REVIEW;
+                break;
+            case "LOW":
+                slaHours = 72;
+                desk = "General Review Queue";
+                initialStatus = GrievanceStatus.SUBMITTED;
+                break;
+            default:
+                priority = "MEDIUM";
+                slaHours = 48;
+                desk = "Academic & Support Desk";
+                initialStatus = GrievanceStatus.SUBMITTED;
+        }
+
         Grievance grievance = new Grievance();
         grievance.setUser(user);
+        grievance.setRequesterEmail(user.getEmail());
         grievance.setCategory(request.getCategory());
         grievance.setSubject(request.getSubject());
         grievance.setDescription(request.getDescription());
-        grievance.setPriority(request.getPriority() != null ? request.getPriority() : "MEDIUM");
-        grievance.setStatus(GrievanceStatus.SUBMITTED);
+        grievance.setPriority(priority);
+        grievance.setStatus(initialStatus);
+        grievance.setAssignedDesk(desk);
+        grievance.setSlaHours(slaHours);
+        grievance.setSlaDueAt(LocalDateTime.now().plusHours(slaHours));
 
         Grievance saved = grievanceRepository.save(grievance);
-        return ResponseEntity.ok(ApiResponse.success("Grievance ticket created with ID: #" + saved.getId(), saved));
+        String sequentialCode = String.format("DFX-TKT-%d-%04d", LocalDateTime.now().getYear(), saved.getId());
+        saved.setTicketCode(sequentialCode);
+        saved = grievanceRepository.save(saved);
+
+        return ResponseEntity.ok(ApiResponse.success("Ticket " + sequentialCode + " logged for registered email " + user.getEmail(), saved));
     }
 
     @GetMapping("/my-tickets")
@@ -71,20 +107,34 @@ public class GrievanceController {
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
-    @PatchMapping("/admin/resolve/{id}")
+    @PatchMapping({"/admin/{id}/resolve", "/admin/resolve/{id}"})
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Resolve Grievance (Admin)", description = "Updates grievance status and logs official action taken.")
     public ResponseEntity<ApiResponse<Grievance>> resolveTicket(
             @PathVariable Long id,
-            @RequestParam GrievanceStatus status,
-            @RequestParam String resolutionNotes) {
+            @RequestParam(required = false) GrievanceStatus status,
+            @RequestParam(required = false) String resolutionNotes,
+            @RequestBody(required = false) java.util.Map<String, String> body) {
 
         Grievance grievance = grievanceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grievance", "id", id));
 
-        grievance.setStatus(status);
-        grievance.setAdminResponse(resolutionNotes);
-        if (status == GrievanceStatus.RESOLVED || status == GrievanceStatus.ACTION_TAKEN) {
+        GrievanceStatus nextStatus = status != null ? status : GrievanceStatus.RESOLVED;
+        if (body != null && body.get("status") != null && !body.get("status").isBlank()) {
+            nextStatus = GrievanceStatus.valueOf(body.get("status").trim().toUpperCase());
+        }
+
+        String notes = resolutionNotes;
+        if ((notes == null || notes.isBlank()) && body != null) {
+            notes = body.get("adminResponse");
+        }
+        if (notes == null || notes.isBlank()) {
+            notes = "Reviewed and resolved by Grievance Officer.";
+        }
+
+        grievance.setStatus(nextStatus);
+        grievance.setAdminResponse(notes);
+        if (nextStatus == GrievanceStatus.RESOLVED || nextStatus == GrievanceStatus.ACTION_TAKEN) {
             grievance.setResolvedAt(LocalDateTime.now());
         }
 
