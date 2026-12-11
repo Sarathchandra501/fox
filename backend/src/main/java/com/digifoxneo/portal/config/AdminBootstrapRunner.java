@@ -22,7 +22,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
     @Value("${digifox.admin.email:digifoxneotech@gmail.com}")
     private String adminEmail;
 
-    @Value("${digifox.admin.password:admin@1234}")
+    @Value("${digifox.admin.password:}")
     private String adminPassword;
 
     public AdminBootstrapRunner(UserRepository userRepository, PasswordEncoder passwordEncoder) {
@@ -32,7 +32,7 @@ public class AdminBootstrapRunner implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (adminEmail == null || adminEmail.isBlank()) {
+        if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
             return;
         }
         String normalized = adminEmail.trim().toLowerCase();

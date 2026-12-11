@@ -100,7 +100,7 @@ public class GrievanceController {
             @PathVariable Long id,
             @RequestParam(required = false) GrievanceStatus status,
             @RequestParam(required = false) String resolutionNotes,
-            @RequestBody(required = false) java.util.Map<String, Object> body) {
+            @RequestBody(required = false) Map<String, Object> body) {
 
         Grievance grievance = grievanceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grievance", "id", id));

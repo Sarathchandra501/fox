@@ -196,28 +196,57 @@ async function dispatchServiceEnquiryEmail({ db, enquiry }) {
 // Configurable via SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_NOTIFY_TO
 // ==============================================================================
 
+const fs = require('fs');
+const path = require('path');
 const nodemailer = require('nodemailer');
+
+function loadEnvFiles() {
+  [path.join(__dirname, '.env'), path.join(__dirname, '..', '.env')].forEach((envPath) => {
+    try {
+      if (!fs.existsSync(envPath)) return;
+      fs.readFileSync(envPath, 'utf8').split(/\r?\n/).forEach((raw) => {
+        const line = raw.trim();
+        if (!line || line.startsWith('#')) return;
+        const eq = line.indexOf('=');
+        if (eq === -1) return;
+        const key = line.slice(0, eq).trim();
+        let val = line.slice(eq + 1).trim();
+        if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
+          val = val.slice(1, -1);
+        }
+        if (key && process.env[key] === undefined) {
+          process.env[key] = val;
+        }
+      });
+    } catch (e) {}
+  });
+}
+
+loadEnvFiles();
 
 const SMTP_HOST = process.env.SMTP_HOST || 'smtp.gmail.com';
 const SMTP_PORT = parseInt(process.env.SMTP_PORT || '587', 10);
 const SMTP_SECURE = process.env.SMTP_SECURE === 'true' || SMTP_PORT === 465;
-const SMTP_USER = (process.env.SMTP_USER || 'digifoxneotech@gmail.com').trim();
-const SMTP_PASS = (process.env.SMTP_PASS || 'yxpc ltol dgbs ifzx').replace(/\s+/g, '');
-const SMTP_FROM = process.env.SMTP_FROM || `DIGIFOX NEO TECHNOLOGIES <${SMTP_USER}>`;
-const SMTP_NOTIFY_TO = (process.env.SMTP_NOTIFY_TO || 'digifoxneotech@gmail.com').trim();
+const SMTP_USER = (process.env.SMTP_USER || '').trim();
+const SMTP_PASS = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `DIGIFOX NEO TECHNOLOGIES <${SMTP_USER}>` : 'DIGIFOX NEO TECHNOLOGIES <noreply@digifoxneo.com>');
+const SMTP_NOTIFY_TO = (process.env.SMTP_NOTIFY_TO || process.env.DIGIFOX_ENQUIRY_EMAIL || 'digifoxneotech@gmail.com').trim();
+const SMTP_CONFIGURED = Boolean(SMTP_USER && SMTP_PASS);
 
-const transporter = nodemailer.createTransport({
-  host: SMTP_HOST,
-  port: SMTP_PORT,
-  secure: SMTP_SECURE,
-  auth: {
-    user: SMTP_USER,
-    pass: SMTP_PASS
-  },
-  tls: {
-    rejectUnauthorized: true
-  }
-});
+const transporter = SMTP_CONFIGURED
+  ? nodemailer.createTransport({
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      secure: SMTP_SECURE,
+      auth: {
+        user: SMTP_USER,
+        pass: SMTP_PASS
+      },
+      tls: {
+        rejectUnauthorized: true
+      }
+    })
+  : null;
 
 function escapeHtml(str) {
   return String(str || '')
@@ -228,15 +257,28 @@ function escapeHtml(str) {
 }
 
 async function verifySmtpConnection() {
+  if (!transporter) {
+    return {
+      ok: false,
+      configured: false,
+      host: SMTP_HOST,
+      port: SMTP_PORT,
+      user: SMTP_USER || '(not set)',
+      error: 'SMTP_USER / SMTP_PASS not configured in backend/.env'
+    };
+  }
   try {
     await transporter.verify();
-    return { ok: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER };
+    return { ok: true, configured: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER };
   } catch (err) {
-    return { ok: false, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER, error: err.message };
+    return { ok: false, configured: true, host: SMTP_HOST, port: SMTP_PORT, user: SMTP_USER, error: err.message };
   }
 }
 
 async function sendMailSafe({ to, replyTo, subject, html, text }) {
+  if (!transporter) {
+    return { sent: false, error: 'SMTP_USER / SMTP_PASS not configured in backend/.env' };
+  }
   try {
     const info = await transporter.sendMail({
       from: SMTP_FROM,
@@ -720,11 +762,73 @@ async function sendEnquiryFollowUpEmail({ enquiry, replyMessage, pipelineStatus,
   });
 }
 
+async function sendEnrollmentNotification(enrollment, student, course) {
+  const studentEmail = (student?.email || '').trim();
+  const title = course?.title || 'Training Track';
+  const code = course?.curriculumCode || `TRK-${course?.id || ''}`;
+
+  const adminBody = `
+    <p style="margin:0 0 12px 0;color:#0f172a;">A student has enrolled in a training track via <strong>Enroll Now</strong>:</p>
+    <p style="margin:4px 0;"><strong>Student:</strong> ${escapeHtml(student?.name || 'Student')} (${escapeHtml(studentEmail)})</p>
+    <p style="margin:4px 0;"><strong>College / Org:</strong> ${escapeHtml(student?.organizationOrCollege || 'N/A')}</p>
+    <p style="margin:4px 0;"><strong>Track:</strong> ${escapeHtml(title)} (${escapeHtml(code)})</p>
+    <p style="margin:4px 0;"><strong>Start Date:</strong> ${escapeHtml(enrollment?.startDate || '')}</p>
+  `;
+  const studentBody = `
+    <p style="margin:0 0 12px 0;color:#0f172a;">Hello <strong>${escapeHtml(student?.name || 'Student')}</strong>,</p>
+    <p style="margin:0 0 12px 0;color:#334155;">Your enrollment in <strong>${escapeHtml(title)}</strong> (${escapeHtml(code)}) is confirmed.</p>
+    <p style="margin:0;color:#334155;">Sign in to your Student Dashboard to log daily tasks, Git commits, and module progress.</p>
+  `;
+
+  const tasks = [
+    sendMailSafe({
+      to: SMTP_NOTIFY_TO,
+      replyTo: studentEmail || undefined,
+      subject: `[DFX-ENR-${enrollment?.id || ''}] Student Enrolled: ${title} — ${student?.name || 'Student'}`,
+      text: `Student ${student?.name} (${studentEmail}) enrolled in ${title} (${code}).`,
+      html: buildExclusiveEmailShell({
+        preheader: `New enrollment in ${title}`,
+        eyebrow: 'DIGIFOX TRAINING ALERTS',
+        title: 'New Student Training Enrollment',
+        subtitle: title,
+        badgeText: 'ENROLL NOW',
+        bodyHtml: adminBody
+      })
+    })
+  ];
+
+  if (studentEmail) {
+    tasks.push(
+      sendMailSafe({
+        to: studentEmail,
+        subject: `Enrollment Confirmed — ${title} (${code})`,
+        text: `Hello ${student?.name || 'Student'}, you are enrolled in ${title} (${code}).`,
+        html: buildExclusiveEmailShell({
+          preheader: `Enrolled in ${title}`,
+          eyebrow: 'DIGIFOX TRAINING CENTRE',
+          title: 'Training Enrollment Confirmed',
+          subtitle: title,
+          badgeText: 'ACTIVE',
+          bodyHtml: studentBody
+        })
+      })
+    );
+  }
+
+  const [businessRes, studentRes] = await Promise.all(tasks);
+  return {
+    businessAlertSent: Boolean(businessRes?.sent),
+    studentEmailSent: Boolean(studentRes?.sent),
+    error: studentRes?.error || businessRes?.error || null
+  };
+}
+
 module.exports = {
   REGISTERED_ENQUIRY_EMAIL,
   dispatchRegisteredTicketEmail,
   dispatchServiceEnquiryEmail,
   SMTP_CONFIG: {
+    configured: SMTP_CONFIGURED,
     host: SMTP_HOST,
     port: SMTP_PORT,
     secure: SMTP_SECURE,
@@ -735,6 +839,7 @@ module.exports = {
   sendMailSafe,
   sendEnquiryNotification,
   sendEnquiryFollowUpEmail,
+  sendEnrollmentNotification,
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
   sendAccountActivatedEmail,

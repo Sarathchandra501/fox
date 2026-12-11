@@ -414,7 +414,7 @@ const StudentDashboardPage = () => {
       });
       setFeedbackMsg(
         res.data?.message ||
-          `Support ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority} priority).`
+          `Support ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority || 'MEDIUM'} priority).`
       );
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to submit support ticket.');

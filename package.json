@@ -14,6 +14,7 @@
     "frontend:build": "npm --prefix frontend run build",
     "backend:run": "mvn -f backend/pom.xml spring-boot:run",
     "backend:run:h2": "mvn -f backend/pom.xml spring-boot:run -Dspring-boot.run.profiles=h2",
+    "test": "node backend/test-api.js && npm --prefix frontend run build && node scripts/verify-frontend.js",
     "test:backend": "node backend/test-api.js",
     "test:integration": "node scratch/verify_integration.js"
   },

@@ -116,9 +116,8 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> has been registered with reference{' '}
               <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
                 {receipt.referenceId}
-              </span>{' '}
-              and an email alert has been triggered to{' '}
-              <strong className="text-white">{receipt.notifiedEmail || 'digifoxneotech@gmail.com'}</strong>.
+              </span>
+              . Our engineering team will review your requirements and get back to you shortly.
             </p>
             <div className="bg-[#041221]/75 rounded-xl border border-white/10 p-4 text-xs text-slate-300 space-y-2">
               <div className="flex items-center gap-2">

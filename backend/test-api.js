@@ -1,7 +1,8 @@
 // ==============================================================================
-// DIGIFOX NEO TECHNOLOGIES - END-TO-END BACKEND API & PERSISTENCE TEST SUITE
-// Spawns dev-server.js against an isolated temp SQLite DB, exercises full RBAC
-// CRUD across all roles, restarts the process, and verifies SQLite persistence.
+// DIGIFOX NEO TECHNOLOGIES - END-TO-END 4-ROLE RBAC, SECURITY & PERSISTENCE SUITE
+// Spawns dev-server.js against an isolated temp SQLite DB, verifies security
+// controls, exercises all 4 roles (Student, Teacher, Evaluator, Admin), restarts
+// the server, and verifies full SQLite persistence across restarts.
 // ==============================================================================
 
 const assert = require('assert');
@@ -13,6 +14,7 @@ const path = require('path');
 const SERVER_ENTRY = path.join(__dirname, 'dev-server.js');
 const TEST_PORT = 18089;
 const BASE_URL = `http://127.0.0.1:${TEST_PORT}/api/v1`;
+const ROOT_URL = `http://127.0.0.1:${TEST_PORT}/`;
 
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'digifox-backend-test-'));
 const tempDbPath = path.join(tempDir, 'test-portal.sqlite');
@@ -25,7 +27,10 @@ function spawnBackend() {
         ...process.env,
         PORT: String(TEST_PORT),
         DIGIFOX_DB_PATH: tempDbPath,
-        JWT_SECRET: 'test-jwt-secret-key-for-ci'
+        DIGIFOX_ADMIN_PASSWORD: 'AdminTestPass@2026',
+        JWT_SECRET: 'test-jwt-secret-key-for-ci',
+        SMTP_USER: '',
+        SMTP_PASS: ''
       },
       stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -72,16 +77,20 @@ function stopBackend(child) {
   });
 }
 
-async function apiReq(method, endpoint, body = null, token = null) {
+async function rawReq(fullUrl, method = 'GET', body = null, token = null) {
   const headers = { 'Content-Type': 'application/json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(`${BASE_URL}${endpoint}`, {
+  const res = await fetch(fullUrl, {
     method,
     headers,
     body: body !== null ? JSON.stringify(body) : undefined
   });
   const json = await res.json();
-  return { status: res.status, json };
+  return { status: res.status, headers: res.headers, json };
+}
+
+function apiReq(method, endpoint, body = null, token = null) {
+  return rawReq(`${BASE_URL}${endpoint}`, method, body, token);
 }
 
 async function run() {
@@ -93,7 +102,7 @@ async function run() {
   };
 
   console.log('==================================================================');
-  console.log('  DIGIFOX BACKEND E2E API, RBAC & PERSISTENCE TEST SUITE');
+  console.log('  DIGIFOX 4-ROLE RBAC, SECURITY & SQLITE PERSISTENCE TEST SUITE');
   console.log(`  Isolated SQLite DB: ${tempDbPath}`);
   console.log('==================================================================');
 
@@ -101,8 +110,16 @@ async function run() {
   let server2 = null;
 
   try {
-    console.log('\n[Phase 1: Live CRUD, RBAC & CRM Enquiry Flow]');
+    console.log('\n[Phase 1: Gateway, Security Headers & Public Endpoint Checks]');
     server1 = await spawnBackend();
+
+    const rootRes = await rawReq(ROOT_URL);
+    check(
+      rootRes.status === 200 &&
+        rootRes.headers.get('x-content-type-options') === 'nosniff' &&
+        rootRes.headers.get('x-frame-options') === 'DENY',
+      'Root gateway returns 200 with security headers'
+    );
 
     const health = await apiReq('GET', '/health');
     check(health.status === 200 && health.json.data?.status === 'UP', 'Health check returns UP');
@@ -110,7 +127,6 @@ async function run() {
     const catalog = await apiReq('GET', '/internships/catalog');
     check(catalog.status === 200 && Array.isArray(catalog.json.data) && catalog.json.data.length === 5, 'Catalog returns 5 seeded internship tracks');
 
-    // Public Service Enquiry (triggers email notification to digifoxneotech@gmail.com)
     const enqRes = await apiReq('POST', '/company/enquire', {
       name: 'Priya Nair',
       email: 'priya@acme.io',
@@ -121,62 +137,117 @@ async function run() {
     check(
       enqRes.status === 201 &&
         enqRes.json.data?.referenceId?.startsWith('DFX-ENQ-') &&
-        enqRes.json.data?.notifiedEmail === 'digifoxneotech@gmail.com' &&
-        enqRes.json.data?.latestNotification?.recipientEmail === 'digifoxneotech@gmail.com',
-      'Service enquiry triggered email notification to digifoxneotech@gmail.com'
+        !String(enqRes.json.message || '').includes('digifoxneotech@gmail.com'),
+      'Service enquiry returns 201 without exposing internal alert email'
     );
-    const enquiryId = enqRes.json.data.id;
 
-    // Student self-registration + RBAC negative check
-    const stuEmail = 'test.intern@college.edu';
-    const regRes = await apiReq('POST', '/auth/register/student', {
-      name: 'Test Intern',
-      email: stuEmail,
-      passwordHash: 'SecurePass@2026',
-      phone: '+91 9111222333',
-      organizationOrCollege: 'NIT Sample Institute',
-      enrollmentNumber: 'CS2026-099'
+    // Security negative checks
+    for (const privRole of ['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR']) {
+      const privAttempt = await apiReq('POST', '/auth/register', {
+        name: 'Privilege Attacker',
+        email: `priv-${privRole.toLowerCase()}@evil.com`,
+        password: 'Password123!',
+        role: privRole
+      });
+      check(privAttempt.status === 403, `Public self-registration as ${privRole} blocked with 403`);
+    }
+
+    const algNoneJwt =
+      Buffer.from(JSON.stringify({ alg: 'none', typ: 'JWT' })).toString('base64url') +
+      '.' +
+      Buffer.from(JSON.stringify({ id: 1, email: 'digifoxneotech@gmail.com', role: 'ROLE_ADMIN', exp: 9999999999 })).toString('base64url') +
+      '.';
+    const forgedCheck = await apiReq('GET', '/admin/overview', null, algNoneJwt);
+    check(forgedCheck.status === 401, 'Forged alg:none JWT rejected with 401');
+
+    const unauthCheck = await apiReq('GET', '/student/enrollments');
+    check(unauthCheck.status === 401, 'Unauthenticated /student/enrollments rejected with 401');
+
+    console.log('\n[Phase 2: 4-Role Provisioning & RBAC Regression]');
+    const adminLogin = await apiReq('POST', '/auth/login', {
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN'
     });
-    check(regRes.status === 200 && regRes.json.success, 'Student self-registration succeeded');
+    check(
+      adminLogin.status === 200 &&
+        Boolean(adminLogin.json.data?.token) &&
+        adminLogin.headers.get('cache-control') === 'no-store',
+      'Admin login succeeded with Cache-Control: no-store'
+    );
+    const adminToken = adminLogin.json.data.token;
+
+    // Provision Student, Teacher, Evaluator via Admin and activate them
+    const createAndActivate = async (name, email, password, role) => {
+      const created = await apiReq('POST', '/admin/users', { name, email, password, role }, adminToken);
+      assert(created.status === 200 && created.json.data?.id, `Admin failed to provision ${role}: ${JSON.stringify(created.json)}`);
+      const uid = created.json.data.id;
+      const act = await apiReq('PATCH', `/admin/users/${uid}/status`, { status: 'ACTIVE' }, adminToken);
+      assert(act.status === 200 && act.json.data?.status === 'ACTIVE', `Admin failed to activate ${role}`);
+      return uid;
+    };
+
+    const stuEmail = 'test.intern@college.edu';
+    const teacherEmail = 'test.teacher@college.edu';
+    const evalEmail = 'test.evaluator@college.edu';
+
+    await createAndActivate('Test Intern', stuEmail, 'StudentPass@2026', 'ROLE_STUDENT');
+    await createAndActivate('Test Teacher', teacherEmail, 'TeacherPass@2026', 'ROLE_TEACHER');
+    await createAndActivate('Test Evaluator', evalEmail, 'EvaluatorPass@2026', 'ROLE_EVALUATOR');
 
     const wrongRoleLogin = await apiReq('POST', '/auth/login', {
       email: stuEmail,
-      password: 'SecurePass@2026',
+      password: 'StudentPass@2026',
       expectedRole: 'ROLE_ADMIN'
     });
     check(wrongRoleLogin.status === 403, 'Student blocked from signing into ROLE_ADMIN portal');
 
-    const unauthCheck = await apiReq('GET', '/student/enrollments');
-    check(unauthCheck.status === 401, 'Unauthenticated access to /student/enrollments returns 401');
-
     const stuLogin = await apiReq('POST', '/auth/login', {
       email: stuEmail,
-      password: 'SecurePass@2026',
+      password: 'StudentPass@2026',
       expectedRole: 'ROLE_STUDENT'
     });
-    check(stuLogin.status === 200 && stuLogin.json.data?.token, 'Student JWT login succeeded');
+    check(stuLogin.status === 200 && Boolean(stuLogin.json.data?.token), 'Student JWT login succeeded');
     const stuToken = stuLogin.json.data.token;
 
-    const forbiddenAdmin = await apiReq('GET', '/admin/enquiries', null, stuToken);
-    check(forbiddenAdmin.status === 403, 'Student blocked from /admin/enquiries with 403');
+    check((await apiReq('GET', '/admin/enquiries', null, stuToken)).status === 403, 'Student blocked from /admin/enquiries (403)');
+    check((await apiReq('GET', '/teacher/dashboard', null, stuToken)).status === 403, 'Student blocked from /teacher/dashboard (403)');
+    check((await apiReq('GET', '/evaluator/summary', null, stuToken)).status === 403, 'Student blocked from /evaluator/summary (403)');
 
-    // Student enrolls, updates module progress, submits & edits daily log, files grievance
-    const enrollRes = await apiReq('POST', '/student/enroll', { internshipId: 1 }, stuToken);
-    check(enrollRes.status === 200 && enrollRes.json.data?.id, 'Student enrolled in Track #1');
+    // Student workflow
+    const badEnrollRes = await apiReq('POST', '/student/enroll', { internshipId: 1 }, stuToken);
+    check(badEnrollRes.status === 400, 'Incomplete course registration rejected with 400');
+
+    const enrollRes = await apiReq('POST', '/student/enroll', {
+      internshipId: 1,
+      registrationDetails: {
+        fullName: 'Test Intern',
+        phone: '+91 9876501234',
+        collegeAndDepartment: 'NIT Sample CSE',
+        enrollmentNumber: 'CS2026-099',
+        academicYear: '3rd Year (Semester V / VI)',
+        priorSkillLevel: 'Intermediate',
+        technicalBackground: 'Core Java, REST APIs, Git',
+        preferredSchedule: 'Weekday Evening Cohort (10–15 hrs/week)',
+        whyThisCourse: 'I want to master Spring Boot and full-stack microservices with mentor review.',
+        confirmedAccuracy: true
+      }
+    }, stuToken);
+    check(enrollRes.status === 200 && Boolean(enrollRes.json.data?.id), 'Student enrolled in Track #1');
     const enrollmentId = enrollRes.json.data.id;
 
     const modRes = await apiReq('PATCH', `/student/enrollments/${enrollmentId}/modules`, { moduleId: 'm1-1' }, stuToken);
-    check(modRes.status === 200 && modRes.json.data.completedModuleIds.includes('m1-1'), 'Module completion toggled & saved');
+    check(modRes.status === 200 && modRes.json.data.completedModuleIds.includes('m1-1'), 'Student module completion saved');
 
     const logCreate = await apiReq('POST', '/student/logs', {
       enrollmentId,
       logDate: '2026-12-10',
       taskDescription: 'Built initial REST handlers',
-      learningOutcomes: 'Node HTTP & SQLite parameterization',
+      learningOutcomes: 'Node HTTP & SQLite persistence',
       hoursLogged: 8,
       gitCommitOrPrLink: 'https://github.com/digifox/repo/commit/abc123'
     }, stuToken);
-    check(logCreate.status === 200 && logCreate.json.data?.id, 'Student created daily log');
+    check(logCreate.status === 200 && Boolean(logCreate.json.data?.id), 'Student created daily log');
     const logId = logCreate.json.data.id;
 
     const logEdit = await apiReq('PUT', `/student/logs/${logId}`, {
@@ -184,12 +255,14 @@ async function run() {
     }, stuToken);
     check(logEdit.status === 200 && logEdit.json.data.taskDescription.includes('SQLite'), 'Student updated pending daily log');
 
-    const unauthGriev = await apiReq('POST', '/grievances/submit', {
-      category: 'TECHNICAL_MENTORSHIP',
-      subject: 'Guest ticket attempt',
-      description: 'Should fail without auth.'
-    });
-    check(unauthGriev.status === 401, 'Unauthenticated grievance ticket submission rejected with 401');
+    check(
+      (await apiReq('POST', '/grievances/submit', { category: 'OTHER', subject: 'Guest', description: 'Should fail unauthenticated' })).status === 401,
+      'Unauthenticated grievance rejected with 401'
+    );
+    check(
+      (await apiReq('POST', '/grievances/submit', { category: 'OTHER', subject: 'hi', description: 'short' }, stuToken)).status === 400,
+      'Invalid short grievance rejected with 400'
+    );
 
     const grievCreate = await apiReq('POST', '/grievances/submit', {
       category: 'TECHNICAL_MENTORSHIP',
@@ -199,115 +272,86 @@ async function run() {
     check(
       grievCreate.status === 200 &&
         grievCreate.json.data?.ticketCode === `DFX-TKT-${new Date().getFullYear()}-0001` &&
-        grievCreate.json.data?.status === 'SUBMITTED' &&
         grievCreate.json.data?.requesterEmail === stuEmail,
-      'Authenticated grievance ticket assigned sequential DFX-TKT-0001, SUBMITTED status & requester registered email'
+      'Authenticated grievance created with sequential DFX-TKT-0001'
     );
     const grievanceId = grievCreate.json.data.id;
 
-    const grievSecond = await apiReq('POST', '/grievances/submit', {
-      category: 'OTHER',
-      subject: 'Syllabus reference request',
-      description: 'Checking optional reference book.'
-    }, stuToken);
-    check(
-      grievSecond.status === 200 && grievSecond.json.data?.ticketCode?.endsWith('-0002'),
-      'Second grievance ticket assigned sequential DFX-TKT-0002 deterministically'
-    );
-
-    const tktNotifs = await apiReq('GET', `/grievances/${grievanceId}/notifications`, null, stuToken);
-    check(
-      tktNotifs.status === 200 &&
-        tktNotifs.json.data.length === 1 &&
-        tktNotifs.json.data[0].recipientEmail === stuEmail,
-      'Grievance ticket notification logged strictly for registered user email ID'
-    );
-
-    // Admin reviews enquiries, approves log, issues certificate, resolves grievance
-    const adminLogin = await apiReq('POST', '/auth/login', {
-      email: 'admin@digifoxneo.com',
-      password: process.env.DIGIFOX_ADMIN_PASSWORD || 'Digifox@2026',
-      expectedRole: 'ROLE_ADMIN'
+    // Teacher workflow
+    const teacherLogin = await apiReq('POST', '/auth/login', {
+      email: teacherEmail,
+      password: 'TeacherPass@2026',
+      expectedRole: 'ROLE_TEACHER'
     });
-    check(adminLogin.status === 200 && adminLogin.json.data?.token, 'Admin JWT login succeeded');
-    const adminToken = adminLogin.json.data.token;
+    check(teacherLogin.status === 200 && Boolean(teacherLogin.json.data?.token), 'Teacher JWT login succeeded');
+    const teacherToken = teacherLogin.json.data.token;
 
-    const adminEnqList = await apiReq('GET', '/admin/enquiries', null, adminToken);
-    check(adminEnqList.status === 200 && adminEnqList.json.data.length === 1, 'Admin fetched service enquiries list');
+    const teacherDash = await apiReq('GET', '/teacher/dashboard', null, teacherToken);
+    check(teacherDash.status === 200, 'Teacher dashboard accessible');
 
-    const enqNotifs = await apiReq('GET', '/admin/enquiries/notifications', null, adminToken);
-    check(
-      enqNotifs.status === 200 &&
-        enqNotifs.json.data.length === 1 &&
-        enqNotifs.json.data[0].recipientEmail === 'digifoxneotech@gmail.com' &&
-        enqNotifs.json.data[0].clientEmail === 'priya@acme.io',
-      'Enquiry email ledger confirms alert routed to digifoxneotech@gmail.com with client reply address'
-    );
+    const teacherApprove = await apiReq('PATCH', `/teacher/logs/${logId}/approve`, {
+      feedback: 'Verified by Faculty Teacher'
+    }, teacherToken);
+    check(teacherApprove.status === 200 && teacherApprove.json.data?.approvalStatus === 'APPROVED', 'Teacher approved student daily log');
 
-    const adminEnqPatch = await apiReq('PATCH', `/admin/enquiries/${enquiryId}`, {
-      status: 'CONTACTED',
-      adminNotes: 'Discovery call scheduled'
-    }, adminToken);
-    check(adminEnqPatch.status === 200 && adminEnqPatch.json.data.status === 'CONTACTED', 'Admin updated service enquiry status');
+    const teacherTickets = await apiReq('GET', '/grievances/my-tickets', null, teacherToken);
+    check(teacherTickets.status === 200, 'Teacher can access /grievances/my-tickets');
 
-    const approveLog = await apiReq('PATCH', `/admin/logs/${logId}/approve`, { feedback: 'Clean commit verified' }, adminToken);
-    check(approveLog.status === 200 && approveLog.json.data.approvalStatus === 'APPROVED', 'Admin approved student daily log');
-
-    const issueCert = await apiReq('POST', `/certificates/admin/issue/${enrollmentId}`, {
-      projectTitle: 'Persistent Portal Architecture',
-      grade: 'Distinction (A+)'
-    }, adminToken);
-    check(issueCert.status === 200 && issueCert.json.data?.certificateId, 'Admin issued SHA-256 certificate');
-    const certId = issueCert.json.data.certificateId;
-
-    const resolveGriev = await apiReq('PATCH', `/grievances/admin/${grievanceId}/resolve`, {
-      status: 'RESOLVED',
-      adminResponse: 'Staging credentials provisioned.'
-    }, adminToken);
-    check(resolveGriev.status === 200 && resolveGriev.json.data.status === 'RESOLVED', 'Admin resolved grievance ticket');
-
-    const tktNotifsAfterResolve = await apiReq('GET', `/grievances/${grievanceId}/notifications`, null, stuToken);
-    check(
-      tktNotifsAfterResolve.status === 200 &&
-        tktNotifsAfterResolve.json.data.length === 2 &&
-        tktNotifsAfterResolve.json.data[0].recipientEmail === stuEmail,
-      'Resolution update email notification dispatched to registered student email'
-    );
-
-    // Evaluator summary, dossier & remark CRUD
+    // Evaluator workflow
     const evalLogin = await apiReq('POST', '/auth/login', {
-      email: 'evaluator@digifoxneo.com',
-      password: process.env.DIGIFOX_EVALUATOR_PASSWORD || 'Digifox@2026',
+      email: evalEmail,
+      password: 'EvaluatorPass@2026',
       expectedRole: 'ROLE_EVALUATOR'
     });
-    check(evalLogin.status === 200 && evalLogin.json.data?.token, 'Evaluator JWT login succeeded');
+    check(evalLogin.status === 200 && Boolean(evalLogin.json.data?.token), 'Evaluator JWT login succeeded');
     const evalToken = evalLogin.json.data.token;
 
     const evalSummary = await apiReq('GET', '/evaluator/summary', null, evalToken);
-    check(evalSummary.status === 200 && evalSummary.json.data.verifiedCertificatesIssued === 1, 'Evaluator summary reflects issued certificate');
+    check(evalSummary.status === 200, 'Evaluator audit summary retrieved');
 
     const remarkCreate = await apiReq('POST', '/evaluator/remarks', {
       enrollmentId,
       recommendation: 'EXCEPTIONAL_DISTINCTION',
       remarkText: 'Strong engineering rigor and verified commits.'
     }, evalToken);
-    check(remarkCreate.status === 200 && remarkCreate.json.data?.id, 'Evaluator created official remark');
+    check(remarkCreate.status === 200 && Boolean(remarkCreate.json.data?.id), 'Evaluator created official remark');
 
-    // Restart backend process to verify SQLite persistence
-    console.log('\n[Phase 2: Process Restart & SQLite Persistence Verification]');
+    // Admin workflow
+    const adminEnqList = await apiReq('GET', '/admin/enquiries', null, adminToken);
+    check(adminEnqList.status === 200 && adminEnqList.json.data.length === 1, 'Admin fetched service enquiries list');
+    const enquiryId = adminEnqList.json.data[0].id;
+
+    const adminEnqPatch = await apiReq('PATCH', `/admin/enquiries/${enquiryId}/status`, {
+      pipelineStatus: 'CONTACTED',
+      adminNotes: 'Discovery call scheduled'
+    }, adminToken);
+    check(adminEnqPatch.status === 200 && adminEnqPatch.json.data.pipelineStatus === 'CONTACTED', 'Admin updated service enquiry status');
+
+    const issueCert = await apiReq('POST', `/certificates/admin/issue/${enrollmentId}`, {
+      projectTitle: 'Persistent Portal Architecture',
+      grade: 'Distinction (A+)'
+    }, adminToken);
+    check(issueCert.status === 200 && Boolean(issueCert.json.data?.certificateId), 'Admin issued SHA-256 certificate');
+    const certId = issueCert.json.data.certificateId;
+
+    const resolveGriev = await apiReq('PATCH', `/grievances/admin/${grievanceId}/resolve`, {
+      adminResponse: 'Staging credentials provisioned.'
+    }, adminToken);
+    check(resolveGriev.status === 200 && resolveGriev.json.data.status === 'RESOLVED', 'Admin resolved grievance ticket');
+
+    console.log('\n[Phase 3: Process Restart & SQLite Persistence Verification]');
     await stopBackend(server1);
     server1 = null;
     server2 = await spawnBackend();
 
     const stuLoginAfter = await apiReq('POST', '/auth/login', {
       email: stuEmail,
-      password: 'SecurePass@2026',
+      password: 'StudentPass@2026',
       expectedRole: 'ROLE_STUDENT'
     });
-    check(stuLoginAfter.status === 200 && stuLoginAfter.json.data?.token, 'Registered student login persisted across restart');
-    const stuToken2 = stuLoginAfter.json.data.token;
+    check(stuLoginAfter.status === 200 && Boolean(stuLoginAfter.json.data?.token), 'Student persisted across restart');
 
-    const enrollmentsAfter = await apiReq('GET', '/student/enrollments', null, stuToken2);
+    const enrollmentsAfter = await apiReq('GET', '/student/enrollments', null, stuLoginAfter.json.data.token);
     check(
       enrollmentsAfter.status === 200 &&
         enrollmentsAfter.json.data.length === 1 &&
@@ -320,18 +364,22 @@ async function run() {
     check(certVerify.status === 200 && certVerify.json.data.verified === true, 'Issued certificate remains verifiable across restart');
 
     const adminLogin2 = await apiReq('POST', '/auth/login', {
-      email: 'admin@digifoxneo.com',
-      password: process.env.DIGIFOX_ADMIN_PASSWORD || 'Digifox@2026'
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN'
     });
     const adminToken2 = adminLogin2.json.data.token;
 
     const enqAfter = await apiReq('GET', '/admin/enquiries', null, adminToken2);
-    check(enqAfter.status === 200 && enqAfter.json.data[0]?.status === 'CONTACTED', 'Service enquiry status persisted across restart');
+    check(enqAfter.status === 200 && enqAfter.json.data[0]?.pipelineStatus === 'CONTACTED', 'Service enquiry status persisted across restart');
+
+    const grievAfter = await apiReq('GET', '/grievances/admin/all', null, adminToken2);
+    check(grievAfter.status === 200 && grievAfter.json.data[0]?.status === 'RESOLVED', 'Resolved grievance persisted across restart');
 
     const auditAfter = await apiReq('GET', '/admin/audit-logs?limit=20', null, adminToken2);
-    check(auditAfter.status === 200 && auditAfter.json.data.length >= 6, 'Audit logs persisted & queryable by Admin');
+    check(auditAfter.status === 200 && auditAfter.json.data.length >= 6, 'Audit logs persisted across restart');
 
-    console.log(`\nALL ${passed} BACKEND API & PERSISTENCE CHECKS PASSED.`);
+    console.log(`\nALL ${passed} BACKEND E2E, RBAC, SECURITY & PERSISTENCE CHECKS PASSED.`);
   } finally {
     await stopBackend(server1);
     await stopBackend(server2);

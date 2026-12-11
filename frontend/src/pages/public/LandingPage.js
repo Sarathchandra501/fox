@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -16,7 +16,6 @@ import {
   School
 } from 'lucide-react';
 import api from '../../services/api';
-import Digifox3DStage from '../../components/common/Digifox3DStage';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import ServiceRolodexWheel from '../../components/common/ServiceRolodexWheel';
@@ -33,6 +32,8 @@ import {
   DepthSurface3D,
   MOTION_EASE
 } from '../../components/common/MotionPrimitives';
+
+const Digifox3DStage = lazy(() => import('../../components/common/Digifox3DStage'));
 
 const FIELD_PROFILES = [
   {
@@ -339,7 +340,9 @@ const LandingPage = () => {
             >
               <div className="relative bg-transparent">
                 <div className="relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent">
-                  <Digifox3DStage activeField={activeField.id} />
+                  <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
+                    <Digifox3DStage activeField={activeField.id} />
+                  </Suspense>
                 </div>
 
                 {/* 4-Field Switcher Tabs with Sliding Pill */}

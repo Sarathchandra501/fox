@@ -13,12 +13,18 @@ Thumbs.db
 
 # Environment & local IDE
 .env
+.env.*
+backend/.env
 .env.local
 .env.*.local
 Antigravity IDE.exe
 
-# Local runtime SQLite databases
+# Java / Maven build outputs
+backend/target/
+
+# Local runtime SQLite databases & uploaded course videos
 backend/data/
+backend/uploads/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

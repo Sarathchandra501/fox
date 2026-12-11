@@ -1,14 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { AuthProvider } from './context/AuthContext';
 
 // Common Components
 import Navbar from './components/common/Navbar';
-import Ambient3DBackground from './components/common/Ambient3DBackground';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
+
+const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
 
 // Public Pages
 import LandingPage from './pages/public/LandingPage';
@@ -21,11 +22,11 @@ import RegisterPage from './pages/public/RegisterPage';
 import TermsOfServicePage from './pages/public/TermsOfServicePage';
 import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
 
-// Role-Based Dashboards
-import StudentDashboardPage from './pages/student/StudentDashboardPage';
-import TeacherDashboardPage from './pages/teacher/TeacherDashboardPage';
-import EvaluatorDashboardPage from './pages/evaluator/EvaluatorDashboardPage';
-import AdminDashboardPage from './pages/admin/AdminDashboardPage';
+// Role-Based Dashboards (lazy-loaded)
+const StudentDashboardPage = lazy(() => import('./pages/student/StudentDashboardPage'));
+const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
+const EvaluatorDashboardPage = lazy(() => import('./pages/evaluator/EvaluatorDashboardPage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -60,7 +61,8 @@ function AnimatedRoutes() {
   return (
     <AnimatePresence mode="wait">
       <PageTransition key={location.pathname}>
-        <Routes location={location}>
+        <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-slate-300 text-sm">Loading workspace...</div>}>
+          <Routes location={location}>
           {/* Public Routes */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/services" element={<ServicesPage />} />
@@ -114,7 +116,8 @@ function AnimatedRoutes() {
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </PageTransition>
     </AnimatePresence>
   );
@@ -128,7 +131,9 @@ function App() {
           <ScrollManager />
           <ScrollProgressBar />
           <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-            <Ambient3DBackground />
+            <Suspense fallback={null}>
+              <Ambient3DBackground />
+            </Suspense>
             <Navbar />
             <main className="flex-grow relative z-10">
               <AnimatedRoutes />
