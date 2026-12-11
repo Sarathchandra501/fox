@@ -1,7 +1,7 @@
 import React, { useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 
 // Common Components
 import Navbar from './components/common/Navbar';
@@ -27,6 +27,34 @@ const StudentDashboardPage = lazy(() => import('./pages/student/StudentDashboard
 const TeacherDashboardPage = lazy(() => import('./pages/teacher/TeacherDashboardPage'));
 const EvaluatorDashboardPage = lazy(() => import('./pages/evaluator/EvaluatorDashboardPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+
+function getRoleDashboardPath(user) {
+  switch (user?.role) {
+    case 'ROLE_ADMIN':
+      return '/admin/dashboard';
+    case 'ROLE_TEACHER':
+      return '/teacher/dashboard';
+    case 'ROLE_EVALUATOR':
+      return '/evaluator/dashboard';
+    default:
+      return '/student/dashboard';
+  }
+}
+
+function PublicOnlyRoute({ children }) {
+  const { isAuthenticated, user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-transparent">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#C68A2B]"></div>
+      </div>
+    );
+  }
+  if (isAuthenticated) {
+    return <Navigate to={getRoleDashboardPath(user)} replace />;
+  }
+  return children;
+}
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -63,14 +91,14 @@ function AnimatedRoutes() {
       <PageTransition key={location.pathname}>
         <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-slate-300 text-sm">Loading workspace...</div>}>
           <Routes location={location}>
-          {/* Public Routes */}
-          <Route path="/" element={<LandingPage />} />
+          {/* Public Routes (landing/auth pages redirect to dedicated dashboard while signed in) */}
+          <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/internships" element={<InternshipCatalogPage />} />
           <Route path="/mous" element={<MOUAccreditationPage />} />
           <Route path="/grievance" element={<GrievanceRedressalPage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
+          <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
 

@@ -10,8 +10,17 @@ import {
   ExternalLink
 } from 'lucide-react';
 import Reveal3DSection from './Reveal3DSection';
+import { useAuth } from '../../context/AuthContext';
 
 const Footer = () => {
+  const { isAuthenticated, isAdmin, isTeacher, isEvaluator } = useAuth();
+  const dashboardPath = isAdmin
+    ? '/admin/dashboard'
+    : isTeacher
+    ? '/teacher/dashboard'
+    : isEvaluator
+    ? '/evaluator/dashboard'
+    : '/student/dashboard';
   return (
     <footer className="relative z-10 bg-[#061e33]/95 backdrop-blur-md text-slate-300 pt-14 pb-10 border-t-4 border-[#C68A2B] print:hidden">
       <Reveal3DSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -40,80 +49,111 @@ const Footer = () => {
             </p>
           </div>
 
-          {/* Column 2: Services */}
-          <div>
-            <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
-              Our Services
-            </h4>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link to="/services#web-software-dev" className="hover:text-[#e0a648] transition-colors">
-                  Web &amp; Software Development
-                </Link>
-              </li>
-              <li>
-                <Link to="/services#digital-marketing" className="hover:text-[#e0a648] transition-colors">
-                  Digital Marketing &amp; Growth
-                </Link>
-              </li>
-              <li>
-                <Link to="/services#seo-visibility" className="hover:text-[#e0a648] transition-colors">
-                  SEO &amp; Search Visibility
-                </Link>
-              </li>
-              <li>
-                <Link to="/services#social-media" className="hover:text-[#e0a648] transition-colors">
-                  Social Media Management
-                </Link>
-              </li>
-              <li>
-                <Link to="/services#branding-identity" className="hover:text-[#e0a648] transition-colors">
-                  Branding &amp; Graphic Design
-                </Link>
-              </li>
-              <li>
-                <Link to="/services#automation-integration" className="hover:text-[#e0a648] transition-colors">
-                  Automation &amp; Integrations
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {/* Column 2: Services (public view) / Workspace (authenticated view) */}
+          {!isAuthenticated ? (
+            <div>
+              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+                Our Services
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link to="/services#web-software-dev" className="hover:text-[#e0a648] transition-colors">
+                    Web &amp; Software Development
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/services#digital-marketing" className="hover:text-[#e0a648] transition-colors">
+                    Digital Marketing &amp; Growth
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/services#seo-visibility" className="hover:text-[#e0a648] transition-colors">
+                    SEO &amp; Search Visibility
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/services#social-media" className="hover:text-[#e0a648] transition-colors">
+                    Social Media Management
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/services#branding-identity" className="hover:text-[#e0a648] transition-colors">
+                    Branding &amp; Graphic Design
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/services#automation-integration" className="hover:text-[#e0a648] transition-colors">
+                    Automation &amp; Integrations
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          ) : (
+            <div>
+              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+                Role Workspace
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link to={dashboardPath} className="hover:text-[#e0a648] transition-colors font-medium">
+                    My Dedicated Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/grievance" className="hover:text-[#e0a648] transition-colors">
+                    Grievance Redressal Cell
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          )}
 
           {/* Column 3: Training & Portals */}
-          <div>
-            <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
-              Training &amp; Portals
-            </h4>
-            <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
-                  Training Centre Courses
-                </Link>
-              </li>
-              <li>
-                <Link to="/mous" className="hover:text-[#e0a648] transition-colors">
-                  College Partnerships (MOUs)
-                </Link>
-              </li>
-              <li>
-                <Link to="/grievance" className="hover:text-[#e0a648] transition-colors text-[#e0a648] font-medium">
-                  Student Grievance Cell
-                </Link>
-              </li>
-              <li>
-                <Link to="/evaluator/dashboard" className="hover:text-[#e0a648] transition-colors inline-flex items-center gap-1.5">
-                  <span>Evaluator Console</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-              </li>
-              <li>
-                <Link to="/register" className="hover:text-[#e0a648] transition-colors inline-flex items-center gap-1.5">
-                  <span>Student Registration</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </Link>
-              </li>
-            </ul>
-          </div>
+          {!isAuthenticated ? (
+            <div>
+              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+                Training &amp; Portals
+              </h4>
+              <ul className="space-y-2.5 text-sm">
+                <li>
+                  <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
+                    Training Centre Courses
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/mous" className="hover:text-[#e0a648] transition-colors">
+                    College Partnerships (MOUs)
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/grievance" className="hover:text-[#e0a648] transition-colors text-[#e0a648] font-medium">
+                    Student Grievance Cell
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/evaluator/dashboard" className="hover:text-[#e0a648] transition-colors inline-flex items-center gap-1.5">
+                    <span>Evaluator Console</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/register" className="hover:text-[#e0a648] transition-colors inline-flex items-center gap-1.5">
+                    <span>Student Registration</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          ) : (
+            <div>
+              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+                Session Notice
+              </h4>
+              <p className="text-sm text-slate-300 leading-relaxed">
+                Signed-in sessions are scoped to your role workspace. Sign out from the top bar to return to the public landing page.
+              </p>
+            </div>
+          )}
 
           {/* Column 4: Contact & Office */}
           <div className="space-y-4">

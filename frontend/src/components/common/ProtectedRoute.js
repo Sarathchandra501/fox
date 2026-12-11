@@ -4,7 +4,7 @@ import { ShieldAlert, ArrowRight, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const ProtectedRoute = ({ children, allowedRoles = [] }) => {
-  const { isAuthenticated, user, loading, logout, isAdmin, isEvaluator } = useAuth();
+  const { isAuthenticated, user, loading, logout, isAdmin, isTeacher, isEvaluator } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -23,6 +23,8 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
   if (allowedRoles.length > 0 && !allowedRoles.includes(user?.role)) {
     const fallbackDashboard = isAdmin
       ? '/admin/dashboard'
+      : isTeacher
+      ? '/teacher/dashboard'
       : isEvaluator
       ? '/evaluator/dashboard'
       : '/student/dashboard';

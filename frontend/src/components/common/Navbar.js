@@ -44,8 +44,23 @@ const Navbar = () => {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/', { replace: true });
   };
+
+  const dashboardPath = isAdmin
+    ? '/admin/dashboard'
+    : isTeacher
+    ? '/teacher/dashboard'
+    : isEvaluator
+    ? '/evaluator/dashboard'
+    : '/student/dashboard';
+
+  const visibleNavItems = isAuthenticated
+    ? [
+        { to: dashboardPath, label: 'My Workspace' },
+        { to: '/grievance', label: 'Grievance' }
+      ]
+    : NAV_ITEMS;
 
   const isActive = (path) => location.pathname === path;
 
@@ -64,7 +79,7 @@ const Navbar = () => {
         <div className="flex items-center justify-between h-16 sm:h-[72px] gap-4">
           {/* Brand Logo */}
           <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="shrink-0">
-            <Link to="/" className="flex items-center gap-3 group">
+            <Link to={isAuthenticated ? dashboardPath : '/'} className="flex items-center gap-3 group">
               <img
                 src="/digifox-icon.jpg"
                 alt="DigiFox Neo"
@@ -83,7 +98,7 @@ const Navbar = () => {
 
           {/* Desktop Navigation Links with Sliding Active Pill */}
           <div className="hidden lg:flex items-center gap-1 xl:gap-1.5">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const active = isActive(item.to);
               return (
                 <Link
@@ -262,7 +277,7 @@ const Navbar = () => {
               className="lg:hidden overflow-hidden border-t border-white/10"
             >
               <div className="pb-5 pt-3 space-y-1.5">
-                {NAV_ITEMS.map((item, idx) => (
+                {visibleNavItems.map((item, idx) => (
                   <motion.div
                     key={item.to}
                     initial={{ x: -12, opacity: 0 }}

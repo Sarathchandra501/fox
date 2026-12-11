@@ -61,6 +61,17 @@ for (const route of [
   check(appSrc.includes(`path="${route}"`), `Route registered in App.js: ${route}`);
 }
 check(appSrc.includes('lazy(() => import('), 'App.js uses React.lazy code-splitting');
+check(
+  appSrc.includes('PublicOnlyRoute') &&
+    appSrc.includes('path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>}'),
+  'App.js blocks landing page access while authenticated via PublicOnlyRoute'
+);
+
+const navSrc = fs.readFileSync(path.join(SRC, 'components', 'common', 'Navbar.js'), 'utf8');
+check(
+  navSrc.includes('visibleNavItems') && navSrc.includes('isAuthenticated ? dashboardPath :'),
+  'Navbar.js hides Home/landing links and redirects brand logo to role dashboard when signed in'
+);
 
 // 3. Verify RegisterPage.js restricts self-registration to ROLE_STUDENT
 const regSrc = fs.readFileSync(path.join(SRC, 'pages', 'public', 'RegisterPage.js'), 'utf8');
