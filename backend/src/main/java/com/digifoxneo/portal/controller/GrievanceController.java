@@ -62,13 +62,10 @@ public class GrievanceController {
         grievance.setSlaHours(0);
 
         Grievance saved = grievanceRepository.save(grievance);
-<<<<<<< HEAD
         String sequentialCode = String.format("DFX-TKT-%d-%04d", LocalDateTime.now().getYear(), saved.getId());
         saved.setTicketCode(sequentialCode);
         saved = grievanceRepository.save(saved);
 
-        return ResponseEntity.ok(ApiResponse.success("Ticket " + sequentialCode + " logged for registered email " + user.getEmail(), saved));
-=======
         emailService.sendGrievanceNotification(
                 saved.getId(),
                 user.getName(),
@@ -77,8 +74,8 @@ public class GrievanceController {
                 saved.getPriority(),
                 saved.getDescription()
         );
-        return ResponseEntity.ok(ApiResponse.success("Grievance ticket created with ID: #" + saved.getId(), saved));
->>>>>>> 4414ca5 (Updated project changes)
+        return ResponseEntity.ok(ApiResponse.success(
+                "Ticket " + sequentialCode + " logged for registered email " + user.getEmail(), saved));
     }
 
     @GetMapping("/my-tickets")
@@ -96,46 +93,20 @@ public class GrievanceController {
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
-<<<<<<< HEAD
     @PatchMapping({"/admin/{id}/resolve", "/admin/resolve/{id}"})
-=======
-    @PatchMapping({"/admin/resolve/{id}", "/admin/{id}/resolve"})
->>>>>>> 4414ca5 (Updated project changes)
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Resolve Grievance (Admin)", description = "Updates grievance status and logs official action taken.")
     public ResponseEntity<ApiResponse<Grievance>> resolveTicket(
             @PathVariable Long id,
             @RequestParam(required = false) GrievanceStatus status,
             @RequestParam(required = false) String resolutionNotes,
-<<<<<<< HEAD
-            @RequestBody(required = false) java.util.Map<String, String> body) {
-=======
-            @RequestBody(required = false) Map<String, Object> body) {
->>>>>>> 4414ca5 (Updated project changes)
+            @RequestBody(required = false) java.util.Map<String, Object> body) {
 
         Grievance grievance = grievanceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Grievance", "id", id));
 
-<<<<<<< HEAD
-        GrievanceStatus nextStatus = status != null ? status : GrievanceStatus.RESOLVED;
-        if (body != null && body.get("status") != null && !body.get("status").isBlank()) {
-            nextStatus = GrievanceStatus.valueOf(body.get("status").trim().toUpperCase());
-        }
-
-        String notes = resolutionNotes;
-        if ((notes == null || notes.isBlank()) && body != null) {
-            notes = body.get("adminResponse");
-        }
-        if (notes == null || notes.isBlank()) {
-            notes = "Reviewed and resolved by Grievance Officer.";
-        }
-
-        grievance.setStatus(nextStatus);
-        grievance.setAdminResponse(notes);
-        if (nextStatus == GrievanceStatus.RESOLVED || nextStatus == GrievanceStatus.ACTION_TAKEN) {
-=======
         GrievanceStatus finalStatus = status != null ? status : GrievanceStatus.RESOLVED;
-        if (body != null && body.get("status") != null) {
+        if (body != null && body.get("status") != null && !body.get("status").toString().isBlank()) {
             finalStatus = GrievanceStatus.valueOf(body.get("status").toString().trim().toUpperCase());
         }
         String finalNotes = resolutionNotes;
@@ -149,7 +120,6 @@ public class GrievanceController {
         grievance.setStatus(finalStatus);
         grievance.setAdminResponse(finalNotes);
         if (finalStatus == GrievanceStatus.RESOLVED || finalStatus == GrievanceStatus.ACTION_TAKEN) {
->>>>>>> 4414ca5 (Updated project changes)
             grievance.setResolvedAt(LocalDateTime.now());
         }
 

@@ -9,11 +9,13 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
+import ContactUsModal from '../../components/common/ContactUsModal';
 import { StaggerGrid, StaggerItem, DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const MOUAccreditationPage = () => {
   const [mous, setMous] = useState([]);
   const [mouNotice, setMouNotice] = useState('');
+  const [isLiaisonModalOpen, setIsLiaisonModalOpen] = useState(false);
 
   useEffect(() => {
     api.get('/partnerships/mous')
@@ -51,12 +53,13 @@ const MOUAccreditationPage = () => {
               >
                 Request Partnership
               </a>
-              <a
-                href="tel:+917780376984"
+              <button
+                type="button"
+                onClick={() => setIsLiaisonModalOpen(true)}
                 className="h-11 px-5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm inline-flex items-center justify-center transition backdrop-blur-md"
               >
                 Call Academic Liaison
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -194,18 +197,26 @@ const MOUAccreditationPage = () => {
               >
                 Request Partnership
               </a>
-              <a
-                href="tel:+917780376984"
+              <button
+                type="button"
+                onClick={() => setIsLiaisonModalOpen(true)}
                 className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
               >
                 Call Academic Liaison
-              </a>
+              </button>
             </div>
           </div>
         </DepthSurface3D>
 
         </div>
       </section>
+
+      <ContactUsModal
+        isOpen={isLiaisonModalOpen}
+        onClose={() => setIsLiaisonModalOpen(false)}
+        title="Academic Liaison Desk"
+        subtitle="Direct phone numbers and official email for college partnerships, MOUs & evaluation oversight"
+      />
     </div>
   );
 };

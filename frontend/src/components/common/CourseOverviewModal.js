@@ -324,14 +324,14 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
               Close
             </button>
 
-            {isStudentAuthenticated && onEnroll ? (
+            {onEnroll ? (
               <button
                 type="button"
                 disabled={enrolling}
-                onClick={() => onEnroll(program.id)}
+                onClick={() => onEnroll(program)}
                 className="btn-sheen h-10 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm disabled:bg-slate-700 disabled:text-slate-300"
               >
-                <span>{enrolling ? 'Enrolling...' : 'Enroll Now'}</span>
+                <span>{enrolling ? 'Registering...' : 'Enroll Now'}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </button>
             ) : (
@@ -340,7 +340,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                 onClick={onClose}
                 className="btn-sheen h-10 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
               >
-                <span>Apply Now</span>
+                <span>Create Account to Enroll</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             )}

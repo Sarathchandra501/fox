@@ -5,7 +5,12 @@ import { X, MapPin, Phone, Mail, ShieldCheck, MessageSquare } from 'lucide-react
 import { useModalLock } from './useModalLock';
 import { MOTION_EASE } from './MotionPrimitives';
 
-const ContactUsModal = ({ isOpen, onClose }) => {
+const ContactUsModal = ({
+  isOpen,
+  onClose,
+  title = 'Contact Us',
+  subtitle = 'Official Registered Office, Direct Mobile Support & Email Desk'
+}) => {
   useModalLock(isOpen, onClose);
 
   return createPortal(
@@ -49,10 +54,10 @@ const ContactUsModal = ({ isOpen, onClose }) => {
                 <span>DIGIFOX NEO TECHNOLOGIES</span>
               </div>
               <h2 id="contact-us-modal-title" className="text-2xl font-extrabold font-heading">
-                Contact Us
+                {title}
               </h2>
               <p className="text-xs text-slate-300 mt-1">
-                Official Registered Office, Direct Mobile Support &amp; Email Desk
+                {subtitle}
               </p>
             </div>
 

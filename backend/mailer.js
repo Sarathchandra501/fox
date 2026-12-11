@@ -1,9 +1,5 @@
 // ==============================================================================
-<<<<<<< HEAD
-// DIGIFOX NEO TECHNOLOGIES - EMAIL DISPATCHER (SMTP + SQLITE OUTBOX)
-// - Grievance Ticket Updates -> Authenticated user's registered email ID
-// - Commercial Service Enquiries (Enquire Now) -> Company registered email ID
-//   (DIGIFOX_ENQUIRY_EMAIL, default: digifoxneotech@gmail.com)
+// DIGIFOX NEO TECHNOLOGIES - EMAIL DISPATCHER (NODEMAILER SMTP + SQLITE OUTBOX)
 // ==============================================================================
 
 const tls = require('tls');
@@ -191,7 +187,10 @@ async function dispatchServiceEnquiryEmail({ db, enquiry }) {
     subject,
     bodyPreview,
     deliveryStatus
-=======
+  });
+}
+
+// ==============================================================================
 // DIGIFOX NEO TECHNOLOGIES - SMTP EMAIL TRANSPORT SERVICE
 // Provider: Gmail SMTP (STARTTLS on port 587)
 // Configurable via SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_NOTIFY_TO
@@ -718,16 +717,13 @@ async function sendEnquiryFollowUpEmail({ enquiry, replyMessage, pipelineStatus,
     subject: `Re: [${enquiry.referenceId}] ${enquiry.serviceTitle} — DIGIFOX NEO TECHNOLOGIES`,
     text: `Dear ${enquiry.name},\n\nRegarding your enquiry (${enquiry.referenceId} - ${enquiry.serviceTitle}):\n\n${replyMessage}\n\nStage: ${pipelineStatus}\n\nDIGIFOX NEO TECHNOLOGIES`,
     html
->>>>>>> 4414ca5 (Updated project changes)
   });
 }
 
 module.exports = {
-<<<<<<< HEAD
   REGISTERED_ENQUIRY_EMAIL,
   dispatchRegisteredTicketEmail,
-  dispatchServiceEnquiryEmail
-=======
+  dispatchServiceEnquiryEmail,
   SMTP_CONFIG: {
     host: SMTP_HOST,
     port: SMTP_PORT,
@@ -747,5 +743,4 @@ module.exports = {
   sendGrievanceNotification,
   sendGrievanceResolutionEmail,
   sendCertificateIssuedEmail
->>>>>>> 4414ca5 (Updated project changes)
 };

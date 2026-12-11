@@ -15,6 +15,7 @@ import {
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
+import CourseRegistrationModal, { clearPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { COMMON_PROGRAM_HIGHLIGHTS, getCourseOverview } from '../../data/courseOverviews';
@@ -28,17 +29,31 @@ const InternshipCatalogPage = () => {
   const [enrollingId, setEnrollingId] = useState(null);
   const [enrollError, setEnrollError] = useState('');
   const [overviewProgram, setOverviewProgram] = useState(null);
-  const { isAuthenticated, isStudent } = useAuth();
+  const [registrationCourse, setRegistrationCourse] = useState(null);
+  const { isAuthenticated, isStudent, user, updateUserProfile } = useAuth();
   const navigate = useNavigate();
 
-  const handleEnroll = async (internshipId) => {
+  const openEnrollFlow = (program) => {
+    setEnrollError('');
+    setOverviewProgram(null);
+    setRegistrationCourse(program);
+  };
+
+  const handleCompleteCourseRegistration = async (internshipId, registrationDetails) => {
     setEnrollingId(internshipId);
     setEnrollError('');
     try {
-      await api.post('/student/enroll', { internshipId });
-      navigate('/student/dashboard');
+      const res = await api.post('/student/enroll', { internshipId, registrationDetails });
+      if (res.data?.data?.user && updateUserProfile) {
+        updateUserProfile(res.data.data.user);
+      }
+      clearPendingEnrollCourse();
+      setRegistrationCourse(null);
+      navigate('/student/dashboard', {
+        state: { enrolledCourseId: internshipId }
+      });
     } catch (err) {
-      setEnrollError(err.response?.data?.message || 'Unable to enroll right now. Please try again.');
+      setEnrollError(err.response?.data?.message || 'Unable to complete course registration right now. Please try again.');
     } finally {
       setEnrollingId(null);
     }
@@ -320,25 +335,14 @@ const InternshipCatalogPage = () => {
                         <span>Course Overview</span>
                       </button>
 
-                      {isAuthenticated && isStudent ? (
-                        <button
-                          type="button"
-                          disabled={enrollingId === program.id}
-                          onClick={() => handleEnroll(program.id)}
-                          className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm disabled:bg-slate-700 disabled:text-slate-300 shrink-0"
-                        >
-                          <span>{enrollingId === program.id ? 'Enrolling...' : 'Enroll Now'}</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </button>
-                      ) : (
-                        <Link
-                          to="/register"
-                          className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
-                        >
-                          <span>Apply Now</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
-                        </Link>
-                      )}
+                      <button
+                        type="button"
+                        onClick={() => openEnrollFlow(program)}
+                        className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
+                      >
+                        <span>Enroll Now</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   </div>
                 </PerspectiveCard3D>
@@ -445,7 +449,18 @@ const InternshipCatalogPage = () => {
         program={overviewProgram}
         isStudentAuthenticated={isAuthenticated && isStudent}
         enrolling={overviewProgram ? enrollingId === overviewProgram.id : false}
-        onEnroll={handleEnroll}
+        onEnroll={openEnrollFlow}
+      />
+
+      <CourseRegistrationModal
+        isOpen={Boolean(registrationCourse)}
+        onClose={() => setRegistrationCourse(null)}
+        course={registrationCourse}
+        user={user}
+        isStudentAuthenticated={isAuthenticated && isStudent}
+        onSubmitRegistration={handleCompleteCourseRegistration}
+        submitting={registrationCourse ? enrollingId === registrationCourse.id : false}
+        serverError={enrollError}
       />
     </div>
   );
