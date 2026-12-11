@@ -22,8 +22,9 @@ Antigravity IDE.exe
 # Java / Maven build outputs
 backend/target/
 
-# Local runtime SQLite databases
+# Local runtime SQLite databases & uploaded course videos
 backend/data/
+backend/uploads/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

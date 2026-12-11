@@ -215,7 +215,24 @@ async function run() {
     check((await apiReq('GET', '/evaluator/summary', null, stuToken)).status === 403, 'Student blocked from /evaluator/summary (403)');
 
     // Student workflow
-    const enrollRes = await apiReq('POST', '/student/enroll', { internshipId: 1 }, stuToken);
+    const badEnrollRes = await apiReq('POST', '/student/enroll', { internshipId: 1 }, stuToken);
+    check(badEnrollRes.status === 400, 'Incomplete course registration rejected with 400');
+
+    const enrollRes = await apiReq('POST', '/student/enroll', {
+      internshipId: 1,
+      registrationDetails: {
+        fullName: 'Test Intern',
+        phone: '+91 9876501234',
+        collegeAndDepartment: 'NIT Sample CSE',
+        enrollmentNumber: 'CS2026-099',
+        academicYear: '3rd Year (Semester V / VI)',
+        priorSkillLevel: 'Intermediate',
+        technicalBackground: 'Core Java, REST APIs, Git',
+        preferredSchedule: 'Weekday Evening Cohort (10–15 hrs/week)',
+        whyThisCourse: 'I want to master Spring Boot and full-stack microservices with mentor review.',
+        confirmedAccuracy: true
+      }
+    }, stuToken);
     check(enrollRes.status === 200 && Boolean(enrollRes.json.data?.id), 'Student enrolled in Track #1');
     const enrollmentId = enrollRes.json.data.id;
 

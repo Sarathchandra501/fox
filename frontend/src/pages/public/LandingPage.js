@@ -16,16 +16,15 @@ import {
   School
 } from 'lucide-react';
 import api from '../../services/api';
-const Digifox3DStage = lazy(() => import('../../components/common/Digifox3DStage'));
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
+import ServiceRolodexWheel from '../../components/common/ServiceRolodexWheel';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import { getCourseOverview } from '../../data/courseOverviews';
 import {
   DEFAULT_SERVICES,
   DEFAULT_COURSES,
-  dedupeCourses,
-  getServiceIcon
+  dedupeCourses
 } from '../../data/catalogData';
 import {
   StaggerGrid,
@@ -33,6 +32,8 @@ import {
   DepthSurface3D,
   MOTION_EASE
 } from '../../components/common/MotionPrimitives';
+
+const Digifox3DStage = lazy(() => import('../../components/common/Digifox3DStage'));
 
 const FIELD_PROFILES = [
   {
@@ -581,65 +582,13 @@ const LandingPage = () => {
             </p>
           </motion.div>
 
-          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
-            {services.map((service) => (
-              <StaggerItem key={service.id} className="h-full">
-                <PerspectiveCard3D
-                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
-                        {getServiceIcon(service.id)}
-                      </div>
-                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
-                        {service.number ? `${service.number} · ` : ''}{service.category || 'Services'}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
-                      {service.number ? `${service.number}. ` : ''}{service.title}
-                    </h3>
-
-                    <p className="text-sm leading-relaxed text-slate-300 line-clamp-2 mb-4">
-                      {service.tagline}
-                    </p>
-
-                    {service.features && service.features.length > 0 && (
-                      <ul className="space-y-1.5 pt-3 border-t border-white/[0.08] mb-5">
-                        {service.features.slice(0, 4).map((feat, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-xs text-slate-300 leading-snug">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                            <span>{feat}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-
-                  <div className="pt-3.5 flex items-center justify-between gap-3 border-t border-white/[0.08] mt-auto">
-                    <Link
-                      to={`/services#${service.id}`}
-                      className="text-xs font-semibold text-slate-200 hover:text-[#e0a648] inline-flex items-center gap-1 transition-colors"
-                    >
-                      <span>Learn More</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEnquiryService(service.title);
-                        setEnquiryOpen(true);
-                      }}
-                      className="btn-sheen h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#C68A2B] border border-slate-500/45 hover:border-[#C68A2B] text-white hover:text-slate-950 font-semibold text-xs transition shadow-sm"
-                    >
-                      Enquire Now
-                    </button>
-                  </div>
-                </PerspectiveCard3D>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
+          <ServiceRolodexWheel
+            services={services}
+            onEnquire={(title) => {
+              setEnquiryService(title || services[0]?.title || '');
+              setEnquiryOpen(true);
+            }}
+          />
 
           <div className="mt-10 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
             <button

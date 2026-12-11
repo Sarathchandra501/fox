@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ShieldCheck,
@@ -28,6 +28,7 @@ import {
 import api from '../../services/api';
 import { DEFAULT_COURSES, dedupeCourses } from '../../data/catalogData';
 import OtpCodeInput from '../../components/common/OtpCodeInput';
+import { readPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
 
 const DEFAULT_TRACKS = DEFAULT_COURSES.map((c) => `${c.title} (${c.duration})`);
 
@@ -76,7 +77,18 @@ const getPasswordStrength = (pwd) => {
 };
 
 const RegisterPage = () => {
-  const [selectedRole, setSelectedRole] = useState('ROLE_STUDENT');
+  const location = useLocation();
+  const pendingEnrollCourse = useMemo(
+    () =>
+      location.state?.enrollCourseId
+        ? { id: location.state.enrollCourseId, title: location.state.enrollCourseTitle || '' }
+        : readPendingEnrollCourse(),
+    [location.state]
+  );
+
+  const [selectedRole, setSelectedRole] = useState(
+    location.state?.role || (pendingEnrollCourse ? 'ROLE_STUDENT' : 'ROLE_STUDENT')
+  );
   const [step, setStep] = useState('FORM'); // 'FORM' | 'OTP' | 'VERIFIED'
 
   const [formData, setFormData] = useState({
@@ -121,7 +133,10 @@ const RegisterPage = () => {
         if (list.length > 0) {
           const formatted = list.map((t) => `${t.title} (${t.duration})`);
           setAvailableTracks(formatted);
-          setPreferredTrack(formatted[0]);
+          const matched = pendingEnrollCourse?.title
+            ? formatted.find((f) => f.toLowerCase().includes(pendingEnrollCourse.title.toLowerCase()))
+            : null;
+          setPreferredTrack(matched || formatted[0]);
         }
       })
       .catch(() => {});
@@ -482,17 +497,26 @@ const RegisterPage = () => {
                 <strong className="block font-bold text-white print:text-emerald-900">Account Active for Sign In</strong>
                 <p>
                   Your email OTP verification is complete and a confirmation email has been sent. Sign in under{' '}
-                  <strong>{activeRoleMeta.label}</strong> to access your portal dashboard.
+                  <strong>{activeRoleMeta.label}</strong>{' '}
+                  {pendingEnrollCourse?.title
+                    ? `to fill out your registration form for "${pendingEnrollCourse.title}".`
+                    : 'to access your portal dashboard.'}
                 </p>
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 print:hidden">
                 <Link
                   to="/login"
-                  state={{ verifiedEmail: formData.email.trim(), role: selectedRole }}
+                  state={{
+                    verifiedEmail: formData.email.trim(),
+                    role: selectedRole,
+                    ...(pendingEnrollCourse
+                      ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+                      : {})
+                  }}
                   className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow"
                 >
-                  <span>Sign In Now</span>
+                  <span>{pendingEnrollCourse ? 'Sign In & Complete Course Registration' : 'Sign In Now'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link

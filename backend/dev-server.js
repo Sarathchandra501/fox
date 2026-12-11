@@ -64,8 +64,21 @@ function saveSqliteCollection(key, value) {
   } catch (e) {}
 }
 const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_VIDEO_UPLOAD_BYTES = 250 * 1024 * 1024;
+const VIDEO_UPLOAD_DIR = process.env.DIGIFOX_UPLOAD_DIR || path.join(__dirname, 'uploads', 'videos');
 const REGISTERED_USERS_FILE = path.join(os.tmpdir(), 'digifox-neo-registered-users.json');
 const OTP_STORE_FILE = path.join(os.tmpdir(), 'digifox-neo-otp-store.json');
+const COURSE_VIDEOS_FILE = path.join(os.tmpdir(), 'digifox-neo-course-videos.json');
+const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.ogv', '.mov', '.m4v', '.mkv']);
+const VIDEO_MIME_BY_EXT = {
+  '.mp4': 'video/mp4',
+  '.m4v': 'video/mp4',
+  '.webm': 'video/webm',
+  '.ogg': 'video/ogg',
+  '.ogv': 'video/ogg',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska'
+};
 const OTP_EXPIRY_MS = 10 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 30 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
@@ -214,10 +227,11 @@ function signJwtToken(user) {
   return `${header}.${payload}.${signature}`;
 }
 
-function getCurrentUser(req) {
+function getCurrentUser(req, tokenOverride = null) {
   const auth = req.headers.authorization || '';
-  if (!auth.startsWith('Bearer ')) return null;
-  const parts = auth.slice(7).split('.');
+  const rawToken = tokenOverride || (auth.startsWith('Bearer ') ? auth.slice(7) : '');
+  if (!rawToken) return null;
+  const parts = rawToken.split('.');
   if (parts.length !== 3) return null;
   try {
     const [header, payload, sig] = parts;
@@ -614,6 +628,103 @@ let auditLogs = loadSqliteCollection('auditLogs', [
   }
 ]);
 
+function loadCourseVideos() {
+  const fromDb = loadSqliteCollection('courseVideos', null);
+  if (Array.isArray(fromDb)) return fromDb;
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      if (fs.existsSync(COURSE_VIDEOS_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(COURSE_VIDEOS_FILE, 'utf8'));
+        if (Array.isArray(parsed)) {
+          saveSqliteCollection('courseVideos', parsed);
+          return parsed;
+        }
+      }
+    } catch (e) { }
+  }
+  return [];
+}
+
+let courseVideos = loadCourseVideos();
+
+function persistCourseVideos() {
+  saveSqliteCollection('courseVideos', courseVideos);
+  if (!process.env.DIGIFOX_DB_PATH) {
+    try {
+      fs.writeFileSync(COURSE_VIDEOS_FILE, JSON.stringify(courseVideos, null, 2));
+    } catch (e) { }
+  }
+}
+
+function removeUploadedVideoFile(video) {
+  if (!video || video.sourceType !== 'UPLOAD' || !video.fileName) return;
+  try {
+    const filePath = path.join(VIDEO_UPLOAD_DIR, path.basename(video.fileName));
+    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+  } catch (e) { }
+}
+
+function serializeCourseVideo(video) {
+  if (!video) return null;
+  const course = internships.find((c) => c.id === video.courseId);
+  const mod = (course?.modules || []).find((m) => m.id === video.moduleId);
+  return {
+    ...video,
+    courseTitle: course?.title || `Course #${video.courseId}`,
+    moduleTitle: mod?.title || null,
+    streamUrl: video.sourceType === 'UPLOAD'
+      ? `/api/v1/courses/${video.courseId}/videos/${video.id}/stream`
+      : video.videoUrl
+  };
+}
+
+function parseMultipartFormData(rawBuffer, contentTypeHeader) {
+  const match = String(contentTypeHeader || '').match(/boundary=(?:"([^"]+)"|([^;\s]+))/i);
+  if (!match) return null;
+  const boundary = match[1] || match[2];
+  const boundaryBuf = Buffer.from(`--${boundary}`);
+  const fields = {};
+  const files = {};
+
+  let start = rawBuffer.indexOf(boundaryBuf);
+  while (start !== -1) {
+    start += boundaryBuf.length;
+    if (rawBuffer[start] === 45 && rawBuffer[start + 1] === 45) break;
+    if (rawBuffer[start] === 13 && rawBuffer[start + 1] === 10) start += 2;
+
+    const nextBoundary = rawBuffer.indexOf(boundaryBuf, start);
+    if (nextBoundary === -1) break;
+
+    let partBuf = rawBuffer.subarray(start, nextBoundary);
+    if (partBuf.length >= 2 && partBuf[partBuf.length - 2] === 13 && partBuf[partBuf.length - 1] === 10) {
+      partBuf = partBuf.subarray(0, partBuf.length - 2);
+    }
+
+    const headerEnd = partBuf.indexOf('\r\n\r\n');
+    if (headerEnd !== -1) {
+      const headerStr = partBuf.subarray(0, headerEnd).toString('utf8');
+      const bodySlice = partBuf.subarray(headerEnd + 4);
+      const nameMatch = headerStr.match(/name="([^"]+)"/i);
+      const fileMatch = headerStr.match(/filename="([^"]*)"/i);
+      const typeMatch = headerStr.match(/Content-Type:\s*([^\r\n]+)/i);
+      if (nameMatch) {
+        const fieldName = nameMatch[1];
+        if (fileMatch) {
+          files[fieldName] = {
+            filename: path.basename(fileMatch[1] || 'lecture.mp4'),
+            contentType: (typeMatch ? typeMatch[1] : 'application/octet-stream').trim().toLowerCase(),
+            buffer: bodySlice
+          };
+        } else {
+          fields[fieldName] = bodySlice.toString('utf8');
+        }
+      }
+    }
+    start = nextBoundary;
+  }
+  return { fields, files };
+}
+
 function persistAllCollections() {
   saveSqliteCollection('users', users);
   saveSqliteCollection('otpRecords', otpRecords);
@@ -626,6 +737,7 @@ function persistAllCollections() {
   saveSqliteCollection('evaluatorRemarks', evaluatorRemarks);
   saveSqliteCollection('serviceEnquiries', serviceEnquiries);
   saveSqliteCollection('auditLogs', auditLogs);
+  saveSqliteCollection('courseVideos', courseVideos);
 }
 
 function recordAudit(action, actor, details, req = null) {
@@ -658,6 +770,7 @@ function enrichCourse(course) {
   return {
     ...course,
     enrolledCount: enrollments.filter(e => e.internship?.id === course.id).length,
+    videosCount: courseVideos.filter(v => v.courseId === course.id).length,
     interconnections: {
       prerequisites: prereqTracks,
       nextTracks,
@@ -805,6 +918,11 @@ const server = http.createServer((req, res) => {
 
   const parsedUrl = url.parse(req.url, true);
   const pathname = parsedUrl.pathname;
+  const isVideoUploadRoute =
+    req.method === 'POST' &&
+    pathname.startsWith('/api/v1/admin/internships/') &&
+    pathname.endsWith('/videos/upload');
+  const effectiveMaxBytes = isVideoUploadRoute ? MAX_VIDEO_UPLOAD_BYTES : MAX_BODY_BYTES;
 
   let bodyBytes = 0;
   const chunks = [];
@@ -812,9 +930,17 @@ const server = http.createServer((req, res) => {
 
   req.on('data', (chunk) => {
     bodyBytes += chunk.length;
-    if (bodyBytes > MAX_BODY_BYTES) {
+    if (bodyBytes > effectiveMaxBytes) {
       aborted = true;
-      sendJson(req, res, 413, false, 'Request payload exceeds maximum 1 MB limit.');
+      sendJson(
+        req,
+        res,
+        413,
+        false,
+        isVideoUploadRoute
+          ? 'Video upload exceeds maximum 250 MB size limit.'
+          : 'Request payload exceeds maximum 1 MB limit.'
+      );
       req.destroy();
       return;
     }
@@ -823,9 +949,10 @@ const server = http.createServer((req, res) => {
 
   req.on('end', async () => {
     if (aborted) return;
+    const rawBuffer = chunks.length > 0 ? Buffer.concat(chunks) : Buffer.alloc(0);
     let parsedBody = {};
-    if (chunks.length > 0) {
-      const raw = Buffer.concat(chunks).toString('utf8').trim();
+    if (rawBuffer.length > 0 && !isVideoUploadRoute) {
+      const raw = rawBuffer.toString('utf8').trim();
       if (raw) {
         try {
           parsedBody = JSON.parse(raw);
@@ -1331,6 +1458,49 @@ const server = http.createServer((req, res) => {
       if (existing) {
         return sendJson(req, res, 200, true, 'Already enrolled in this internship track', existing);
       }
+
+      const regSrc = parsedBody.registrationDetails && typeof parsedBody.registrationDetails === 'object'
+        ? parsedBody.registrationDetails
+        : parsedBody;
+
+      const fullName = String(regSrc.fullName || currentUser.name || '').trim();
+      const phone = String(regSrc.phone || currentUser.phone || '').trim();
+      const collegeAndDepartment = String(regSrc.collegeAndDepartment || currentUser.organizationOrCollege || '').trim();
+      const enrollmentNumber = String(regSrc.enrollmentNumber || currentUser.enrollmentNumber || '').trim();
+      const academicYear = String(regSrc.academicYear || '').trim();
+      const priorSkillLevel = String(regSrc.priorSkillLevel || '').trim();
+      const technicalBackground = String(regSrc.technicalBackground || '').trim();
+      const preferredSchedule = String(regSrc.preferredSchedule || '').trim();
+      const whyThisCourse = String(regSrc.whyThisCourse || '').trim();
+      const confirmedAccuracy = Boolean(regSrc.confirmedAccuracy);
+
+      if (
+        fullName.length < 2 ||
+        phone.replace(/\D/g, '').length < 10 ||
+        collegeAndDepartment.length < 3 ||
+        enrollmentNumber.length < 3 ||
+        !academicYear ||
+        !priorSkillLevel ||
+        technicalBackground.length < 3 ||
+        !preferredSchedule ||
+        whyThisCourse.length < 20 ||
+        !confirmedAccuracy
+      ) {
+        return sendJson(
+          req,
+          res,
+          400,
+          false,
+          'Please complete all mandatory course registration details (Phone, College/Department, Roll No./USN, Academic Year, Skill Level, Background, Schedule, Why This Course [min 20 characters], and Declaration).'
+        );
+      }
+
+      currentUser.name = fullName;
+      currentUser.phone = phone;
+      currentUser.organizationOrCollege = collegeAndDepartment;
+      currentUser.enrollmentNumber = enrollmentNumber.toUpperCase();
+      persistCustomUsers(users);
+
       const maxEnrId = enrollments.reduce((max, e) => Math.max(max, e.id || 0), 0);
       const newEnrollment = {
         id: maxEnrId + 1,
@@ -1342,12 +1512,25 @@ const server = http.createServer((req, res) => {
         mentorName: 'Senior Technical Lead, DIGIFOX NEO TECHNOLOGIES',
         attendancePercentage: 100.0,
         completedModuleIds: [],
-        certificateId: null
+        certificateId: null,
+        registrationDetails: {
+          fullName,
+          phone,
+          collegeAndDepartment,
+          enrollmentNumber: currentUser.enrollmentNumber,
+          academicYear,
+          priorSkillLevel,
+          technicalBackground,
+          preferredSchedule,
+          whyThisCourse,
+          confirmedAccuracy: true,
+          registeredAt: new Date().toISOString()
+        }
       };
       enrollments.push(newEnrollment);
       recordAudit('STUDENT_ENROLLED', currentUser, `Enrolled in ${course.title} (Enrollment #${newEnrollment.id})`, req);
       void sendEnrollmentNotification(newEnrollment, currentUser, course);
-      return sendJson(req, res, 200, true, `Enrolled in ${course.title}`, newEnrollment);
+      return sendJson(req, res, 200, true, `Course registration completed & enrolled in ${course.title}`, newEnrollment);
     }
 
     if (pathname === '/api/v1/student/enrollments' && req.method === 'GET') {
@@ -1868,6 +2051,7 @@ const server = http.createServer((req, res) => {
           isActive: course.isActive !== false,
           maxSeats: course.maxSeats || 50,
           modulesCount: (course.modules || []).length,
+          videosCount: courseVideos.filter(v => v.courseId === course.id).length,
           teachersCount: teachersAssigned.length,
           studentsCount: courseEnrs.length,
           pendingLogsCount: courseLogs.filter(l => l.approvalStatus === 'PENDING').length,
@@ -1957,7 +2141,7 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, `Course "${newCourse.title}" created`, enrichCourse(newCourse));
     }
 
-    if (pathname.startsWith('/api/v1/admin/internships/') && req.method === 'PUT') {
+    if (pathname.startsWith('/api/v1/admin/internships/') && !pathname.includes('/videos') && req.method === 'PUT') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
 
@@ -1991,7 +2175,7 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, `Course "${course.title}" updated`, enrichCourse(course));
     }
 
-    if (pathname.startsWith('/api/v1/admin/internships/') && req.method === 'DELETE') {
+    if (pathname.startsWith('/api/v1/admin/internships/') && !pathname.includes('/videos') && req.method === 'DELETE') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
 
@@ -2011,9 +2195,311 @@ const server = http.createServer((req, res) => {
           u.assignedCourseIds = u.assignedCourseIds.filter(id => id !== courseId);
         }
       });
+      courseVideos.filter(v => v.courseId === courseId).forEach(removeUploadedVideoFile);
+      courseVideos = courseVideos.filter(v => v.courseId !== courseId);
+      persistCourseVideos();
       persistCustomUsers(users);
       recordAudit('COURSE_DELETED', currentUser, `Deleted course track #${courseId}`, req);
       return sendJson(req, res, 200, true, `Course track #${courseId} deleted`);
+    }
+
+    // 5A-2. COURSE LECTURE VIDEOS UPLOAD & MANAGEMENT + STUDENT ENROLLED ACCESS
+    if (/^\/api\/v1\/admin\/internships\/\d+\/videos$/.test(pathname) && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos$/)[1], 10);
+      const course = internships.find(c => c.id === courseId);
+      if (!course) {
+        return sendJson(req, res, 404, false, 'Course track not found.');
+      }
+      const videos = courseVideos.filter(v => v.courseId === courseId).map(serializeCourseVideo);
+      return sendJson(req, res, 200, true, `Course videos retrieved for ${course.title}`, videos);
+    }
+
+    if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/upload$/.test(pathname) && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/upload$/)[1], 10);
+      const course = internships.find(c => c.id === courseId);
+      if (!course) {
+        return sendJson(req, res, 404, false, 'Target course track not found.');
+      }
+
+      const contentType = req.headers['content-type'] || '';
+      let title = '';
+      let description = '';
+      let durationLabel = '';
+      let moduleId = '';
+      let fileBuffer = null;
+      let originalFileName = '';
+      let mimeType = 'video/mp4';
+
+      if (contentType.includes('multipart/form-data')) {
+        const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+        const uploadedFile = parsedForm?.files?.video || parsedForm?.files?.file;
+        if (!uploadedFile || !uploadedFile.buffer || uploadedFile.buffer.length === 0) {
+          return sendJson(req, res, 400, false, 'Please select a valid video file (.mp4, .webm, .mov) to upload.');
+        }
+        title = (parsedForm.fields.title || '').trim();
+        description = (parsedForm.fields.description || '').trim();
+        durationLabel = (parsedForm.fields.durationLabel || '').trim();
+        moduleId = (parsedForm.fields.moduleId || '').trim();
+        originalFileName = uploadedFile.filename || 'lecture.mp4';
+        mimeType = uploadedFile.contentType || 'video/mp4';
+        fileBuffer = uploadedFile.buffer;
+      } else {
+        if (!rawBuffer || rawBuffer.length === 0) {
+          return sendJson(req, res, 400, false, 'Video file payload is empty.');
+        }
+        title = decodeURIComponent(req.headers['x-video-title'] || '').trim();
+        description = decodeURIComponent(req.headers['x-video-description'] || '').trim();
+        durationLabel = decodeURIComponent(req.headers['x-video-duration'] || '').trim();
+        moduleId = decodeURIComponent(req.headers['x-video-module-id'] || '').trim();
+        originalFileName = path.basename(decodeURIComponent(req.headers['x-file-name'] || 'lecture.mp4'));
+        mimeType = (contentType || 'video/mp4').split(';')[0].trim().toLowerCase();
+        fileBuffer = rawBuffer;
+      }
+
+      const ext = (path.extname(originalFileName) || '.mp4').toLowerCase();
+      if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) && !mimeType.startsWith('video/')) {
+        return sendJson(
+          req,
+          res,
+          400,
+          false,
+          'Unsupported file type. Please upload MP4, WebM, MOV, OGG, or MKV video files.'
+        );
+      }
+
+      if (!title) {
+        title = path.basename(originalFileName, ext).replace(/[-_]+/g, ' ').trim() || 'Course Video Lecture';
+      }
+      if (moduleId && !(course.modules || []).some(m => m.id === moduleId)) {
+        moduleId = '';
+      }
+
+      fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+      const safeBase = path.basename(originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'lecture';
+      const storedFileName = `course-${courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+      fs.writeFileSync(path.join(VIDEO_UPLOAD_DIR, storedFileName), fileBuffer);
+
+      const maxVideoId = courseVideos.reduce((max, v) => Math.max(max, v.id || 0), 0);
+      const createdVideo = {
+        id: maxVideoId + 1,
+        courseId,
+        moduleId,
+        title,
+        description,
+        durationLabel: durationLabel || 'Recorded Session',
+        sourceType: 'UPLOAD',
+        videoUrl: null,
+        fileName: storedFileName,
+        originalFileName,
+        mimeType: VIDEO_MIME_BY_EXT[ext] || (mimeType.startsWith('video/') ? mimeType : 'video/mp4'),
+        fileSizeBytes: fileBuffer.length,
+        uploadedBy: currentUser.name,
+        uploadedAt: new Date().toISOString()
+      };
+      courseVideos.push(createdVideo);
+      persistCourseVideos();
+      recordAudit('COURSE_VIDEO_UPLOADED', currentUser, `Uploaded "${createdVideo.title}" to ${course.title}`, req);
+      return sendJson(req, res, 201, true, `Video "${createdVideo.title}" uploaded to ${course.title}`, serializeCourseVideo(createdVideo));
+    }
+
+    if (/^\/api\/v1\/admin\/internships\/\d+\/videos$/.test(pathname) && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos$/)[1], 10);
+      const course = internships.find(c => c.id === courseId);
+      if (!course) {
+        return sendJson(req, res, 404, false, 'Target course track not found.');
+      }
+
+      const title = (parsedBody.title || '').trim();
+      const videoUrl = (parsedBody.videoUrl || '').trim();
+      if (title.length < 2 || !/^https?:\/\//i.test(videoUrl)) {
+        return sendJson(req, res, 400, false, 'Valid lecture title and http/https video URL are required.');
+      }
+      const moduleId = parsedBody.moduleId && (course.modules || []).some(m => m.id === parsedBody.moduleId)
+        ? parsedBody.moduleId
+        : '';
+
+      const maxVideoId = courseVideos.reduce((max, v) => Math.max(max, v.id || 0), 0);
+      const createdVideo = {
+        id: maxVideoId + 1,
+        courseId,
+        moduleId,
+        title,
+        description: (parsedBody.description || '').trim(),
+        durationLabel: (parsedBody.durationLabel || 'Recorded Session').trim(),
+        sourceType: 'EXTERNAL_URL',
+        videoUrl,
+        fileName: null,
+        originalFileName: null,
+        mimeType: 'video/external',
+        fileSizeBytes: 0,
+        uploadedBy: currentUser.name,
+        uploadedAt: new Date().toISOString()
+      };
+      courseVideos.push(createdVideo);
+      persistCourseVideos();
+      recordAudit('COURSE_VIDEO_LINKED', currentUser, `Added video "${createdVideo.title}" to ${course.title}`, req);
+      return sendJson(req, res, 201, true, `Video "${createdVideo.title}" added to ${course.title}`, serializeCourseVideo(createdVideo));
+    }
+
+    if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname) && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const match = pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/(\d+)$/);
+      const courseId = parseInt(match[1], 10);
+      const videoId = parseInt(match[2], 10);
+      const video = courseVideos.find(v => v.id === videoId && v.courseId === courseId);
+      if (!video) {
+        return sendJson(req, res, 404, false, 'Course video not found.');
+      }
+      const course = internships.find(c => c.id === courseId);
+
+      if (parsedBody.title && parsedBody.title.trim().length >= 2) video.title = parsedBody.title.trim();
+      if (parsedBody.description !== undefined) video.description = String(parsedBody.description).trim();
+      if (parsedBody.durationLabel !== undefined) video.durationLabel = String(parsedBody.durationLabel).trim();
+      if (parsedBody.moduleId !== undefined) {
+        video.moduleId = (course?.modules || []).some(m => m.id === parsedBody.moduleId) ? parsedBody.moduleId : '';
+      }
+      if (video.sourceType === 'EXTERNAL_URL' && parsedBody.videoUrl && /^https?:\/\//i.test(parsedBody.videoUrl.trim())) {
+        video.videoUrl = parsedBody.videoUrl.trim();
+      }
+      persistCourseVideos();
+      recordAudit('COURSE_VIDEO_UPDATED', currentUser, `Updated video #${videoId} in course #${courseId}`, req);
+      return sendJson(req, res, 200, true, `Video "${video.title}" updated`, serializeCourseVideo(video));
+    }
+
+    if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname) && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const match = pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/(\d+)$/);
+      const courseId = parseInt(match[1], 10);
+      const videoId = parseInt(match[2], 10);
+      const idx = courseVideos.findIndex(v => v.id === videoId && v.courseId === courseId);
+      if (idx === -1) {
+        return sendJson(req, res, 404, false, 'Course video not found.');
+      }
+      const [removed] = courseVideos.splice(idx, 1);
+      removeUploadedVideoFile(removed);
+      persistCourseVideos();
+      recordAudit('COURSE_VIDEO_DELETED', currentUser, `Deleted video "${removed.title}" from course #${courseId}`, req);
+      return sendJson(req, res, 200, true, `Video "${removed.title}" removed`);
+    }
+
+    if (/^\/api\/v1\/student\/courses\/\d+\/videos$/.test(pathname) && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(pathname.match(/^\/api\/v1\/student\/courses\/(\d+)\/videos$/)[1], 10);
+      const course = internships.find(c => c.id === courseId);
+      if (!course) {
+        return sendJson(req, res, 404, false, 'Course track not found.');
+      }
+
+      if (currentUser.role === 'ROLE_STUDENT') {
+        const isEnrolled = enrollments.some(
+          e => e.user?.id === currentUser.id && e.internship?.id === courseId
+        );
+        if (!isEnrolled) {
+          return sendJson(
+            req,
+            res,
+            403,
+            false,
+            'Access denied: Course lecture videos are restricted to students registered/enrolled in this course.'
+          );
+        }
+      }
+
+      const videos = courseVideos.filter(v => v.courseId === courseId).map(serializeCourseVideo);
+      return sendJson(req, res, 200, true, `Lecture videos retrieved for ${course.title}`, videos);
+    }
+
+    if (/^\/api\/v1\/courses\/\d+\/videos\/\d+\/stream$/.test(pathname) && req.method === 'GET') {
+      const tokenFromQuery = parsedUrl.query?.token ? String(parsedUrl.query.token) : null;
+      const currentUser = getCurrentUser(req, tokenFromQuery);
+      if (!currentUser) {
+        return sendJson(req, res, 401, false, 'Authentication required to stream course lectures.');
+      }
+
+      const streamMatch = pathname.match(/^\/api\/v1\/courses\/(\d+)\/videos\/(\d+)\/stream$/);
+      const courseId = parseInt(streamMatch[1], 10);
+      const videoId = parseInt(streamMatch[2], 10);
+      const video = courseVideos.find(v => v.id === videoId && v.courseId === courseId);
+      if (!video) {
+        return sendJson(req, res, 404, false, 'Course video not found.');
+      }
+
+      if (currentUser.role === 'ROLE_STUDENT') {
+        const isEnrolled = enrollments.some(
+          e => e.user?.id === currentUser.id && e.internship?.id === courseId
+        );
+        if (!isEnrolled) {
+          return sendJson(req, res, 403, false, 'Access denied: Enroll in this course to stream lecture videos.');
+        }
+      } else if (currentUser.role === 'ROLE_TEACHER') {
+        const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+        if (assignedIds.length > 0 && !assignedIds.includes(courseId)) {
+          return sendJson(req, res, 403, false, 'Access denied: Teacher not assigned to this course.');
+        }
+      } else if (!['ROLE_ADMIN', 'ROLE_EVALUATOR'].includes(currentUser.role)) {
+        return sendJson(req, res, 403, false, 'Access denied.');
+      }
+
+      if (video.sourceType !== 'UPLOAD' || !video.fileName) {
+        return sendJson(req, res, 400, false, 'This lecture uses an external URL rather than a local uploaded file.');
+      }
+
+      const filePath = path.join(VIDEO_UPLOAD_DIR, path.basename(video.fileName));
+      if (!fs.existsSync(filePath)) {
+        return sendJson(req, res, 404, false, 'Uploaded video file not found on storage.');
+      }
+
+      const stat = fs.statSync(filePath);
+      const fileSize = stat.size;
+      const range = req.headers.range;
+      const corsHeaders = getCorsHeaders(req);
+      delete corsHeaders['Content-Type'];
+
+      if (range) {
+        const rangeParts = range.replace(/bytes=/, '').split('-');
+        const start = parseInt(rangeParts[0], 10);
+        const end = rangeParts[1] ? Math.min(parseInt(rangeParts[1], 10), fileSize - 1) : fileSize - 1;
+        if (Number.isNaN(start) || start >= fileSize || end < start) {
+          res.writeHead(416, { ...corsHeaders, 'Content-Range': `bytes */${fileSize}` });
+          res.end();
+          return;
+        }
+        res.writeHead(206, {
+          ...corsHeaders,
+          'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': end - start + 1,
+          'Content-Type': video.mimeType || 'video/mp4',
+          'Cache-Control': 'private, max-age=3600'
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
+
+      res.writeHead(200, {
+        ...corsHeaders,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': fileSize,
+        'Content-Type': video.mimeType || 'video/mp4',
+        'Cache-Control': 'private, max-age=3600'
+      });
+      fs.createReadStream(filePath).pipe(res);
+      return;
     }
 
     // 5B. COLLEGE MOUS CRUD

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIGIFOX NEO TECHNOLOGIES — Our Services 3D Rolodex Wheel</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #0c2c4d 0%, #051629 58%, #020b16 100%);
+      color: #f1f5f9;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+      pointer-events: none;
+      z-index: 100;
+      width: min(92vw, 680px);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(198, 138, 43, 0.16);
+      border: 1px solid rgba(198, 138, 43, 0.45);
+      color: #f3c873;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .hud h1 {
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hud p {
+      margin-top: 6px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #stage.dragging {
+      cursor: grabbing;
+    }
+
+    .card {
+      position: absolute;
+      left: 50%;
+      top: 52%;
+      width: clamp(200px, 24vw, 252px);
+      height: clamp(248px, 32vh, 290px);
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      background: linear-gradient(155deg, rgba(11, 37, 65, 0.96) 0%, rgba(5, 22, 41, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      will-change: transform, opacity, filter;
+      backface-visibility: hidden;
+      pointer-events: auto;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .card-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(198, 138, 43, 0.18);
+      border: 1px solid rgba(198, 138, 43, 0.45);
+      color: #f3c873;
+    }
+
+    .card-cat {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      text-align: right;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      line-height: 1.25;
+      color: #ffffff;
+      margin-bottom: 8px;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      line-height: 1.48;
+      color: #cbd5e1;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .card-footer {
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 10px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-tech {
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: #c68a2b;
+      color: #041221;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <span class="badge">Our Services • 22-Card Tipped Wheel</span>
+    <h1>DIGIFOX NEO TECHNOLOGIES</h1>
+    <p>Drag left or right and throw with momentum — 22 edge-out cards sorted per frame</p>
+  </div>
+
+  <div id="stage" aria-label="Our Services 3D Rolodex Wheel"></div>
+
+  <script>
+    (function () {
+      const COUNT = 22;
+      const TAU = Math.PI * 2;
+      const IDLE_VEL = 0.0012;
+
+      const SERVICES = [
+        {
+          num: '01',
+          cat: 'Software Engineering',
+          title: 'Web & Software Development',
+          desc: 'Responsive corporate websites, SaaS portals, REST APIs, databases, and scalable enterprise apps.',
+          tech: 'React • Spring Boot • Node'
+        },
+        {
+          num: '02',
+          cat: 'Digital Growth',
+          title: 'Digital Marketing Campaigns',
+          desc: 'ROI-focused search and social acquisition campaigns with precise audience targeting and reporting.',
+          tech: 'Google Ads • Meta • GA4'
+        },
+        {
+          num: '03',
+          cat: 'Search Engineering',
+          title: 'SEO & Online Visibility',
+          desc: 'Technical crawl audits, schema semantics, Core Web Vitals tuning, and organic search ranking.',
+          tech: 'Search Console • Ahrefs'
+        },
+        {
+          num: '04',
+          cat: 'Brand Presence',
+          title: 'Social Media Management',
+          desc: 'Systematic editorial planning, executive positioning, channel growth, and reputation analytics.',
+          tech: 'LinkedIn • Meta • X'
+        },
+        {
+          num: '05',
+          cat: 'Graphic Design',
+          title: 'Branding & Graphic Design',
+          desc: 'Visual design systems, vector identity logos, pitch collateral, and WCAG-accessible UI craft.',
+          tech: 'Figma • Tailwind • Adobe'
+        },
+        {
+          num: '06',
+          cat: 'Process Optimization',
+          title: 'Automation & Integration',
+          desc: 'CRM/ERP connectors, WhatsApp workflows, custom ETL data pipelines, and QA automation harnesses.',
+          tech: 'Python • Docker • Webhooks'
+        }
+      ];
+
+      const stage = document.getElementById('stage');
+      const cards = [];
+
+      for (let i = 0; i < COUNT; i++) {
+        const svc = SERVICES[i % SERVICES.length];
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML =
+          '<div>' +
+            '<div class="card-top">' +
+              '<span class="card-num">#' + String(i + 1).padStart(2, '0') + ' • ' + svc.num + '</span>' +
+              '<span class="card-cat">' + svc.cat + '</span>' +
+            '</div>' +
+            '<h2 class="card-title">' + svc.title + '</h2>' +
+            '<p class="card-desc">' + svc.desc + '</p>' +
+          '</div>' +
+          '<div class="card-footer">' +
+            '<span class="card-tech">' + svc.tech + '</span>' +
+            '<span class="card-pill">Service</span>' +
+          '</div>';
+        stage.appendChild(el);
+        cards.push({ index: i, el: el, z: 0 });
+      }
+
+      let rotation = 0;
+      let vel = IDLE_VEL;
+      let dragging = false;
+      let lastX = 0;
+
+      stage.addEventListener('pointerdown', function (e) {
+        dragging = true;
+        vel = 0;
+        lastX = e.clientX;
+        stage.classList.add('dragging');
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        const step = dx * 0.0045;
+        rotation += step;
+        vel = step;
+      });
+
+      function releasePointer(e) {
+        if (!dragging) return;
+        dragging = false;
+        stage.classList.remove('dragging');
+        try {
+          if (stage.hasPointerCapture(e.pointerId)) {
+            stage.releasePointerCapture(e.pointerId);
+          }
+        } catch (err) {}
+      }
+
+      stage.addEventListener('pointerup', releasePointer);
+      stage.addEventListener('pointercancel', releasePointer);
+
+      const sortable = cards.slice();
+
+      function tick() {
+        if (!dragging) {
+          rotation += vel;
+          vel += (IDLE_VEL - vel) * 0.02;
+        }
+
+        const w = stage.clientWidth;
+        const h = stage.clientHeight;
+        const R = 0.62 * Math.min(w, h);
+
+        for (let i = 0; i < COUNT; i++) {
+          const item = cards[i];
+          const a = rotation + (i / COUNT) * TAU;
+          const sinA = Math.sin(a);
+          const cosA = Math.cos(a);
+
+          const x = sinA * R;
+          const z = cosA * R;
+          const y = -cosA * R * 0.42;
+
+          item.z = z;
+
+          const depth = (z / R + 1) / 2;
+          const scale = 0.55 + depth * 0.55;
+          const rotDeg = sinA * 14;
+          const opacity = 0.30 + depth * 0.70;
+          const brightness = 0.5 + depth * 0.7;
+
+          item.el.style.transform =
+            'translate(-50%, -50%) translate3d(' + x.toFixed(2) + 'px, ' + y.toFixed(2) + 'px, 0) rotate(' + rotDeg.toFixed(2) + 'deg) scale(' + scale.toFixed(4) + ')';
+          item.el.style.opacity = opacity.toFixed(3);
+          item.el.style.filter = 'brightness(' + brightness.toFixed(3) + ')';
+        }
+
+        // Copy cards and sort ascending by z every frame so front overlaps back cleanly
+        sortable.sort(function (a, b) {
+          return a.z - b.z;
+        });
+        for (let i = 0; i < COUNT; i++) {
+          sortable[i].el.style.zIndex = String(i);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>

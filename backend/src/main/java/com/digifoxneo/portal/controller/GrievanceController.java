@@ -62,6 +62,10 @@ public class GrievanceController {
         grievance.setSlaHours(0);
 
         Grievance saved = grievanceRepository.save(grievance);
+        String sequentialCode = String.format("DFX-TKT-%d-%04d", LocalDateTime.now().getYear(), saved.getId());
+        saved.setTicketCode(sequentialCode);
+        saved = grievanceRepository.save(saved);
+
         emailService.sendGrievanceNotification(
                 saved.getId(),
                 user.getName(),
@@ -70,7 +74,8 @@ public class GrievanceController {
                 saved.getPriority(),
                 saved.getDescription()
         );
-        return ResponseEntity.ok(ApiResponse.success("Grievance ticket created with ID: #" + saved.getId(), saved));
+        return ResponseEntity.ok(ApiResponse.success(
+                "Ticket " + sequentialCode + " logged for registered email " + user.getEmail(), saved));
     }
 
     @GetMapping("/my-tickets")
@@ -88,7 +93,7 @@ public class GrievanceController {
         return ResponseEntity.ok(ApiResponse.success(list));
     }
 
-    @PatchMapping({"/admin/resolve/{id}", "/admin/{id}/resolve"})
+    @PatchMapping({"/admin/{id}/resolve", "/admin/resolve/{id}"})
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Resolve Grievance (Admin)", description = "Updates grievance status and logs official action taken.")
     public ResponseEntity<ApiResponse<Grievance>> resolveTicket(
@@ -101,7 +106,7 @@ public class GrievanceController {
                 .orElseThrow(() -> new ResourceNotFoundException("Grievance", "id", id));
 
         GrievanceStatus finalStatus = status != null ? status : GrievanceStatus.RESOLVED;
-        if (body != null && body.get("status") != null) {
+        if (body != null && body.get("status") != null && !body.get("status").toString().isBlank()) {
             finalStatus = GrievanceStatus.valueOf(body.get("status").toString().trim().toUpperCase());
         }
         String finalNotes = resolutionNotes;

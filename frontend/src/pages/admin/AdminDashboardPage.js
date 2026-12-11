@@ -27,11 +27,16 @@ import {
   Eye,
   GraduationCap,
   Filter,
-  GitCommit
+  GitCommit,
+  Video,
+  Upload,
+  PlayCircle,
+  Link as LinkIcon
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
 import { useModalLock } from '../../components/common/useModalLock';
 
 const SERVICE_PRACTICES = [
@@ -180,7 +185,131 @@ const AdminDashboardPage = () => {
   const [editingUserId, setEditingUserId] = useState(null);
   const [userForm, setUserForm] = useState(initialUserForm);
 
+  // Course Lecture Videos Manager Modal State
+  const [videoModalCourse, setVideoModalCourse] = useState(null);
+  const [courseVideos, setCourseVideos] = useState([]);
+  const [videosLoading, setVideosLoading] = useState(false);
+  const [videoUploadMode, setVideoUploadMode] = useState('FILE');
+  const [videoFile, setVideoFile] = useState(null);
+  const [editingVideoId, setEditingVideoId] = useState(null);
+  const [previewVideo, setPreviewVideo] = useState(null);
+  const [uploadingVideo, setUploadingVideo] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [videoForm, setVideoForm] = useState({
+    title: '',
+    description: '',
+    durationLabel: '',
+    moduleId: '',
+    videoUrl: ''
+  });
+
   useModalLock(Boolean(profileModalData), () => setProfileModalData(null));
+  useModalLock(Boolean(videoModalCourse), () => setVideoModalCourse(null));
+
+  const fetchCourseVideos = useCallback(async (courseId) => {
+    setVideosLoading(true);
+    try {
+      const res = await api.get(`/admin/internships/${courseId}/videos`);
+      const list = res.data?.data || [];
+      setCourseVideos(list);
+      setPreviewVideo((prev) => (prev ? list.find((v) => v.id === prev.id) || list[0] || null : list[0] || null));
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to load course videos.');
+    } finally {
+      setVideosLoading(false);
+    }
+  }, []);
+
+  const openCourseVideosModal = (course) => {
+    setErrorMessage('');
+    setVideoModalCourse(course);
+    setCourseVideos([]);
+    setPreviewVideo(null);
+    setEditingVideoId(null);
+    setVideoUploadMode('FILE');
+    setVideoFile(null);
+    setUploadProgress(0);
+    setVideoForm({ title: '', description: '', durationLabel: '', moduleId: '', videoUrl: '' });
+    fetchCourseVideos(course.id);
+  };
+
+  const resetVideoForm = () => {
+    setEditingVideoId(null);
+    setVideoFile(null);
+    setUploadProgress(0);
+    setVideoForm({ title: '', description: '', durationLabel: '', moduleId: '', videoUrl: '' });
+  };
+
+  const handleSaveCourseVideo = async (e) => {
+    e.preventDefault();
+    if (!videoModalCourse) return;
+    setErrorMessage('');
+    setStatusMessage('');
+    setUploadingVideo(true);
+    setUploadProgress(0);
+
+    try {
+      if (editingVideoId) {
+        const res = await api.put(
+          `/admin/internships/${videoModalCourse.id}/videos/${editingVideoId}`,
+          videoForm
+        );
+        setStatusMessage(res.data?.message || 'Course video updated.');
+      } else if (videoUploadMode === 'FILE') {
+        if (!videoFile) {
+          setErrorMessage('Please choose a video file (.mp4, .webm, .mov) from your computer.');
+          setUploadingVideo(false);
+          return;
+        }
+        const formData = new FormData();
+        formData.append('video', videoFile);
+        formData.append('title', videoForm.title);
+        formData.append('description', videoForm.description);
+        formData.append('durationLabel', videoForm.durationLabel);
+        formData.append('moduleId', videoForm.moduleId);
+        const res = await api.post(
+          `/admin/internships/${videoModalCourse.id}/videos/upload`,
+          formData,
+          {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            onUploadProgress: (evt) => {
+              if (evt.total) {
+                setUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+              }
+            }
+          }
+        );
+        setPreviewVideo(res.data?.data || null);
+        setStatusMessage(res.data?.message || 'Video uploaded to course successfully.');
+      } else {
+        const res = await api.post(
+          `/admin/internships/${videoModalCourse.id}/videos`,
+          videoForm
+        );
+        setPreviewVideo(res.data?.data || null);
+        setStatusMessage(res.data?.message || 'Video lecture added to course successfully.');
+      }
+      resetVideoForm();
+      await Promise.all([fetchCourseVideos(videoModalCourse.id), refreshAdminWorkspace()]);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Failed to save course video.');
+    } finally {
+      setUploadingVideo(false);
+    }
+  };
+
+  const handleDeleteCourseVideo = async (videoId) => {
+    if (!videoModalCourse) return;
+    setErrorMessage('');
+    try {
+      const res = await api.delete(`/admin/internships/${videoModalCourse.id}/videos/${videoId}`);
+      setStatusMessage(res.data?.message || 'Course video removed.');
+      if (editingVideoId === videoId) resetVideoForm();
+      await Promise.all([fetchCourseVideos(videoModalCourse.id), refreshAdminWorkspace()]);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to delete video.');
+    }
+  };
 
   const fetchOverview = useCallback(async (filters = overviewFilters) => {
     try {
@@ -675,7 +804,8 @@ const AdminDashboardPage = () => {
   // GRIEVANCES
   const handleResolveGrievance = async (ticketId) => {
     setErrorMessage('');
-    const responseNote = resolutionText[ticketId] || 'Reviewed and updated by Grievance Officer.';
+    setStatusMessage('');
+    const responseNote = resolutionText[ticketId] || 'Reviewed and resolved by Grievance Officer.';
     const nextStatus = resolutionStatus[ticketId] || 'RESOLVED';
     try {
       const res = await api.patch(`/grievances/admin/${ticketId}/resolve`, {
@@ -1129,6 +1259,17 @@ const AdminDashboardPage = () => {
                                 type="button"
                                 onClick={() => {
                                   const fullCourse = courses.find((item) => item.id === c.id) || c;
+                                  openCourseVideosModal(fullCourse);
+                                }}
+                                className="px-2.5 py-1 rounded-lg border border-sky-400/35 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold text-[11px] inline-flex items-center gap-1"
+                                title="Upload & Manage Course Videos"
+                              >
+                                <Video className="w-3.5 h-3.5" /> {c.videosCount || 0}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const fullCourse = courses.find((item) => item.id === c.id) || c;
                                   startEditCourse(fullCourse);
                                 }}
                                 className="p-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200"
@@ -1298,546 +1439,6 @@ const AdminDashboardPage = () => {
                     Cancel Edit
                   </button>
                 )}
-              </div>
-
-              <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
-                <div>
-                  <label className="block font-bold text-slate-200 uppercase mb-1">Course Title *</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g., Distributed Systems & Microservices"
-                    value={courseForm.title}
-                    onChange={(e) => setCourseForm({ ...courseForm, title: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Tech Stack *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="React / Node / Docker"
-                      value={courseForm.technology}
-                      onChange={(e) => setCourseForm({ ...courseForm, technology: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Duration *</label>
-                    <input
-                      type="text"
-                      required
-                      value={courseForm.duration}
-                      onChange={(e) => setCourseForm({ ...courseForm, duration: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Curriculum Code</label>
-                    <input
-                      type="text"
-                      placeholder="DFX-CSE-INT-2026-05"
-                      value={courseForm.curriculumCode}
-                      onChange={(e) => setCourseForm({ ...courseForm, curriculumCode: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 font-mono focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-bold text-slate-200 uppercase mb-1">Max Cohort Seats</label>
-                    <input
-                      type="number"
-                      min="5"
-                      value={courseForm.maxSeats}
-                      onChange={(e) => setCourseForm({ ...courseForm, maxSeats: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-200 uppercase mb-1">Description</label>
-                  <textarea
-                    rows={2}
-                    placeholder="Course scope and project expectations..."
-                    value={courseForm.description}
-                    onChange={(e) => setCourseForm({ ...courseForm, description: e.target.value })}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-slate-200 uppercase mb-1">Linked Enterprise Practice</label>
-                  <select
-                    value={courseForm.linkedServiceId}
-                    onChange={(e) => setCourseForm({ ...courseForm, linkedServiceId: e.target.value })}
-                    className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
-                  >
-                    {SERVICE_PRACTICES.map((s) => (
-                      <option className="bg-[#061e33] text-white" key={s.id} value={s.id}>{s.title}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Course-to-Course Interconnections */}
-                <div className="bg-[#041221]/75 p-3.5 rounded-xl border border-white/10 space-y-2.5">
-                  <div className="font-bold text-slate-200 uppercase flex items-center gap-1.5">
-                    <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Prerequisite Courses
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {courses.filter((c) => c.id !== editingCourseId).map((c) => {
-                      const active = (courseForm.prerequisiteCourseIds || []).includes(c.id);
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => toggleCourseConnection('prerequisiteCourseIds', c.id)}
-                          className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
-                            active ? 'bg-[#C68A2B] text-slate-950 border-[#C68A2B]' : 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10'
-                          }`}
-                        >
-                          ← {c.title}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="font-bold text-[#e0a648] uppercase pt-1 flex items-center gap-1.5">
-                    <GitBranch className="w-3.5 h-3.5 text-[#C68A2B]" /> Interconnect Next / Advanced Courses
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {courses.filter((c) => c.id !== editingCourseId).map((c) => {
-                      const active = (courseForm.nextCourseIds || []).includes(c.id);
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => toggleCourseConnection('nextCourseIds', c.id)}
-                          className={`px-2 py-1 rounded text-[10px] font-semibold border transition ${
-                            active ? 'bg-[#1F4E5F] text-white border-[#C68A2B]/60' : 'bg-white/5 text-slate-300 border-white/15 hover:bg-white/10'
-                          }`}
-                        >
-                          → {c.title}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <label className="flex items-center gap-2 font-semibold text-slate-200">
-                  <input
-                    type="checkbox"
-                    checked={courseForm.isActive}
-                    onChange={(e) => setCourseForm({ ...courseForm, isActive: e.target.checked })}
-                    className="rounded border-white/30 bg-[#041221]"
-                  />
-                  Course Active & Open for Student Enrollment
-                </label>
-
-                <button
-                  type="submit"
-                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition shadow"
-                >
-                  {editingCourseId ? 'Update Course & Interconnections' : 'Publish New Course'}
-                </button>
-              </form>
-            </div>
-
-            {/* Courses Directory */}
-            <div className="lg:col-span-7 space-y-4">
-              {courses.map((c) => (
-                <div key={c.id} className="bg-[#071c30]/75 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-lg space-y-3 text-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
-                        {c.curriculumCode}
-                      </span>
-                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        c.isActive !== false ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'
-                      }`}>
-                        {c.isActive !== false ? 'ACTIVE' : 'ARCHIVED'}
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => startEditCourse(c)}
-                        className="px-2.5 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200 font-bold inline-flex items-center gap-1"
-                      >
-                        <Edit3 className="w-3.5 h-3.5" /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCourse(c.id)}
-                        className="px-2.5 py-1 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 text-red-200 font-bold inline-flex items-center gap-1"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </button>
-                    </div>
-                  </div>
-
-                  <h3 className="text-base font-bold text-white">{c.title}</h3>
-                  <div className="text-slate-300">{c.technology} • {c.duration} • Seats: {c.enrolledCount || 0}/{c.maxSeats}</div>
-
-                  <div className="bg-[#041221]/75 p-3 rounded-xl border border-white/10 space-y-1 text-[11px] text-slate-300">
-                    <div>
-                      <strong className="text-white">Prerequisites:</strong>{' '}
-                      {(c.interconnections?.prerequisites || []).map((p) => p.title).join(', ') || 'None (Foundation)'}
-                    </div>
-                    <div>
-                      <strong className="text-white">Next Interconnected Courses:</strong>{' '}
-                      {(c.interconnections?.nextTracks || []).map((n) => n.title).join(', ') || 'Terminal Capstone'}
-                    </div>
-                    {c.interconnections?.linkedService && (
-                      <div><strong className="text-white">Linked Enterprise Service:</strong> {c.interconnections.linkedService.title}</div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: CERTIFICATES ISSUANCE & LEDGER GOVERNANCE */}
-        {activeTab === 'certificates' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
-              <div>
-                <h2 className="text-lg font-bold text-white">Issue Cryptographic Certificate</h2>
-                <span className="text-xs text-slate-300">
-                  Generates a unique Certificate ID and SHA-256 tamper-proof ledger record
-                </span>
-              </div>
-
-              <form onSubmit={handleIssueCertificate} className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
-                    Intern Enrollment *
-                  </label>
-                  {enrollments.length > 0 ? (
-                    <select
-                      value={enrollmentIdToCertify}
-                      onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
-                    >
-                      {enrollments.map((enr) => (
-                        <option className="bg-[#061e33] text-white" key={enr.id} value={String(enr.id)}>
-                          #{enr.id} — {enr.user?.name || 'Student'} ({enr.internship?.title || 'Track'})
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <input
-                      type="text"
-                      required
-                      placeholder="Enter Enrollment ID (students must enroll first)"
-                      value={enrollmentIdToCertify}
-                      onChange={(e) => setEnrollmentIdToCertify(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
-                    Capstone Project Title *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g., Enterprise Microservices & React Analytics Platform"
-                    value={projectTitle}
-                    onChange={(e) => setProjectTitle(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-200 uppercase mb-1">
-                    Evaluation Grade *
-                  </label>
-                  <select
-                    value={grade}
-                    onChange={(e) => setGrade(e.target.value)}
-                    className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
-                  >
-                    <option className="bg-[#061e33] text-white" value="Distinction (A+)">Distinction (A+)</option>
-                    <option className="bg-[#061e33] text-white" value="First Class (A)">First Class (A)</option>
-                    <option className="bg-[#061e33] text-white" value="Second Class (B+)">Second Class (B+)</option>
-                  </select>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-sheen px-6 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold text-xs uppercase tracking-wider transition shadow"
-                >
-                  Publish Certificate
-                </button>
-              </form>
-
-              {issuedCert && (
-                <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2 mt-4">
-                  <div className="text-emerald-300 font-bold">✓ Certificate Successfully Published</div>
-                  <div>ID: <strong className="font-mono text-[#e0a648]">{issuedCert.certificateId}</strong></div>
-                  <div>SHA-256 Hash: <span className="font-mono text-[10px] break-all text-slate-300">{issuedCert.uniqueHash}</span></div>
-                </div>
-              )}
-            </div>
-
-            <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
-              <div className="p-5 border-b border-white/10 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Award className="w-5 h-5 text-[#C68A2B]" />
-                  <h3 className="text-base font-bold text-white">Issued Certificates Ledger ({certificates.length})</h3>
-                </div>
-              </div>
-              {certificates.length === 0 ? (
-                <div className="p-10 text-center text-xs text-slate-400">
-                  No certificates issued yet. Select an enrollment on the left to publish a SHA-256 certificate.
-                </div>
-              ) : (
-                <div className="divide-y divide-white/10">
-                  {certificates.map((c) => (
-                    <div key={c.id} className="p-5 flex flex-wrap items-center justify-between gap-4 text-xs">
-                      <div className="space-y-1">
-                        <div className="font-bold text-white">
-                          {c.studentName} • <span className="font-mono text-[#e0a648]">{c.certificateId}</span>
-                        </div>
-                        <div className="text-slate-300">{c.internshipTitle} • {c.gradeOrEvaluation}</div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          c.isRevoked ? 'bg-red-500/20 text-red-300' : 'bg-emerald-500/20 text-emerald-300'
-                        }`}>
-                          {c.isRevoked ? 'REVOKED' : 'VALID'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleRevokeCert(c.id)}
-                          className="px-3 py-1 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-white font-bold text-[11px]"
-                        >
-                          {c.isRevoked ? 'Reinstate' : 'Revoke'}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: INSTITUTIONAL MOUS CRUD */}
-        {activeTab === 'mous' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
-              <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                <School className="w-5 h-5 text-[#C68A2B]" />
-                <h2 className="text-base font-bold text-white">
-                  {editingMouId ? `Edit MOU #${editingMouId}` : 'Register Institutional MOU'}
-                </h2>
-              </div>
-
-              <form onSubmit={handleSaveMou} className="space-y-3 text-xs">
-                <input
-                  type="text"
-                  required
-                  placeholder="College / University Full Name *"
-                  value={mouForm.collegeName}
-                  onChange={(e) => setMouForm({ ...mouForm, collegeName: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Institution Code"
-                    value={mouForm.collegeCode}
-                    onChange={(e) => setMouForm({ ...mouForm, collegeCode: e.target.value })}
-                    className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 font-mono focus:outline-none focus:border-[#C68A2B]"
-                  />
-                  <input
-                    type="number"
-                    placeholder="Active Interns"
-                    value={mouForm.activeInternsCount}
-                    onChange={(e) => setMouForm({ ...mouForm, activeInternsCount: e.target.value })}
-                    className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                  />
-                </div>
-                <input
-                  type="text"
-                  required
-                  placeholder="Faculty Coordinator / Dean *"
-                  value={mouForm.contactPerson}
-                  onChange={(e) => setMouForm({ ...mouForm, contactPerson: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                />
-                <input
-                  type="email"
-                  placeholder="Coordinator Email"
-                  value={mouForm.contactEmail}
-                  onChange={(e) => setMouForm({ ...mouForm, contactEmail: e.target.value })}
-                  className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                />
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-300 uppercase mb-1">Sign Date</label>
-                    <input
-                      type="date"
-                      value={mouForm.mouSignDate}
-                      onChange={(e) => setMouForm({ ...mouForm, mouSignDate: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-300 uppercase mb-1">Valid Until</label>
-                    <input
-                      type="date"
-                      value={mouForm.validUntil}
-                      onChange={(e) => setMouForm({ ...mouForm, validUntil: e.target.value })}
-                      className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
-                    />
-                  </div>
-                </div>
-                <button
-                  type="submit"
-                  className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition"
-                >
-                  {editingMouId ? 'Update MOU' : 'Publish Institutional MOU'}
-                </button>
-              </form>
-            </div>
-
-            <div className="lg:col-span-7 space-y-4">
-              {mous.length === 0 ? (
-                <div className="bg-[#071c30]/75 backdrop-blur-xl p-10 rounded-2xl border border-white/15 text-center text-xs text-slate-400">
-                  No college MOUs recorded yet. Add executed partner agreements using the form.
-                </div>
-              ) : (
-                mous.map((m) => (
-                  <div key={m.id} className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-2xl border border-white/15 shadow-lg flex flex-wrap items-center justify-between gap-4 text-xs">
-                    <div className="space-y-1">
-                      <strong className="text-sm text-white block">{m.collegeName}</strong>
-                      <div className="text-slate-300">{m.contactPerson} • {m.contactEmail}</div>
-                      <div className="text-[11px] text-slate-400">Code: {m.collegeCode} • Valid Until: {m.validUntil}</div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingMouId(m.id);
-                          setMouForm(m);
-                        }}
-                        className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 font-bold text-slate-200"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteMou(m.id)}
-                        className="px-3 py-1.5 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 font-bold text-red-200"
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: GRIEVANCE REDRESSAL */}
-        {activeTab === 'grievances' && (
-          <div className="space-y-4">
-            <h2 className="text-lg font-bold text-white">Student Grievance Redressal</h2>
-            {grievances.length === 0 ? (
-              <div className="bg-[#071c30]/75 backdrop-blur-xl p-12 text-center rounded-2xl border border-white/15 text-slate-300 text-xs">
-                No student grievance tickets submitted. All student matters and ombudsman pipelines are clear.
-              </div>
-            ) : (
-              grievances.map((g) => (
-                <div key={g.id} className="bg-[#081e34] p-6 rounded-2xl border border-white/10 shadow-lg space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#e0a648]">
-                        {g.ticketCode || `#${g.id}`}
-                      </span>
-                      <span className="text-xs font-bold text-white">{g.studentName}</span>
-                      {g.requesterEmail && (
-                        <span className="text-[11px] text-slate-400">&bull; {g.requesterEmail}</span>
-                      )}
-                    </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                      g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
-                    }`}>
-                      {g.status}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-300 space-y-1">
-                    <div><strong className="text-white">Category:</strong> {g.category}</div>
-                    <div><strong className="text-white">Subject:</strong> {g.subject}</div>
-                    <p className="text-slate-300 bg-[#041221] p-2.5 rounded border border-white/10">{g.description}</p>
-                  </div>
-                  {g.status === 'RESOLVED' || g.status === 'REJECTED' ? (
-                    <div className="text-xs text-slate-200 bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 space-y-1">
-                      <strong className="text-[#e0a648] block">Ombudsman Resolution ({g.status}):</strong>
-                      <div>{g.adminResponse}</div>
-                      {g.requesterEmail && (
-                        <div className="text-[11px] text-slate-400">
-                          Registered email notified: {g.requesterEmail}
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="pt-2 flex flex-col sm:flex-row gap-2">
-                      <select
-                        value={resolutionStatus[g.id] || 'RESOLVED'}
-                        onChange={(e) => setResolutionStatus({ ...resolutionStatus, [g.id]: e.target.value })}
-                        className="px-3 py-2 bg-[#041221] border border-white/15 rounded-lg text-xs text-white focus:outline-none focus:border-[#C68A2B]"
-                      >
-                        <option className="bg-[#061e33]" value="UNDER_REVIEW">UNDER_REVIEW</option>
-                        <option className="bg-[#061e33]" value="ACTION_TAKEN">ACTION_TAKEN</option>
-                        <option className="bg-[#061e33]" value="RESOLVED">RESOLVED</option>
-                        <option className="bg-[#061e33]" value="REJECTED">REJECTED</option>
-                      </select>
-                      <input
-                        type="text"
-                        placeholder="Enter resolution notes (emailed to registered address)..."
-                        value={resolutionText[g.id] || ''}
-                        onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })}
-                        className="flex-1 px-3 py-2 bg-[#041221] border border-white/15 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleResolveGrievance(g.id)}
-                        className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition shrink-0"
-                      >
-                        Update &amp; Notify
-                      </button>
-                    </div>
-                  )}
-                </div>
-              ))
-            )}
-          </div>
-        )}
-
-        {/* TAB 6: USERS & ROLE ACCESS CRUD */}
-        {activeTab === 'users' && (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-7 rounded-2xl border border-white/15 shadow-xl space-y-5">
-              <div className="flex items-center gap-2 border-b border-white/10 pb-3">
-                <UserPlus className="w-5 h-5 text-[#C68A2B]" />
-                <div>
-                  <h2 className="text-base font-bold text-white">Provision Authorized Account</h2>
-                  <span className="text-[11px] text-slate-300">Create Evaluator, Admin, or Student access</span>
-                </div>
               </div>
 
               <form onSubmit={handleSaveUser} className="space-y-3.5 text-xs">
@@ -2428,7 +2029,14 @@ const AdminDashboardPage = () => {
                         </span>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCourseVideosModal(c)}
+                          className="px-2.5 py-1 rounded-lg border border-sky-400/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-bold inline-flex items-center gap-1"
+                        >
+                          <Video className="w-3.5 h-3.5" /> Videos ({c.videosCount || 0})
+                        </button>
                         <button
                           type="button"
                           onClick={() => startEditCourse(c)}
@@ -2448,7 +2056,7 @@ const AdminDashboardPage = () => {
 
                     <h3 className="text-base font-bold text-white">{c.title}</h3>
                     <div className="text-slate-300">
-                      {c.technology} • {c.duration} • {(c.modules || []).length} Modules • Teachers: <strong className="text-sky-300">{teachersCount}</strong> • Students: <strong className="text-emerald-300">{c.enrolledCount || 0}/{c.maxSeats}</strong>
+                      {c.technology} • {c.duration} • {(c.modules || []).length} Modules • Videos: <strong className="text-sky-300">{c.videosCount || 0}</strong> • Teachers: <strong className="text-sky-300">{teachersCount}</strong> • Students: <strong className="text-emerald-300">{c.enrolledCount || 0}/{c.maxSeats}</strong>
                     </div>
 
                     <div className="bg-[#041221]/75 p-3 rounded-xl border border-white/10 space-y-1 text-[11px] text-slate-300">
@@ -2873,8 +2481,8 @@ const AdminDashboardPage = () => {
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-white">Student Grievance Redressal</h2>
-              <div className="flex gap-1.5">
-                {['ALL', 'SUBMITTED', 'RESOLVED'].map((st) => (
+              <div className="flex flex-wrap gap-1.5">
+                {['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'ACTION_TAKEN', 'RESOLVED', 'REJECTED'].map((st) => (
                   <button key={st} type="button" onClick={() => setGrievanceFilter(st)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${grievanceFilter === st ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'}`}>{st}</button>
                 ))}
               </div>
@@ -2884,18 +2492,38 @@ const AdminDashboardPage = () => {
             ) : (
               filteredGrievances.map((g) => (
                 <div key={g.id} className="bg-[#071c30]/75 p-6 rounded-2xl border border-white/15 shadow-lg space-y-3 text-xs">
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                    <span className="font-bold text-white">{g.studentName} • Ticket #{g.id}</span>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono font-bold text-[#e0a648]">{g.ticketCode || `#${g.id}`}</span>
+                      <span className="font-bold text-white">{g.studentName}</span>
+                      {g.requesterEmail && <span className="text-[11px] text-slate-400">&bull; {g.requesterEmail}</span>}
+                    </div>
                     <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>{g.status}</span>
                   </div>
                   <div className="text-slate-300"><strong>{g.category}:</strong> {g.subject}</div>
                   <p className="text-slate-300 bg-[#041221]/75 p-2.5 rounded border border-white/10">{g.description}</p>
-                  {g.adminResponse ? (
-                    <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200"><strong className="text-[#e0a648]">Resolution:</strong> {g.adminResponse}</div>
+                  {g.status === 'RESOLVED' || g.status === 'REJECTED' || g.adminResponse ? (
+                    <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200 space-y-1">
+                      <strong className="text-[#e0a648] block">Ombudsman Resolution ({g.status}):</strong>
+                      <div>{g.adminResponse}</div>
+                      {g.requesterEmail && (
+                        <div className="text-[11px] text-slate-400">Registered email notified: {g.requesterEmail}</div>
+                      )}
+                    </div>
                   ) : (
-                    <div className="flex gap-2 pt-1">
-                      <input type="text" placeholder="Enter resolution notes..." value={resolutionText[g.id] || ''} onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })} className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white" />
-                      <button type="button" onClick={() => handleResolveGrievance(g.id)} className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] text-slate-950 font-bold">Mark Resolved</button>
+                    <div className="pt-1 flex flex-col sm:flex-row gap-2">
+                      <select
+                        value={resolutionStatus[g.id] || 'RESOLVED'}
+                        onChange={(e) => setResolutionStatus({ ...resolutionStatus, [g.id]: e.target.value })}
+                        className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
+                      >
+                        <option className="bg-[#061e33]" value="UNDER_REVIEW">UNDER_REVIEW</option>
+                        <option className="bg-[#061e33]" value="ACTION_TAKEN">ACTION_TAKEN</option>
+                        <option className="bg-[#061e33]" value="RESOLVED">RESOLVED</option>
+                        <option className="bg-[#061e33]" value="REJECTED">REJECTED</option>
+                      </select>
+                      <input type="text" placeholder="Enter resolution notes (emailed to registered address)..." value={resolutionText[g.id] || ''} onChange={(e) => setResolutionText({ ...resolutionText, [g.id]: e.target.value })} className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400" />
+                      <button type="button" onClick={() => handleResolveGrievance(g.id)} className="btn-sheen px-4 py-2 rounded-lg bg-[#C68A2B] text-slate-950 font-bold shrink-0">Update &amp; Notify</button>
                     </div>
                   )}
                 </div>
@@ -3075,23 +2703,37 @@ const AdminDashboardPage = () => {
                       <div className="p-4 rounded-xl bg-[#041221]/60 border border-white/10 text-slate-400">No course enrollments yet.</div>
                     ) : (
                       profileModalData.enrollments.map((enr) => (
-                        <div key={enr.id} className="p-3.5 rounded-xl bg-[#041221]/80 border border-white/10 flex flex-wrap items-center justify-between gap-2">
-                          <div>
-                            <strong className="text-white block">{enr.internship?.title}</strong>
-                            <span className="text-slate-400">Attendance: {enr.attendancePercentage}% • Modules: {enr.moduleCompletionPct ?? 0}% • Status: {enr.status}</span>
+                        <div key={enr.id} className="p-3.5 rounded-xl bg-[#041221]/80 border border-white/10 space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <strong className="text-white block">{enr.internship?.title}</strong>
+                              <span className="text-slate-400">Attendance: {enr.attendancePercentage}% • Modules: {enr.moduleCompletionPct ?? 0}% • Status: {enr.status}</span>
+                            </div>
+                            {enr.status !== 'COMPLETED' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEnrollmentIdToCertify(String(enr.id));
+                                  setProfileModalData(null);
+                                  setActiveTab('certificates');
+                                }}
+                                className="px-3 py-1 rounded-lg bg-[#C68A2B] text-slate-950 font-bold"
+                              >
+                                Issue Certificate
+                              </button>
+                            )}
                           </div>
-                          {enr.status !== 'COMPLETED' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEnrollmentIdToCertify(String(enr.id));
-                                setProfileModalData(null);
-                                setActiveTab('certificates');
-                              }}
-                              className="px-3 py-1 rounded-lg bg-[#C68A2B] text-slate-950 font-bold"
-                            >
-                              Issue Certificate
-                            </button>
+                          {enr.registrationDetails && (
+                            <div className="bg-[#071c30]/80 p-3 rounded-lg border border-white/10 text-[11px] space-y-1 text-slate-300">
+                              <div className="flex flex-wrap gap-x-4 gap-y-1 text-slate-400">
+                                <span>Year: <strong className="text-slate-200">{enr.registrationDetails.academicYear}</strong></span>
+                                <span>Level: <strong className="text-slate-200">{enr.registrationDetails.priorSkillLevel}</strong></span>
+                                <span>Schedule: <strong className="text-slate-200">{enr.registrationDetails.preferredSchedule}</strong></span>
+                              </div>
+                              <div>
+                                <strong className="text-[#e0a648]">Why This Course:</strong> {enr.registrationDetails.whyThisCourse}
+                              </div>
+                            </div>
                           )}
                         </div>
                       ))
@@ -3125,6 +2767,287 @@ const AdminDashboardPage = () => {
                   </div>
                 </div>
               )}
+            </div>
+          </div>,
+          document.body
+        )}
+
+        {/* COURSE LECTURE VIDEOS MANAGER MODAL (UPLOAD FILE OR URL PER COURSE) */}
+        {videoModalCourse && createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+            onClick={() => setVideoModalCourse(null)}
+          >
+            <div
+              className="bg-[#071c30] rounded-3xl border border-white/15 shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-6 text-slate-100"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
+                <div className="space-y-1">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Course Video Library • {videoModalCourse.curriculumCode || `Course #${videoModalCourse.id}`}
+                  </span>
+                  <h2 className="text-xl font-extrabold text-white">{videoModalCourse.title}</h2>
+                  <p className="text-xs text-slate-300">
+                    Videos uploaded here are strictly unlocked only for students enrolled/registered in this course.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setVideoModalCourse(null)}
+                  className="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white"
+                  aria-label="Close course videos manager"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                {/* Upload / Link Form */}
+                <div className="lg:col-span-5 bg-[#041221]/85 p-5 rounded-2xl border border-white/10 space-y-4 text-xs">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <Upload className="w-4 h-4 text-[#C68A2B]" />
+                      {editingVideoId ? `Edit Lecture #${editingVideoId}` : 'Upload / Add Lecture Video'}
+                    </h3>
+                    {editingVideoId && (
+                      <button type="button" onClick={resetVideoForm} className="text-[#e0a648] font-bold hover:underline">
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+
+                  {!editingVideoId && (
+                    <div className="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[#071c30] border border-white/10">
+                      <button
+                        type="button"
+                        onClick={() => setVideoUploadMode('FILE')}
+                        className={`py-2 px-3 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                          videoUploadMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950' : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <Upload className="w-3.5 h-3.5" /> Upload File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVideoUploadMode('URL')}
+                        className={`py-2 px-3 rounded-lg font-bold inline-flex items-center justify-center gap-1.5 transition ${
+                          videoUploadMode === 'URL' ? 'bg-[#C68A2B] text-slate-950' : 'text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        <LinkIcon className="w-3.5 h-3.5" /> Video URL
+                      </button>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSaveCourseVideo} className="space-y-3">
+                    {(!editingVideoId && videoUploadMode === 'FILE') ? (
+                      <div>
+                        <label className="block font-bold text-slate-200 uppercase mb-1">
+                          Select Video File (MP4 / WebM / MOV, up to 250 MB) *
+                        </label>
+                        <input
+                          type="file"
+                          accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.mov,.m4v,.mkv"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] || null;
+                            setVideoFile(f);
+                            if (f && !videoForm.title.trim()) {
+                              setVideoForm((prev) => ({
+                                ...prev,
+                                title: f.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+                              }));
+                            }
+                          }}
+                          className="w-full px-3 py-2 bg-[#071c30] border border-dashed border-[#C68A2B]/50 rounded-xl text-slate-200 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-[#C68A2B] file:text-slate-950 file:font-bold"
+                        />
+                        {videoFile && (
+                          <div className="mt-1 text-[11px] text-emerald-300 font-mono">
+                            Selected: {videoFile.name} ({(videoFile.size / (1024 * 1024)).toFixed(2)} MB)
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div>
+                        <label className="block font-bold text-slate-200 uppercase mb-1">
+                          Lecture Video URL (YouTube / Vimeo / Drive / MP4) *
+                        </label>
+                        <input
+                          type="url"
+                          required={!editingVideoId && videoUploadMode === 'URL'}
+                          disabled={Boolean(editingVideoId && previewVideo?.sourceType === 'UPLOAD')}
+                          placeholder="https://www.youtube.com/watch?v=..."
+                          value={videoForm.videoUrl}
+                          onChange={(e) => setVideoForm({ ...videoForm, videoUrl: e.target.value })}
+                          className="w-full px-3 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white placeholder-slate-400 disabled:opacity-50"
+                        />
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Lecture Title *</label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g., Lesson 1: Architecture & Project Setup"
+                        value={videoForm.title}
+                        onChange={(e) => setVideoForm({ ...videoForm, title: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white placeholder-slate-400"
+                      />
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <div>
+                        <label className="block font-bold text-slate-200 uppercase mb-1">Syllabus Module</label>
+                        <select
+                          value={videoForm.moduleId}
+                          onChange={(e) => setVideoForm({ ...videoForm, moduleId: e.target.value })}
+                          className="w-full px-2.5 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white"
+                        >
+                          <option value="">General Course Lecture</option>
+                          {(videoModalCourse.modules || []).map((m) => (
+                            <option key={m.id} value={m.id}>{m.title}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-200 uppercase mb-1">Duration</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., 28 mins"
+                          value={videoForm.durationLabel}
+                          onChange={(e) => setVideoForm({ ...videoForm, durationLabel: e.target.value })}
+                          className="w-full px-2.5 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white placeholder-slate-400"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block font-bold text-slate-200 uppercase mb-1">Lesson Notes / Overview</label>
+                      <textarea
+                        rows={2}
+                        placeholder="Topics covered in this video lecture..."
+                        value={videoForm.description}
+                        onChange={(e) => setVideoForm({ ...videoForm, description: e.target.value })}
+                        className="w-full px-3 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white placeholder-slate-400"
+                      />
+                    </div>
+
+                    {uploadingVideo && uploadProgress > 0 && (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px] text-sky-300 font-bold">
+                          <span>Uploading video...</span>
+                          <span>{uploadProgress}%</span>
+                        </div>
+                        <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                          <div className="h-full bg-[#C68A2B] transition-all" style={{ width: `${uploadProgress}%` }} />
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="submit"
+                      disabled={uploadingVideo}
+                      className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold uppercase tracking-wider transition disabled:opacity-60"
+                    >
+                      {uploadingVideo
+                        ? 'Uploading Video...'
+                        : editingVideoId
+                          ? 'Update Video Details'
+                          : videoUploadMode === 'FILE'
+                            ? 'Upload Video to Course'
+                            : 'Save Video Link'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* Preview & Uploaded Videos List */}
+                <div className="lg:col-span-7 space-y-4">
+                  <CourseVideoPlayer
+                    video={previewVideo}
+                    emptyMessage="Upload or select a lecture video to preview playback here."
+                  />
+
+                  <div className="bg-[#041221]/80 rounded-2xl border border-white/10 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between text-xs">
+                      <strong className="text-white uppercase tracking-wider">
+                        Uploaded Course Lectures ({courseVideos.length})
+                      </strong>
+                      {videosLoading && <span className="text-sky-300">Refreshing...</span>}
+                    </div>
+
+                    {courseVideos.length === 0 ? (
+                      <div className="p-8 text-center text-xs text-slate-400">
+                        No lecture videos uploaded for this course yet. Use the form on the left to upload your first lesson.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-white/10 max-h-64 overflow-y-auto text-xs">
+                        {courseVideos.map((v, idx) => {
+                          const isSelected = previewVideo?.id === v.id;
+                          return (
+                            <div
+                              key={v.id}
+                              className={`p-3.5 flex flex-wrap items-center justify-between gap-3 transition ${
+                                isSelected ? 'bg-[#C68A2B]/15' : 'hover:bg-white/5'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setPreviewVideo(v)}
+                                className="flex-1 text-left flex items-start gap-2.5 min-w-[200px]"
+                              >
+                                <PlayCircle className={`w-4 h-4 mt-0.5 shrink-0 ${isSelected ? 'text-[#e0a648]' : 'text-sky-300'}`} />
+                                <div className="space-y-0.5">
+                                  <div className="font-bold text-white">
+                                    {idx + 1}. {v.title}
+                                  </div>
+                                  <div className="text-[11px] text-slate-400">
+                                    {v.moduleTitle || 'General Lecture'} • {v.durationLabel} •{' '}
+                                    {v.sourceType === 'UPLOAD'
+                                      ? `${v.originalFileName} (${(v.fileSizeBytes / (1024 * 1024)).toFixed(2)} MB)`
+                                      : 'External Video Link'}
+                                  </div>
+                                </div>
+                              </button>
+
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setPreviewVideo(v);
+                                    setEditingVideoId(v.id);
+                                    setVideoForm({
+                                      title: v.title || '',
+                                      description: v.description || '',
+                                      durationLabel: v.durationLabel || '',
+                                      moduleId: v.moduleId || '',
+                                      videoUrl: v.videoUrl || ''
+                                    });
+                                  }}
+                                  className="p-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/15 text-slate-200"
+                                  title="Edit Video Details"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteCourseVideo(v.id)}
+                                  className="p-1.5 rounded-lg border border-red-400/35 bg-red-500/10 hover:bg-red-500/20 text-red-200"
+                                  title="Delete Video"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>,
           document.body

@@ -22,24 +22,34 @@ import {
   FileCheck2,
   GraduationCap,
   Sparkles,
-  LifeBuoy
+  LifeBuoy,
+  Video,
+  PlayCircle,
+  Lock
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
+import CourseRegistrationModal, {
+  readPendingEnrollCourse,
+  clearPendingEnrollCourse
+} from '../../components/common/CourseRegistrationModal';
+import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
 import { useModalLock } from '../../components/common/useModalLock';
 
 const STUDENT_TABS = [
   { id: 'logbook', label: 'Daily Logbook', icon: BookOpen },
   { id: 'courses', label: 'Tracks & Modules', icon: Layers },
+  { id: 'videos', label: 'Course Videos', icon: Video },
   { id: 'credentials', label: 'Certificates & Remarks', icon: Award },
   { id: 'grievances', label: 'Support & Profile', icon: LifeBuoy }
 ];
 
 const StudentDashboardPage = () => {
   const { user, updateUserProfile } = useAuth();
+  const location = useLocation();
   const [activeTab, setActiveTab] = useState('logbook');
   const [enrollments, setEnrollments] = useState([]);
   const [catalogCourses, setCatalogCourses] = useState([]);
@@ -51,8 +61,10 @@ const StudentDashboardPage = () => {
   const [myCertificates, setMyCertificates] = useState([]);
   const [myRemarks, setMyRemarks] = useState([]);
 
-  // Syllabus Preview Modal State
+  // Syllabus Preview & Course Registration Modal State
   const [syllabusProgram, setSyllabusProgram] = useState(null);
+  const [registrationCourse, setRegistrationCourse] = useState(null);
+  const [registrationError, setRegistrationError] = useState('');
   const [enrollingId, setEnrollingId] = useState(null);
 
   // Create / Edit Log Modal State
@@ -84,6 +96,12 @@ const StudentDashboardPage = () => {
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [warningMsg, setWarningMsg] = useState('');
   const [copiedHash, setCopiedHash] = useState('');
+
+  // Registered Course Lecture Videos State
+  const [courseVideos, setCourseVideos] = useState([]);
+  const [activeVideo, setActiveVideo] = useState(null);
+  const [videosLoading, setVideosLoading] = useState(false);
+  const [videoModuleFilter, setVideoModuleFilter] = useState('ALL');
 
   useModalLock(showLogModal, () => setShowLogModal(false));
 
@@ -154,6 +172,58 @@ const StudentDashboardPage = () => {
   useEffect(() => {
     fetchStudentData();
   }, [fetchStudentData]);
+
+  useEffect(() => {
+    const pendingId = location.state?.openCourseRegistrationId || readPendingEnrollCourse()?.id;
+    if (!pendingId || catalogCourses.length === 0) return;
+
+    const existing = enrollments.find((e) => e.internship?.id === Number(pendingId));
+    clearPendingEnrollCourse();
+    if (existing) {
+      setSelectedEnrollment(existing);
+      loadEnrollmentDetails(existing.id);
+      setActiveTab('courses');
+      return;
+    }
+
+    const foundCourse = catalogCourses.find((c) => c.id === Number(pendingId));
+    if (foundCourse) {
+      setActiveTab('courses');
+      setRegistrationError('');
+      setRegistrationCourse(foundCourse);
+    }
+  }, [location.state?.openCourseRegistrationId, catalogCourses, enrollments, loadEnrollmentDetails]);
+
+  useEffect(() => {
+    const courseId = selectedEnrollment?.internship?.id;
+    if (!courseId) {
+      setCourseVideos([]);
+      setActiveVideo(null);
+      return;
+    }
+    let cancelled = false;
+    setVideosLoading(true);
+    setVideoModuleFilter('ALL');
+    api
+      .get(`/student/courses/${courseId}/videos`)
+      .then((res) => {
+        if (cancelled) return;
+        const list = res.data?.data || [];
+        setCourseVideos(list);
+        setActiveVideo((prev) => (prev ? list.find((v) => v.id === prev.id) || list[0] || null : list[0] || null));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setCourseVideos([]);
+        setActiveVideo(null);
+      })
+      .finally(() => {
+        if (!cancelled) setVideosLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedEnrollment?.internship?.id]);
 
   useEffect(() => {
     if (user) {
@@ -263,22 +333,40 @@ const StudentDashboardPage = () => {
     }
   };
 
-  const handleEnrollCourse = async (internshipId) => {
+  const openRegistrationModal = (courseOrId) => {
+    const target = typeof courseOrId === 'object'
+      ? courseOrId
+      : catalogCourses.find((c) => c.id === Number(courseOrId));
+    if (!target) return;
+    setSyllabusProgram(null);
+    setRegistrationError('');
+    setRegistrationCourse(target);
+  };
+
+  const handleEnrollCourse = async (internshipId, registrationDetails) => {
     setWarningMsg('');
     setFeedbackMsg('');
+    setRegistrationError('');
     setEnrollingId(internshipId);
     try {
-      const res = await api.post('/student/enroll', { internshipId });
+      const res = await api.post('/student/enroll', { internshipId, registrationDetails });
       const newEnr = res.data.data;
-      setFeedbackMsg(res.data.message || 'Successfully enrolled in track.');
+      if (newEnr?.user && updateUserProfile) {
+        updateUserProfile(newEnr.user);
+      }
+      clearPendingEnrollCourse();
+      setFeedbackMsg(res.data.message || 'Course registration completed & enrolled.');
       setSyllabusProgram(null);
+      setRegistrationCourse(null);
       await fetchStudentData();
       if (newEnr) {
         setSelectedEnrollment(newEnr);
         loadEnrollmentDetails(newEnr.id);
       }
     } catch (err) {
-      setWarningMsg(err.response?.data?.message || 'Unable to enroll in selected course.');
+      const msg = err.response?.data?.message || 'Unable to complete course registration.';
+      setRegistrationError(msg);
+      setWarningMsg(msg);
     } finally {
       setEnrollingId(null);
     }
@@ -326,7 +414,7 @@ const StudentDashboardPage = () => {
       });
       setFeedbackMsg(
         res.data?.message ||
-          `Support ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted.`
+          `Support ticket ${res.data.data.ticketCode || `#${res.data.data.id}`} submitted (${res.data.data.priority || 'MEDIUM'} priority).`
       );
     } catch (err) {
       setWarningMsg(err.response?.data?.message || 'Unable to submit support ticket.');
@@ -379,9 +467,16 @@ const StudentDashboardPage = () => {
     { label: 'Certificate', done: myCertificates.some((c) => !c.isRevoked) }
   ];
 
+  const filteredVideos = useMemo(() => {
+    if (videoModuleFilter === 'ALL') return courseVideos;
+    if (videoModuleFilter === 'GENERAL') return courseVideos.filter((v) => !v.moduleId);
+    return courseVideos.filter((v) => v.moduleId === videoModuleFilter);
+  }, [courseVideos, videoModuleFilter]);
+
   const getTabBadge = (tabId) => {
     if (tabId === 'logbook') return logs.length;
     if (tabId === 'courses') return enrollments.length;
+    if (tabId === 'videos') return courseVideos.length;
     if (tabId === 'credentials') return myCertificates.length;
     return myGrievances.length;
   };
@@ -908,10 +1003,10 @@ const StudentDashboardPage = () => {
                             {!enrollments.some((e) => e.internship?.id === n.id) && (
                               <button
                                 type="button"
-                                onClick={() => handleEnrollCourse(n.id)}
+                                onClick={() => openRegistrationModal(n.id)}
                                 className="px-2.5 py-1 rounded bg-[#C68A2B] text-slate-950 text-[10px] font-bold shrink-0"
                               >
-                                Enroll Next
+                                Register Next
                               </button>
                             )}
                           </div>
@@ -982,25 +1077,37 @@ const StudentDashboardPage = () => {
                             View Syllabus
                           </button>
                           {matchingEnrollment ? (
-                            <button
-                              type="button"
-                              onClick={() => handleSelectTrack(matchingEnrollment)}
-                              className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border transition ${
-                                isActiveSelected
-                                  ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35'
-                                  : 'text-[#e0a648] bg-[#C68A2B]/15 border-[#C68A2B]/40 hover:bg-[#C68A2B]/25'
-                              }`}
-                            >
-                              {isActiveSelected ? '✓ Active Track' : 'Switch Track'}
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  handleSelectTrack(matchingEnrollment);
+                                  setActiveTab('videos');
+                                }}
+                                className="px-3 py-1.5 rounded-lg border border-sky-400/35 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 text-xs font-bold inline-flex items-center gap-1 transition"
+                              >
+                                <PlayCircle className="w-3.5 h-3.5" /> Videos ({course.videosCount || 0})
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSelectTrack(matchingEnrollment)}
+                                className={`text-xs font-bold px-3.5 py-1.5 rounded-lg border transition ${
+                                  isActiveSelected
+                                    ? 'text-emerald-300 bg-emerald-500/15 border-emerald-400/35'
+                                    : 'text-[#e0a648] bg-[#C68A2B]/15 border-[#C68A2B]/40 hover:bg-[#C68A2B]/25'
+                                }`}
+                              >
+                                {isActiveSelected ? '✓ Active Track' : 'Switch Track'}
+                              </button>
+                            </>
                           ) : (
                             <button
                               type="button"
-                              onClick={() => handleEnrollCourse(course.id)}
+                              onClick={() => openRegistrationModal(course)}
                               disabled={enrollingId === course.id}
                               className="btn-sheen px-4 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition disabled:opacity-60"
                             >
-                              {enrollingId === course.id ? 'Enrolling...' : 'Enroll Now'}
+                              {enrollingId === course.id ? 'Registering...' : 'Enroll Now'}
                             </button>
                           )}
                         </div>
@@ -1010,6 +1117,127 @@ const StudentDashboardPage = () => {
                 })}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* TAB 2B: REGISTERED COURSE LECTURE VIDEOS */}
+        {activeTab === 'videos' && (
+          <div className="space-y-6">
+            {!selectedEnrollment ? (
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/40 p-10 text-center space-y-3 shadow-xl">
+                <div className="w-12 h-12 rounded-2xl bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] flex items-center justify-center mx-auto">
+                  <Lock className="w-6 h-6" />
+                </div>
+                <h2 className="text-lg font-extrabold text-white">Course Videos Unlocked Upon Registration</h2>
+                <p className="text-xs sm:text-sm text-slate-300 max-w-lg mx-auto leading-relaxed">
+                  Lecture videos are scoped strictly to the courses you are registered in. Enroll in an internship track first to watch its recorded lectures.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('courses')}
+                  className="btn-sheen inline-flex items-center gap-2 px-5 py-2.5 bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold rounded-xl transition shadow"
+                >
+                  Browse &amp; Enroll in a Course <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 sm:p-7 shadow-xl space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                  <div>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                      Registered Course Lecture Theatre • {activeCourse?.curriculumCode}
+                    </span>
+                    <h2 className="text-xl font-extrabold text-white mt-0.5">{activeCourse?.title}</h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <select
+                      aria-label="Filter videos by syllabus module"
+                      value={videoModuleFilter}
+                      onChange={(e) => setVideoModuleFilter(e.target.value)}
+                      className="px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white font-semibold"
+                    >
+                      <option value="ALL">All Modules ({courseVideos.length})</option>
+                      <option value="GENERAL">General Course Lectures</option>
+                      {courseModules.map((m) => (
+                        <option key={m.id} value={m.id}>{m.title}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {courseVideos.length === 0 ? (
+                  <div className="bg-[#041221]/70 rounded-2xl border border-white/10 p-10 text-center space-y-2">
+                    <Video className="w-10 h-10 text-slate-500 mx-auto" />
+                    <p className="text-sm font-bold text-white">
+                      {videosLoading ? 'Loading lecture videos...' : 'No Lecture Videos Uploaded Yet'}
+                    </p>
+                    <p className="text-xs text-slate-400 max-w-md mx-auto">
+                      Your instructor or administrator has not uploaded recorded lectures for this course yet. Check back soon or switch tracks above if you are enrolled in another course.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                    <div className="lg:col-span-8 space-y-4">
+                      <CourseVideoPlayer
+                        video={activeVideo}
+                        emptyMessage="Select any lecture from the playlist to start watching."
+                      />
+                      {activeVideo && (
+                        <div className="bg-[#041221]/80 rounded-2xl border border-white/10 p-5 space-y-2 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="text-base font-extrabold text-white">{activeVideo.title}</h3>
+                            <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200 font-bold text-[11px]">
+                              {activeVideo.durationLabel || 'Recorded Session'}
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#e0a648] font-semibold">
+                            {activeVideo.moduleTitle || 'General Course Lecture'} • Uploaded by {activeVideo.uploadedBy || 'Faculty'}
+                          </div>
+                          {activeVideo.description && (
+                            <p className="text-slate-300 leading-relaxed pt-1">{activeVideo.description}</p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="lg:col-span-4 bg-[#041221]/85 rounded-2xl border border-white/10 overflow-hidden">
+                      <div className="px-4 py-3.5 border-b border-white/10 flex items-center justify-between text-xs">
+                        <strong className="text-white uppercase tracking-wider">
+                          Course Playlist ({filteredVideos.length})
+                        </strong>
+                        <span className="text-[11px] text-emerald-300 font-semibold">Enrolled Access</span>
+                      </div>
+
+                      <div className="divide-y divide-white/10 max-h-[460px] overflow-y-auto text-xs">
+                        {filteredVideos.map((v, idx) => {
+                          const isPlaying = activeVideo?.id === v.id;
+                          return (
+                            <button
+                              key={v.id}
+                              type="button"
+                              onClick={() => setActiveVideo(v)}
+                              className={`w-full text-left p-4 flex items-start gap-3 transition ${
+                                isPlaying ? 'bg-[#C68A2B]/20 border-l-4 border-[#C68A2B]' : 'hover:bg-white/5'
+                              }`}
+                            >
+                              <PlayCircle className={`w-4 h-4 mt-0.5 shrink-0 ${isPlaying ? 'text-[#e0a648]' : 'text-sky-300'}`} />
+                              <div className="min-w-0 space-y-1">
+                                <div className="font-bold text-white leading-snug">
+                                  {idx + 1}. {v.title}
+                                </div>
+                                <div className="text-[11px] text-slate-400">
+                                  {v.moduleTitle || 'General Lecture'} • {v.durationLabel}
+                                </div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -1204,7 +1432,7 @@ const StudentDashboardPage = () => {
                   <ShieldAlert className="w-5 h-5 text-[#C68A2B]" /> Student Support &amp; Grievance Desk
                 </h2>
                 <form onSubmit={handleGrievanceSubmit} className="space-y-3 text-xs">
-                  <div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <select
                       value={grievanceForm.category}
                       onChange={(e) => setGrievanceForm({ ...grievanceForm, category: e.target.value })}
@@ -1214,6 +1442,15 @@ const StudentDashboardPage = () => {
                       <option className="bg-[#061e33] text-white" value="ATTENDANCE_LOGS">Attendance &amp; Daily Logs</option>
                       <option className="bg-[#061e33] text-white" value="CERTIFICATION">Certificate &amp; Credits</option>
                       <option className="bg-[#061e33] text-white" value="OTHER">General Concern</option>
+                    </select>
+                    <select
+                      value={grievanceForm.priority}
+                      onChange={(e) => setGrievanceForm({ ...grievanceForm, priority: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-white/15 rounded-xl bg-[#041221]/85 text-white focus:outline-none focus:border-[#C68A2B]"
+                    >
+                      <option className="bg-[#061e33] text-white" value="LOW">Low Priority</option>
+                      <option className="bg-[#061e33] text-white" value="MEDIUM">Medium Priority</option>
+                      <option className="bg-[#061e33] text-white" value="HIGH">High Priority</option>
                     </select>
                   </div>
                   <input
@@ -1257,13 +1494,20 @@ const StudentDashboardPage = () => {
                           </span>
                           <strong className="text-white">{g.subject}</strong>
                         </div>
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                        }`}>
-                          {g.status}
-                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {g.priority && (
+                            <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-mono text-slate-300">
+                              {g.priority}
+                            </span>
+                          )}
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                          }`}>
+                            {g.status}
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-slate-300">{g.description}</p>
+                      <p className="text-slate-300 leading-relaxed">{g.description}</p>
                       <div className="text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
                         <span>Category: <strong className="text-slate-200">{g.category}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
@@ -1338,9 +1582,21 @@ const StudentDashboardPage = () => {
           isOpen={Boolean(syllabusProgram)}
           onClose={() => setSyllabusProgram(null)}
           program={syllabusProgram}
-          onEnroll={handleEnrollCourse}
+          onEnroll={openRegistrationModal}
           isStudentAuthenticated={true}
           enrolling={enrollingId === syllabusProgram?.id}
+        />
+
+        {/* Modal: Course Registration with Mandatory Fields & Why This Course */}
+        <CourseRegistrationModal
+          isOpen={Boolean(registrationCourse)}
+          onClose={() => setRegistrationCourse(null)}
+          course={registrationCourse}
+          user={user}
+          isStudentAuthenticated={true}
+          onSubmitRegistration={handleEnrollCourse}
+          submitting={registrationCourse ? enrollingId === registrationCourse.id : false}
+          serverError={registrationError}
         />
 
         {/* Modal: Create / Edit Daily Work Log */}

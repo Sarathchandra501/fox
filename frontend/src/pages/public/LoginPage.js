@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 import OtpCodeInput from '../../components/common/OtpCodeInput';
+import { readPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
 import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 import {
   LogIn,
@@ -108,13 +109,22 @@ const LoginPage = () => {
   const location = useLocation();
 
   const [selectedRoleCode, setSelectedRoleCode] = useState(location.state?.role || 'ROLE_STUDENT');
+  const pendingEnrollCourse = location.state?.enrollCourseId
+    ? { id: location.state.enrollCourseId, title: location.state.enrollCourseTitle || '' }
+    : readPendingEnrollCourse();
   const [email, setEmail] = useState(location.state?.verifiedEmail || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acknowledgedPolicy, setAcknowledgedPolicy] = useState(true);
   const [error, setError] = useState('');
   const [successBanner, setSuccessBanner] = useState(
-    location.state?.verifiedEmail ? 'Your email OTP verification is complete. Sign in below.' : ''
+    location.state?.verifiedEmail
+      ? pendingEnrollCourse?.title
+        ? `Account verified! Sign in below to complete your course registration for "${pendingEnrollCourse.title}".`
+        : 'Your email OTP verification is complete. Sign in below.'
+      : pendingEnrollCourse?.title
+      ? `Sign in as Student Intern to complete registration for "${pendingEnrollCourse.title}".`
+      : ''
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -138,10 +148,10 @@ const LoginPage = () => {
   const currentDashboardPath = isAdmin
     ? '/admin/dashboard'
     : isTeacher
-    ? '/teacher/dashboard'
-    : isEvaluator
-    ? '/evaluator/dashboard'
-    : '/student/dashboard';
+      ? '/teacher/dashboard'
+      : isEvaluator
+        ? '/evaluator/dashboard'
+        : '/student/dashboard';
 
   const newPasswordStrength = useMemo(() => getPasswordStrength(newPassword), [newPassword]);
   const newPasswordsMatch = confirmNewPassword.length > 0 && newPassword === confirmNewPassword;
@@ -181,7 +191,12 @@ const LoginPage = () => {
 
     if (result.success) {
       const requestedPath = location.state?.from?.pathname;
-      if (
+      if (result.role === 'ROLE_STUDENT' && pendingEnrollCourse?.id) {
+        navigate('/student/dashboard', {
+          replace: true,
+          state: { openCourseRegistrationId: pendingEnrollCourse.id }
+        });
+      } else if (
         requestedPath &&
         (requestedPath === '/grievance' ||
           result.role === 'ROLE_ADMIN' ||
@@ -550,11 +565,10 @@ const LoginPage = () => {
                                 setSelectedRoleCode(role.roleCode);
                                 setError('');
                               }}
-                              className={`relative p-3.5 rounded-xl border text-left transition flex items-center sm:flex-col sm:items-start gap-3 sm:gap-2 ${
-                                isSelected
-                                  ? 'text-slate-950 border-[#C68A2B] shadow-md'
-                                  : 'bg-[#041221]/70 hover:bg-white/10 border-white/15 text-slate-200'
-                              }`}
+                              className={`relative p-3.5 rounded-xl border text-left transition flex items-center sm:flex-col sm:items-start gap-3 sm:gap-2 ${isSelected
+                                ? 'text-slate-950 border-[#C68A2B] shadow-md'
+                                : 'bg-[#041221]/70 hover:bg-white/10 border-white/15 text-slate-200'
+                                }`}
                             >
                               {isSelected && (
                                 <motion.span
@@ -841,9 +855,8 @@ const LoginPage = () => {
                           {[1, 2, 3, 4].map((level) => (
                             <div
                               key={level}
-                              className={`h-1 rounded-full transition-colors ${
-                                newPasswordStrength.score >= level ? newPasswordStrength.color : 'bg-white/15'
-                              }`}
+                              className={`h-1 rounded-full transition-colors ${newPasswordStrength.score >= level ? newPasswordStrength.color : 'bg-white/15'
+                                }`}
                             />
                           ))}
                         </div>
