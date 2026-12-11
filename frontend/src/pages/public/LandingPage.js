@@ -128,6 +128,21 @@ const PORTAL_ROLES = [
     ctaLink: '/register'
   },
   {
+    id: 'teacher',
+    label: 'Teachers & Faculty',
+    badge: 'Faculty Workspace',
+    title: 'Assigned Courses, Attendance & Student Mentorship',
+    summary: 'A dedicated teaching console to manage assigned courses, upload lecture videos, mark attendance, and inspect student progress.',
+    highlights: [
+      'Edit assigned courses and add/update/remove course videos',
+      'Track student enrollments, module progress, and student profiles',
+      'Mark daily student attendance and review Git work logs',
+      'Direct support access through the Grievance Cell'
+    ],
+    ctaText: 'Open Teacher Console',
+    ctaLink: '/teacher/dashboard'
+  },
+  {
     id: 'evaluator',
     label: 'College Evaluators',
     badge: 'Evaluator Console',
@@ -276,31 +291,49 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
 
-            {/* Left 7 cols */}
+            {/* Left 7 cols: Smooth Staggered Text Animations */}
             <motion.div
               className="lg:col-span-7 space-y-6"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#e0a648]">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.05, ease: MOTION_EASE }}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#e0a648]"
+              >
                 <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" />
                 <span>{companyInfo?.companyName || 'DIGIFOX NEO TECHNOLOGIES'}</span>
-              </div>
+              </motion.div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm">
+              <motion.h1
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.12, ease: MOTION_EASE }}
+                className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm"
+              >
                 Software built to last.{' '}
-                <span className="text-[#e0a648]">Engineers</span> trained for production.
-              </h1>
+                <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
+                  Engineers
+                </span>{' '}
+                trained for production.
+              </motion.h1>
 
-              <div className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.2, ease: MOTION_EASE }}
+                className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
+              >
                 <p>
                   DIGIFOX NEO TECHNOLOGIES offers a range of services in technology training, software development, and digital solutions in line with modern technological advancements and business needs.
                 </p>
                 <p>
                   These include services in software engineering, website development, cloud technologies, digital marketing, and business automation. We focus on technical expertise, process management, and practical application in our services.
                 </p>
-              </div>
+              </motion.div>
 
               {/* Hero CTA Buttons */}
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
@@ -562,14 +595,14 @@ const LandingPage = () => {
       </section>
 
       {/* 3. OUR SERVICES SHOWCASE */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#06182c]/70 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate overflow-x-clip py-16 sm:py-24 bg-[#06182c]/60 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
-            initial={{ opacity: 0, y: 12 }}
+            className="relative z-20 text-center max-w-3xl mx-auto mb-8 space-y-3"
+            initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.3, ease: MOTION_EASE }}
+            transition={{ duration: 0.4, ease: MOTION_EASE }}
           >
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               Our Services
@@ -636,13 +669,22 @@ const LandingPage = () => {
               </p>
             </div>
 
-            <Link
-              to="/internships"
-              className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-sm inline-flex items-center justify-center gap-2 self-start md:self-auto shrink-0"
-            >
-              <span>View All Courses</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
+            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
+              <Link
+                to="/internships"
+                className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-sm inline-flex items-center justify-center gap-2"
+              >
+                <span>Enroll Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/internships"
+                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm transition shadow-sm inline-flex items-center justify-center gap-2"
+              >
+                <span>View All Courses</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
           </motion.div>
 
           <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -715,20 +757,32 @@ const LandingPage = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
             className="text-center max-w-3xl mx-auto mb-12 space-y-3"
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.3, ease: MOTION_EASE }}
+            transition={{ duration: 0.45, ease: MOTION_EASE }}
           >
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               How It Works
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
+            <motion.h2
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.45, delay: 0.08, ease: MOTION_EASE }}
+              className="text-2xl sm:text-4xl font-extrabold text-white"
+            >
               From day one to capstone delivery
-            </h2>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
+              className="text-sm sm:text-base text-slate-300 leading-relaxed"
+            >
               Every student follows a straightforward path backed by daily commits and mentor feedback.
-            </p>
+            </motion.p>
           </motion.div>
 
           <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
@@ -774,18 +828,36 @@ const LandingPage = () => {
       {/* 6. ROLE-BASED WORKSPACE PREVIEW */}
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-8 space-y-2.5">
+          <motion.div
+            className="text-center max-w-2xl mx-auto mb-8 space-y-2.5"
+            initial={{ opacity: 0, y: 14 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.45, ease: MOTION_EASE }}
+          >
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-flex items-center gap-1.5">
               <UserCheck className="w-3.5 h-3.5 text-[#C68A2B]" />
               Dedicated Portals
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
+            <motion.h2
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.45, delay: 0.08, ease: MOTION_EASE }}
+              className="text-2xl sm:text-4xl font-extrabold text-white"
+            >
               One platform for every role
-            </h2>
-            <p className="text-sm sm:text-base text-slate-300">
-              Clear views for students, college evaluators, and engineering mentors.
-            </p>
-          </div>
+            </motion.h2>
+            <motion.p
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 'some' }}
+              transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
+              className="text-sm sm:text-base text-slate-300"
+            >
+              Clear views for students, teachers &amp; faculty, college evaluators, and engineering admins.
+            </motion.p>
+          </motion.div>
 
           <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
             {PORTAL_ROLES.map((role) => {

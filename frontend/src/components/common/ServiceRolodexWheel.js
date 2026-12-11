@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CheckCircle2, GripHorizontal } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ArrowRight, CheckCircle2, GripHorizontal, Sparkles } from 'lucide-react';
 import { getServiceIcon } from '../../data/catalogData';
 
 const WHEEL_COUNT = 22;
@@ -46,7 +47,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
       if (stage) {
         const w = stage.clientWidth || 320;
         const h = stage.clientHeight || 460;
-        const R = 0.62 * Math.min(w, h);
+        const R = 0.54 * Math.min(w, h);
         const rot = rotationRef.current;
 
         for (let i = 0; i < WHEEL_COUNT; i++) {
@@ -59,7 +60,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
 
           const x = sinA * R;
           const z = cosA * R;
-          const y = -cosA * R * 0.42;
+          const y = -cosA * R * 0.36;
 
           sortable[i].idx = i;
           sortable[i].z = z;
@@ -139,15 +140,38 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
   const activeService = wheelCards[frontCardIdx]?.service || services[0];
 
   return (
-    <div className="space-y-6">
-      {/* Tipped 22-Card Interactive Rolodex Stage */}
-      <div className="relative rounded-3xl border border-white/10 bg-[#041221]/75 backdrop-blur-xl shadow-2xl overflow-hidden">
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 pointer-events-none">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#071c30]/90 border border-white/15 text-[11px] font-semibold text-slate-300 shadow-lg">
-            <GripHorizontal className="w-3.5 h-3.5 text-[#e0a648]" />
-            <span>Drag horizontally to spin &amp; throw the 22-card Services Wheel</span>
-          </div>
+    <div className="space-y-8 relative">
+      {/* Interactive Drag Hint Placed Cleanly Above Stage (Zero Card Overlap) */}
+      <div className="flex justify-center">
+        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#071c30]/85 border border-white/15 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-md">
+          <GripHorizontal className="w-3.5 h-3.5 text-[#e0a648]" />
+          <span>Drag horizontally to spin &amp; throw the 22-card Services Wheel</span>
         </div>
+      </div>
+
+      {/* Unboxed 3D Rolodex Stage with Motion Gradients & Orbital Artifacts */}
+      <div className="relative">
+        {/* Ambient Motion Gradients (No Square Container) */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }}
+          transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[560px] h-[280px] sm:h-[380px] rounded-full bg-[radial-gradient(circle,rgba(198,138,43,0.22)_0%,rgba(56,189,248,0.12)_45%,transparent_72%)] blur-3xl"
+        />
+
+        {/* Floating 3D Orbital Ring Artifacts */}
+        <motion.div
+          aria-hidden="true"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[520px] h-[340px] sm:h-[520px] rounded-full border border-dashed border-[#C68A2B]/20"
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{ rotate: -360 }}
+          transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] sm:w-[400px] h-[260px] sm:h-[400px] rounded-full border border-sky-400/15"
+        />
 
         <div
           ref={stageRef}
@@ -156,7 +180,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           aria-label="Our Services Interactive 3D Rolodex Wheel"
-          className="relative w-full h-[470px] sm:h-[540px] lg:h-[580px] overflow-hidden cursor-grab active:cursor-grabbing select-none touch-none"
+          className="relative w-full h-[460px] sm:h-[520px] lg:h-[560px] overflow-visible cursor-grab active:cursor-grabbing select-none touch-none"
         >
           {wheelCards.map(({ wheelIndex, service }) => (
             <div
@@ -166,10 +190,10 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
               }}
               style={{
                 left: '50%',
-                top: '54%',
+                top: '50%',
                 willChange: 'transform, opacity, filter'
               }}
-              className="absolute w-[205px] sm:w-[244px] lg:w-[264px] h-[252px] sm:h-[282px] lg:h-[300px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743] via-[#081e34] to-[#041323] border border-white/15 shadow-2xl flex flex-col justify-between"
+              className="absolute w-[200px] sm:w-[238px] lg:w-[258px] h-[248px] sm:h-[278px] lg:h-[296px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743]/95 via-[#081e34]/95 to-[#041323]/95 border border-white/15 hover:border-[#C68A2B]/45 shadow-2xl flex flex-col justify-between transition-colors"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -215,24 +239,34 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
         </div>
       </div>
 
-      {/* Focused Front Service Dossier & Quick-Select Strip */}
-      {activeService && (
-        <div className="bg-[#081e34]/90 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 shadow-xl space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-            <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
-                {getServiceIcon(activeService.id)}
-              </div>
-              <div>
-                <div className="text-[11px] font-mono font-bold text-[#e0a648] uppercase tracking-wider">
-                  Featured In Front • {activeService.number ? `${activeService.number} · ` : ''}{activeService.category}
+      {/* Focused Front Service Dossier & Quick-Select Strip with Smooth Transitions */}
+      <AnimatePresence mode="wait">
+        {activeService && (
+          <motion.div
+            key={activeService.id}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="relative bg-gradient-to-br from-[#081e34]/95 via-[#07192c]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 shadow-xl space-y-4 overflow-hidden"
+          >
+            <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/10 blur-2xl" />
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
+                  {getServiceIcon(activeService.id)}
                 </div>
-                <h3 className="text-lg sm:text-xl font-extrabold text-white">{activeService.title}</h3>
+                <div>
+                  <div className="text-[11px] font-mono font-bold text-[#e0a648] uppercase tracking-wider flex items-center gap-1.5">
+                    <Sparkles className="w-3 h-3" />
+                    <span>Featured In Front • {activeService.number ? `${activeService.number} · ` : ''}{activeService.category}</span>
+                  </div>
+                  <h3 className="text-lg sm:text-xl font-extrabold text-white">{activeService.title}</h3>
+                </div>
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
+              <div className="flex flex-wrap items-center gap-2.5">
+                <Link
                 to={`/services#${activeService.id}`}
                 className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
               >
@@ -280,8 +314,9 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
               })}
             </div>
           </div>
-        </div>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

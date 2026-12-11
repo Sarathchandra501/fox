@@ -31,7 +31,8 @@ import {
   Video,
   Upload,
   PlayCircle,
-  Link as LinkIcon
+  Link as LinkIcon,
+  CalendarCheck
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -61,6 +62,7 @@ const PIPELINE_BADGE_STYLES = {
 const ADMIN_TABS = [
   { id: 'overview', label: 'App Overview', icon: LayoutGrid },
   { id: 'users', label: 'Teachers & Students', icon: Users },
+  { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
   { id: 'courses', label: 'Courses CRUD', icon: BookOpen },
   { id: 'logs', label: 'Logs & Cohorts', icon: ClipboardList },
   { id: 'enquiries', label: 'Leads CRM', icon: Inbox },
@@ -195,6 +197,12 @@ const AdminDashboardPage = () => {
   const [previewVideo, setPreviewVideo] = useState(null);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [attendanceRoleFilter, setAttendanceRoleFilter] = useState('ALL');
+  const [attendanceCourseByUser, setAttendanceCourseByUser] = useState({});
+  const [attendanceRemarksByUser, setAttendanceRemarksByUser] = useState({});
+  const [markingAttendanceKey, setMarkingAttendanceKey] = useState(null);
   const [videoForm, setVideoForm] = useState({
     title: '',
     description: '',
@@ -337,7 +345,8 @@ const AdminDashboardPage = () => {
       api.get('/admin/mous'),
       api.get('/admin/certificates'),
       api.get('/admin/enquiries'),
-      api.get('/admin/audit-logs')
+      api.get('/admin/audit-logs'),
+      api.get('/admin/attendance')
     ]);
 
     const [
@@ -350,7 +359,8 @@ const AdminDashboardPage = () => {
       mousRes,
       certsRes,
       enqRes,
-      auditRes
+      auditRes,
+      attRes
     ] = results;
 
     if (logsRes.status === 'fulfilled') setPendingLogs(logsRes.value.data?.data || []);
@@ -369,9 +379,35 @@ const AdminDashboardPage = () => {
     if (certsRes.status === 'fulfilled') setCertificates(certsRes.value.data?.data || []);
     if (enqRes.status === 'fulfilled') setEnquiries(enqRes.value.data?.data || []);
     if (auditRes.status === 'fulfilled') setAuditLogs(auditRes.value.data?.data || []);
+    if (attRes.status === 'fulfilled') setAttendanceRecords(attRes.value.data?.data || []);
 
     await fetchOverview(filtersOverride || overviewFilters);
   }, [enrollmentIdToCertify, fetchOverview, overviewFilters]);
+
+  const handleMarkAdminAttendance = async (targetUser, status) => {
+    if (!targetUser?.id) return;
+    setMarkingAttendanceKey(`${targetUser.id}-${status}`);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const selectedCourseId = attendanceCourseByUser[targetUser.id]
+        ? parseInt(attendanceCourseByUser[targetUser.id], 10)
+        : null;
+      const res = await api.post('/admin/attendance', {
+        targetUserId: targetUser.id,
+        courseId: selectedCourseId,
+        date: attendanceDate,
+        status,
+        remarks: (attendanceRemarksByUser[targetUser.id] || '').trim()
+      });
+      setStatusMessage(res.data?.message || `Marked ${targetUser.name} as ${status}.`);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to record attendance.');
+    } finally {
+      setMarkingAttendanceKey(null);
+    }
+  };
 
   const checkSmtpHealth = useCallback(async () => {
     setSmtpChecking(true);
@@ -2529,6 +2565,133 @@ const AdminDashboardPage = () => {
                 </div>
               ))
             )}
+          </div>
+        )}
+
+        {/* TAB: ATTENDANCE (TEACHERS & STUDENTS) */}
+        {activeTab === 'attendance' && (
+          <div className="space-y-6">
+            <div className="bg-[#071c30]/85 p-6 rounded-2xl border border-white/15 shadow-xl space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-4">
+                <div>
+                  <h2 className="text-base font-bold text-white flex items-center gap-2">
+                    <CalendarCheck className="w-5 h-5 text-[#C68A2B]" />
+                    Mark Teacher &amp; Student Attendance
+                  </h2>
+                  <p className="text-xs text-slate-400">Record daily attendance for faculty teachers and enrolled students.</p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <select
+                    value={attendanceRoleFilter}
+                    onChange={(e) => setAttendanceRoleFilter(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option value="ALL">All Teachers &amp; Students</option>
+                    <option value="ROLE_TEACHER">Teachers Only</option>
+                    <option value="ROLE_STUDENT">Students Only</option>
+                  </select>
+                  <input
+                    type="date"
+                    value={attendanceDate}
+                    onChange={(e) => setAttendanceDate(e.target.value)}
+                    className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {usersList
+                  .filter((u) => ['ROLE_TEACHER', 'ROLE_STUDENT'].includes(u.role))
+                  .filter((u) => attendanceRoleFilter === 'ALL' || u.role === attendanceRoleFilter)
+                  .map((u) => (
+                    <div key={u.id} className="bg-[#041221]/80 rounded-xl border border-white/10 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <strong className="text-sm text-white">{u.name}</strong>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'ROLE_TEACHER' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                            {u.role === 'ROLE_TEACHER' ? 'TEACHER' : 'STUDENT'}
+                          </span>
+                        </div>
+                        <div className="text-slate-400">{u.email} • {u.organizationOrCollege || 'DIGIFOX'}</div>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          value={attendanceCourseByUser[u.id] || ''}
+                          onChange={(e) => setAttendanceCourseByUser({ ...attendanceCourseByUser, [u.id]: e.target.value })}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                        >
+                          <option value="">{u.role === 'ROLE_TEACHER' ? 'General Faculty Duty' : 'General Cohort'}</option>
+                          {courses.map((c) => (
+                            <option key={c.id} value={c.id}>{c.title}</option>
+                          ))}
+                        </select>
+                        <input
+                          type="text"
+                          placeholder="Remarks..."
+                          value={attendanceRemarksByUser[u.id] || ''}
+                          onChange={(e) => setAttendanceRemarksByUser({ ...attendanceRemarksByUser, [u.id]: e.target.value })}
+                          className="px-2.5 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-white placeholder-slate-400"
+                        />
+                        {['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((st) => (
+                          <button
+                            key={st}
+                            type="button"
+                            disabled={markingAttendanceKey === `${u.id}-${st}`}
+                            onClick={() => handleMarkAdminAttendance(u, st)}
+                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
+                              st === 'PRESENT'
+                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                : st === 'ABSENT'
+                                ? 'bg-red-600/85 hover:bg-red-700 text-white'
+                                : st === 'LATE'
+                                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                                : 'bg-sky-600 hover:bg-sky-700 text-white'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">
+              <div className="px-5 py-3.5 border-b border-white/10 text-xs font-bold uppercase tracking-wider text-slate-300">
+                Attendance Ledger ({attendanceRecords.length})
+              </div>
+              {attendanceRecords.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">No attendance records marked yet.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#041221]/80 text-slate-400 uppercase border-b border-white/10">
+                      <tr>
+                        <th className="py-3 px-5">Date</th>
+                        <th className="py-3 px-5">Person</th>
+                        <th className="py-3 px-5">Role</th>
+                        <th className="py-3 px-5">Course / Context</th>
+                        <th className="py-3 px-5">Status</th>
+                        <th className="py-3 px-5">Marked By</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {attendanceRecords.slice(0, 40).map((a) => (
+                        <tr key={a.id}>
+                          <td className="py-2.5 px-5 font-mono text-slate-300">{a.date}</td>
+                          <td className="py-2.5 px-5 font-semibold text-white">{a.targetName}</td>
+                          <td className="py-2.5 px-5 text-slate-300">{a.targetRole}</td>
+                          <td className="py-2.5 px-5 text-slate-300">{a.courseTitle}</td>
+                          <td className="py-2.5 px-5 font-bold text-[#e0a648]">{a.status}</td>
+                          <td className="py-2.5 px-5 text-slate-400">{a.markedByName}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         )}
 

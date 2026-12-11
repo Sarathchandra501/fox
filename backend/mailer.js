@@ -823,6 +823,84 @@ async function sendEnrollmentNotification(enrollment, student, course) {
   };
 }
 
+async function sendProvisionedCredentialsEmail({
+  name,
+  email,
+  password,
+  role,
+  otp = '',
+  expiresInMinutes = 10,
+  organizationOrCollege = '',
+  assignedCourseTitles = []
+}) {
+  const roleLabel = formatRoleDisplay(role);
+  const displayName = name || 'Portal Member';
+  const org = organizationOrCollege || 'DIGIFOX NEO TECHNOLOGIES';
+  const portalUrl = (process.env.DIGIFOX_PORTAL_URL || 'http://localhost:5173/login').trim();
+  const coursesList = Array.isArray(assignedCourseTitles) && assignedCourseTitles.length > 0
+    ? assignedCourseTitles.join(', ')
+    : 'To be assigned by Corporate Admin';
+
+  const otpSection = otp
+    ? buildOtpVaultBlock(otp, expiresInMinutes, 'ACTIVATION OTP CODE')
+    : '';
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px 0;font-size:15px;color:#0f172a;">Dear <strong>${escapeHtml(displayName)}</strong>,</p>
+    <p style="margin:0 0 16px 0;color:#334155;">
+      A <strong>${escapeHtml(roleLabel)}</strong> portal account has been provisioned for you on <strong>DIGIFOX NEO TECHNOLOGIES</strong>. Use the login credentials below to access your dedicated workspace.
+    </p>
+    ${otpSection}
+    <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:20px;">
+      <tr>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;width:36%;">Login Portal</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0a3d62;">${escapeHtml(portalUrl)}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Login Email</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0f172a;">${escapeHtml(email)}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Assigned Password</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-family:Consolas,monospace;font-weight:700;color:#8a5d14;">${escapeHtml(password)}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Portal Role</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0f172a;">${escapeHtml(roleLabel)}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Organization</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155;">${escapeHtml(org)}</td>
+      </tr>
+      <tr>
+        <td style="padding:12px 18px;font-size:12px;color:#64748b;">Assigned Courses</td>
+        <td style="padding:12px 18px;font-size:13px;color:#334155;">${escapeHtml(coursesList)}</td>
+      </tr>
+    </table>
+    <p style="margin:0;color:#475569;font-size:13px;">
+      For security, please change your password after your first sign-in using the Forgot Password recovery flow or profile settings.
+    </p>
+  `;
+
+  const html = buildExclusiveEmailShell({
+    preheader: `Your DIGIFOX NEO ${roleLabel} account credentials are ready.`,
+    eyebrow: 'DIGIFOX NEO TECHNOLOGIES • ACCOUNT PROVISIONED',
+    title: 'Your Portal Login Credentials',
+    subtitle: `${roleLabel} workspace access provisioned by Corporate Admin.`,
+    badgeText: role === 'ROLE_TEACHER' ? 'FACULTY' : 'PROVISIONED',
+    bodyHtml
+  });
+
+  const text = `Dear ${displayName},\n\nYour DIGIFOX NEO TECHNOLOGIES account has been provisioned.\n\nPortal: ${portalUrl}\nRole: ${roleLabel}\nEmail: ${email}\nPassword: ${password}\nAssigned Courses: ${coursesList}${otp ? `\nActivation OTP: ${otp} (valid ${expiresInMinutes} mins)` : ''}\n\nDIGIFOX NEO TECHNOLOGIES`;
+
+  return sendMailSafe({
+    to: email,
+    subject: `Your DIGIFOX NEO ${roleLabel} Credentials${otp ? ` (OTP: ${otp})` : ''}`,
+    text,
+    html
+  });
+}
+
 module.exports = {
   REGISTERED_ENQUIRY_EMAIL,
   dispatchRegisteredTicketEmail,
@@ -842,6 +920,7 @@ module.exports = {
   sendEnrollmentNotification,
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
+  sendProvisionedCredentialsEmail,
   sendAccountActivatedEmail,
   sendPasswordResetOtpEmail,
   sendPasswordResetSuccessEmail,

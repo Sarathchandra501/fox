@@ -73,7 +73,7 @@ const DEFAULT_COURSES = [
   },
   {
     id: 3,
-    title: 'Modern Web Engineering & React Ecosystem',
+    title: 'MERN Stack & Modern Web Engineering',
     technology: 'React.js / Node.js / Tailwind CSS',
     duration: '12 Weeks',
     level: 'Foundation -> Applied',

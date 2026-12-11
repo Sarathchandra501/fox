@@ -20,6 +20,7 @@ const {
   sendEnquiryFollowUpEmail,
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
+  sendProvisionedCredentialsEmail,
   sendAccountActivatedEmail,
   sendPasswordResetOtpEmail,
   sendPasswordResetSuccessEmail,
@@ -538,7 +539,7 @@ const DEFAULT_INTERNSHIPS_SEED = [
   },
   {
     id: 3,
-    title: 'Modern Web Engineering & React Ecosystem',
+    title: 'MERN Stack & Modern Web Engineering',
     technology: 'React.js / Node.js / Tailwind CSS',
     duration: '12 Weeks',
     level: 'Foundation -> Applied',
@@ -607,7 +608,11 @@ const DEFAULT_INTERNSHIPS_SEED = [
   }
 ];
 
-let internships = loadSqliteCollection('internships', null) || [...DEFAULT_INTERNSHIPS_SEED];
+let internships = (loadSqliteCollection('internships', null) || [...DEFAULT_INTERNSHIPS_SEED]).map((c) =>
+  c && c.id === 3 && c.title === 'Modern Web Engineering & React Ecosystem'
+    ? { ...c, title: 'MERN Stack & Modern Web Engineering' }
+    : c
+);
 
 let enrollments = loadSqliteCollection('enrollments', []);
 let dailyLogs = loadSqliteCollection('dailyLogs', []);
@@ -616,6 +621,7 @@ let grievances = loadSqliteCollection('grievances', []);
 let collegeMous = loadSqliteCollection('collegeMous', []);
 let evaluatorRemarks = loadSqliteCollection('evaluatorRemarks', []);
 let serviceEnquiries = loadSqliteCollection('serviceEnquiries', []);
+let attendanceRecords = loadSqliteCollection('attendanceRecords', []);
 let auditLogs = loadSqliteCollection('auditLogs', [
   {
     id: 1,
@@ -738,6 +744,31 @@ function persistAllCollections() {
   saveSqliteCollection('serviceEnquiries', serviceEnquiries);
   saveSqliteCollection('auditLogs', auditLogs);
   saveSqliteCollection('courseVideos', courseVideos);
+  saveSqliteCollection('attendanceRecords', attendanceRecords);
+}
+
+function canManageCourse(user, courseId) {
+  if (!user) return false;
+  if (user.role === 'ROLE_ADMIN') return true;
+  if (user.role === 'ROLE_TEACHER') {
+    const assigned = Array.isArray(user.assignedCourseIds) ? user.assignedCourseIds : [];
+    return assigned.includes(courseId);
+  }
+  return false;
+}
+
+function recalculateEnrollmentAttendance(userId, courseId) {
+  const enr = enrollments.find(e => e.user?.id === userId && e.internship?.id === courseId);
+  if (!enr) return;
+  const marked = attendanceRecords.filter(a => a.targetUserId === userId && a.courseId === courseId);
+  if (marked.length > 0) {
+    const presentCount = marked.filter(a => ['PRESENT', 'LATE', 'EXCUSED'].includes(a.status)).length;
+    enr.attendancePercentage = parseFloat(((presentCount / marked.length) * 100).toFixed(2));
+    return;
+  }
+  const enrLogs = dailyLogs.filter(l => l.enrollmentId === enr.id);
+  const approvedCount = enrLogs.filter(l => l.approvalStatus === 'APPROVED').length;
+  enr.attendancePercentage = enrLogs.length > 0 ? parseFloat(((approvedCount / enrLogs.length) * 100).toFixed(2)) : 100.0;
 }
 
 function recordAudit(action, actor, details, req = null) {
@@ -1926,8 +1957,121 @@ const server = http.createServer((req, res) => {
         assignedCourses,
         enrollments: cohortEnrollments,
         logs: cohortLogs,
-        remarks: evaluatorRemarks.filter(r => cohortEnrollmentIds.has(r.enrollmentId))
+        remarks: evaluatorRemarks.filter(r => cohortEnrollmentIds.has(r.enrollmentId)),
+        attendance: attendanceRecords.filter(a => a.targetRole === 'ROLE_STUDENT' && (!a.courseId || courseIdSet.has(a.courseId)))
       });
+    }
+
+    if (pathname.startsWith('/api/v1/teacher/students/') && pathname.endsWith('/profile') && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const targetUser = users.find(u => u.id === targetId && u.role === 'ROLE_STUDENT');
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'Student account not found.');
+      }
+
+      const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+      const studentEnrollments = enrollments
+        .filter(e => e.user?.id === targetId && (currentUser.role === 'ROLE_ADMIN' || assignedIds.length === 0 || assignedIds.includes(e.internship?.id)))
+        .map(e => {
+          const liveCourse = internships.find(c => c.id === e.internship?.id);
+          const totalModules = (liveCourse?.modules || e.internship?.modules || []).length;
+          const doneModules = (e.completedModuleIds || []).length;
+          return {
+            ...e,
+            internship: liveCourse ? enrichCourse(liveCourse) : e.internship,
+            modulesCompleted: doneModules,
+            totalModules,
+            progressPercent: totalModules > 0 ? Math.round((doneModules / totalModules) * 100) : 0
+          };
+        });
+
+      const enrIds = new Set(studentEnrollments.map(e => e.id));
+      const studentLogs = dailyLogs.filter(l => enrIds.has(l.enrollmentId));
+      const totalApprovedHours = studentLogs
+        .filter(l => l.approvalStatus === 'APPROVED')
+        .reduce((sum, l) => sum + (Number(l.hoursLogged) || 0), 0);
+
+      return sendJson(req, res, 200, true, 'Student profile retrieved', {
+        profile: sanitizeUser(targetUser),
+        enrollments: studentEnrollments,
+        totalApprovedHours: parseFloat(totalApprovedHours.toFixed(2)),
+        logs: studentLogs,
+        attendance: attendanceRecords.filter(a => a.targetUserId === targetId)
+      });
+    }
+
+    if (pathname === '/api/v1/teacher/attendance' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+      const list = attendanceRecords.filter(a =>
+        a.targetRole === 'ROLE_STUDENT' &&
+        (currentUser.role === 'ROLE_ADMIN' || assignedIds.length === 0 || !a.courseId || assignedIds.includes(a.courseId))
+      );
+      return sendJson(req, res, 200, true, 'Student attendance ledger retrieved', list);
+    }
+
+    if (pathname === '/api/v1/teacher/attendance' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const targetUserId = parseInt(parsedBody.targetUserId, 10);
+      const courseId = parsedBody.courseId ? parseInt(parsedBody.courseId, 10) : null;
+      const status = String(parsedBody.status || 'PRESENT').trim().toUpperCase();
+      const date = String(parsedBody.date || new Date().toISOString().split('T')[0]).trim();
+      const remarks = String(parsedBody.remarks || '').trim();
+
+      if (!['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'].includes(status)) {
+        return sendJson(req, res, 400, false, 'Attendance status must be PRESENT, ABSENT, LATE, or EXCUSED.');
+      }
+      const student = users.find(u => u.id === targetUserId && u.role === 'ROLE_STUDENT');
+      if (!student) {
+        return sendJson(req, res, 404, false, 'Target student not found.');
+      }
+      if (currentUser.role === 'ROLE_TEACHER' && courseId && !canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: You can only mark attendance for your assigned courses.');
+      }
+
+      const course = courseId ? internships.find(c => c.id === courseId) : null;
+      const existing = attendanceRecords.find(a => a.targetUserId === targetUserId && a.courseId === courseId && a.date === date);
+      let record;
+      if (existing) {
+        existing.status = status;
+        existing.remarks = remarks;
+        existing.markedById = currentUser.id;
+        existing.markedByName = currentUser.name;
+        existing.markedByRole = currentUser.role;
+        existing.updatedAt = new Date().toISOString();
+        record = existing;
+      } else {
+        const maxAttId = attendanceRecords.reduce((max, a) => Math.max(max, a.id || 0), 0);
+        record = {
+          id: maxAttId + 1,
+          targetUserId,
+          targetRole: 'ROLE_STUDENT',
+          targetName: student.name,
+          targetEmail: student.email,
+          courseId,
+          courseTitle: course?.title || 'General Cohort',
+          date,
+          status,
+          remarks,
+          markedById: currentUser.id,
+          markedByName: currentUser.name,
+          markedByRole: currentUser.role,
+          updatedAt: new Date().toISOString()
+        };
+        attendanceRecords.unshift(record);
+      }
+
+      if (courseId) recalculateEnrollmentAttendance(targetUserId, courseId);
+      recordAudit('STUDENT_ATTENDANCE_MARKED', currentUser, `${student.email} -> ${status} (${date})`, req);
+      return sendJson(req, res, 200, true, `Marked ${student.name} as ${status} for ${date}`, record);
     }
 
     if (pathname.startsWith('/api/v1/teacher/logs/') && req.method === 'PATCH') {
@@ -2142,10 +2286,13 @@ const server = http.createServer((req, res) => {
     }
 
     if (pathname.startsWith('/api/v1/admin/internships/') && !pathname.includes('/videos') && req.method === 'PUT') {
-      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
       if (!currentUser) return;
 
       const courseId = parseInt(pathname.split('/').pop(), 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only update courses assigned to them.');
+      }
       const course = internships.find(c => c.id === courseId);
       if (!course) {
         return sendJson(req, res, 404, false, 'Course track not found.');
@@ -2209,6 +2356,9 @@ const server = http.createServer((req, res) => {
       if (!currentUser) return;
 
       const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos$/)[1], 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Course videos are restricted to assigned faculty or admin.');
+      }
       const course = internships.find(c => c.id === courseId);
       if (!course) {
         return sendJson(req, res, 404, false, 'Course track not found.');
@@ -2218,10 +2368,13 @@ const server = http.createServer((req, res) => {
     }
 
     if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/upload$/.test(pathname) && req.method === 'POST') {
-      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
       if (!currentUser) return;
 
       const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/upload$/)[1], 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only upload videos to assigned courses.');
+      }
       const course = internships.find(c => c.id === courseId);
       if (!course) {
         return sendJson(req, res, 404, false, 'Target course track not found.');
@@ -2309,10 +2462,13 @@ const server = http.createServer((req, res) => {
     }
 
     if (/^\/api\/v1\/admin\/internships\/\d+\/videos$/.test(pathname) && req.method === 'POST') {
-      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
       if (!currentUser) return;
 
       const courseId = parseInt(pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos$/)[1], 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only add videos to assigned courses.');
+      }
       const course = internships.find(c => c.id === courseId);
       if (!course) {
         return sendJson(req, res, 404, false, 'Target course track not found.');
@@ -2351,11 +2507,14 @@ const server = http.createServer((req, res) => {
     }
 
     if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname) && req.method === 'PUT') {
-      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
       if (!currentUser) return;
 
       const match = pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/(\d+)$/);
       const courseId = parseInt(match[1], 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only update videos in assigned courses.');
+      }
       const videoId = parseInt(match[2], 10);
       const video = courseVideos.find(v => v.id === videoId && v.courseId === courseId);
       if (!video) {
@@ -2378,11 +2537,14 @@ const server = http.createServer((req, res) => {
     }
 
     if (/^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname) && req.method === 'DELETE') {
-      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN', 'ROLE_TEACHER']);
       if (!currentUser) return;
 
       const match = pathname.match(/^\/api\/v1\/admin\/internships\/(\d+)\/videos\/(\d+)$/);
       const courseId = parseInt(match[1], 10);
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only remove videos from assigned courses.');
+      }
       const videoId = parseInt(match[2], 10);
       const idx = courseVideos.findIndex(v => v.id === videoId && v.courseId === courseId);
       if (idx === -1) {
@@ -2615,13 +2777,18 @@ const server = http.createServer((req, res) => {
       persistCustomUsers(users);
       recordAudit('USER_PROVISIONED', currentUser, `Created ${role} account for ${email}`, req);
       const otpTicket = createOtpRecord(created.email, 'ACCOUNT_VERIFY', false);
-      sendAccountVerificationOtpEmail({
+      const assignedCourseTitles = assignedCourseIds
+        .map(cid => internships.find(c => c.id === cid)?.title)
+        .filter(Boolean);
+      sendProvisionedCredentialsEmail({
         name: created.name,
         email: created.email,
+        password,
         role: created.role,
         otp: otpTicket.otp,
         expiresInMinutes: 10,
-        organizationOrCollege: created.organizationOrCollege
+        organizationOrCollege: created.organizationOrCollege,
+        assignedCourseTitles
       }).then(mailRes => {
         return sendJson(
           req,
@@ -2629,17 +2796,81 @@ const server = http.createServer((req, res) => {
           200,
           true,
           mailRes.sent
-            ? `Authorized ${role} account created for ${email}. Verification OTP sent to ${email}.`
-            : `Authorized ${role} account created for ${email} (PENDING_VERIFICATION), but SMTP failed to send OTP: ${mailRes.error}`,
+            ? `Authorized ${role} account created for ${email}. Login credentials & OTP sent to ${email}.`
+            : `Authorized ${role} account created for ${email} (PENDING_VERIFICATION), but SMTP failed to send credentials: ${mailRes.error}`,
           {
             ...sanitizeUser(created),
             requiresOtpVerification: true,
+            credentialsEmailed: mailRes.sent,
             emailDispatched: mailRes.sent,
             smtpError: mailRes.error || null
           }
         );
       });
       return;
+    }
+
+    if (pathname === '/api/v1/admin/attendance' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      return sendJson(req, res, 200, true, 'Admin attendance ledger retrieved', attendanceRecords);
+    }
+
+    if (pathname === '/api/v1/admin/attendance' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const targetUserId = parseInt(parsedBody.targetUserId, 10);
+      const courseId = parsedBody.courseId ? parseInt(parsedBody.courseId, 10) : null;
+      const status = String(parsedBody.status || 'PRESENT').trim().toUpperCase();
+      const date = String(parsedBody.date || new Date().toISOString().split('T')[0]).trim();
+      const remarks = String(parsedBody.remarks || '').trim();
+
+      if (!['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'].includes(status)) {
+        return sendJson(req, res, 400, false, 'Attendance status must be PRESENT, ABSENT, LATE, or EXCUSED.');
+      }
+      const targetUser = users.find(u => u.id === targetUserId && ['ROLE_TEACHER', 'ROLE_STUDENT'].includes(u.role));
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'Target teacher or student account not found.');
+      }
+
+      const course = courseId ? internships.find(c => c.id === courseId) : null;
+      const existing = attendanceRecords.find(a => a.targetUserId === targetUserId && a.courseId === courseId && a.date === date);
+      let record;
+      if (existing) {
+        existing.status = status;
+        existing.remarks = remarks;
+        existing.markedById = currentUser.id;
+        existing.markedByName = currentUser.name;
+        existing.markedByRole = currentUser.role;
+        existing.updatedAt = new Date().toISOString();
+        record = existing;
+      } else {
+        const maxAttId = attendanceRecords.reduce((max, a) => Math.max(max, a.id || 0), 0);
+        record = {
+          id: maxAttId + 1,
+          targetUserId,
+          targetRole: targetUser.role,
+          targetName: targetUser.name,
+          targetEmail: targetUser.email,
+          courseId,
+          courseTitle: course?.title || (targetUser.role === 'ROLE_TEACHER' ? 'Faculty Attendance' : 'General Cohort'),
+          date,
+          status,
+          remarks,
+          markedById: currentUser.id,
+          markedByName: currentUser.name,
+          markedByRole: currentUser.role,
+          updatedAt: new Date().toISOString()
+        };
+        attendanceRecords.unshift(record);
+      }
+
+      if (targetUser.role === 'ROLE_STUDENT' && courseId) {
+        recalculateEnrollmentAttendance(targetUserId, courseId);
+      }
+      recordAudit('ADMIN_ATTENDANCE_MARKED', currentUser, `${targetUser.role} ${targetUser.email} -> ${status} (${date})`, req);
+      return sendJson(req, res, 200, true, `Marked ${targetUser.name} (${targetUser.role}) as ${status} for ${date}`, record);
     }
 
     if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/resend-otp') && req.method === 'POST') {

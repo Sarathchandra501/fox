@@ -16,6 +16,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import CourseRegistrationModal, { clearPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
+import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { COMMON_PROGRAM_HIGHLIGHTS, getCourseOverview } from '../../data/courseOverviews';
@@ -30,6 +31,7 @@ const InternshipCatalogPage = () => {
   const [enrollError, setEnrollError] = useState('');
   const [overviewProgram, setOverviewProgram] = useState(null);
   const [registrationCourse, setRegistrationCourse] = useState(null);
+  const [enquiryOpen, setEnquiryOpen] = useState(false);
   const { isAuthenticated, isStudent, user, updateUserProfile } = useAuth();
   const navigate = useNavigate();
 
@@ -106,12 +108,13 @@ const InternshipCatalogPage = () => {
 
             <div className="flex flex-wrap items-center gap-3">
               {!isAuthenticated ? (
-                <Link
-                  to="/register"
+                <button
+                  type="button"
+                  onClick={() => setEnquiryOpen(true)}
                   className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-sm inline-flex items-center gap-2 transition shadow-md"
                 >
-                  Apply for a Track <ArrowRight className="w-4 h-4" />
-                </Link>
+                  Enquire Now <ArrowRight className="w-4 h-4" />
+                </button>
               ) : isStudent ? (
                 <Link
                   to="/student/dashboard"
@@ -461,6 +464,14 @@ const InternshipCatalogPage = () => {
         onSubmitRegistration={handleCompleteCourseRegistration}
         submitting={registrationCourse ? enrollingId === registrationCourse.id : false}
         serverError={enrollError}
+      />
+
+      <ServiceEnquiryModal
+        isOpen={enquiryOpen}
+        onClose={() => setEnquiryOpen(false)}
+        mode="TRAINING"
+        initialService={internships[0]?.title || DEFAULT_COURSES[0].title}
+        servicesList={internships.length > 0 ? internships : DEFAULT_COURSES}
       />
     </div>
   );

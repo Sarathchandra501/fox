@@ -178,8 +178,8 @@ async function run() {
     const adminToken = adminLogin.json.data.token;
 
     // Provision Student, Teacher, Evaluator via Admin and activate them
-    const createAndActivate = async (name, email, password, role) => {
-      const created = await apiReq('POST', '/admin/users', { name, email, password, role }, adminToken);
+    const createAndActivate = async (name, email, password, role, extra = {}) => {
+      const created = await apiReq('POST', '/admin/users', { name, email, password, role, ...extra }, adminToken);
       assert(created.status === 200 && created.json.data?.id, `Admin failed to provision ${role}: ${JSON.stringify(created.json)}`);
       const uid = created.json.data.id;
       const act = await apiReq('PATCH', `/admin/users/${uid}/status`, { status: 'ACTIVE' }, adminToken);
@@ -191,8 +191,8 @@ async function run() {
     const teacherEmail = 'test.teacher@college.edu';
     const evalEmail = 'test.evaluator@college.edu';
 
-    await createAndActivate('Test Intern', stuEmail, 'StudentPass@2026', 'ROLE_STUDENT');
-    await createAndActivate('Test Teacher', teacherEmail, 'TeacherPass@2026', 'ROLE_TEACHER');
+    const stuId = await createAndActivate('Test Intern', stuEmail, 'StudentPass@2026', 'ROLE_STUDENT');
+    const teacherId = await createAndActivate('Test Teacher', teacherEmail, 'TeacherPass@2026', 'ROLE_TEACHER', { assignedCourseIds: [1] });
     await createAndActivate('Test Evaluator', evalEmail, 'EvaluatorPass@2026', 'ROLE_EVALUATOR');
 
     const wrongRoleLogin = await apiReq('POST', '/auth/login', {
@@ -287,7 +287,52 @@ async function run() {
     const teacherToken = teacherLogin.json.data.token;
 
     const teacherDash = await apiReq('GET', '/teacher/dashboard', null, teacherToken);
-    check(teacherDash.status === 200, 'Teacher dashboard accessible');
+    check(teacherDash.status === 200 && teacherDash.json.data?.assignedCourses?.length === 1, 'Teacher dashboard shows assigned Course #1');
+
+    const teacherCourseEditOk = await apiReq('PUT', '/admin/internships/1', { level: 'Intermediate -> Capstone (Updated)' }, teacherToken);
+    check(teacherCourseEditOk.status === 200, 'Teacher can manage/update assigned Course #1');
+
+    const teacherCourseEditBlocked = await apiReq('PUT', '/admin/internships/2', { level: 'Hacked' }, teacherToken);
+    check(teacherCourseEditBlocked.status === 403, 'Teacher blocked from editing unassigned Course #2 (403)');
+
+    const teacherVideoAdd = await apiReq('POST', '/admin/internships/1/videos', {
+      title: 'Week 1 Architecture Session',
+      videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      durationLabel: '45 mins'
+    }, teacherToken);
+    check(teacherVideoAdd.status === 201 && Boolean(teacherVideoAdd.json.data?.id), 'Teacher added video to assigned Course #1');
+    const teacherVideoId = teacherVideoAdd.json.data.id;
+
+    const teacherVideoUpdate = await apiReq('PUT', `/admin/internships/1/videos/${teacherVideoId}`, {
+      title: 'Week 1 Architecture Session (Updated)'
+    }, teacherToken);
+    check(teacherVideoUpdate.status === 200 && teacherVideoUpdate.json.data?.title?.includes('Updated'), 'Teacher updated course video');
+
+    const teacherVideoDel = await apiReq('DELETE', `/admin/internships/1/videos/${teacherVideoId}`, null, teacherToken);
+    check(teacherVideoDel.status === 200, 'Teacher removed course video');
+
+    check((await apiReq('POST', '/admin/internships/2/videos', { title: 'Blocked', videoUrl: 'https://example.com/v.mp4' }, teacherToken)).status === 403, 'Teacher blocked from adding videos to unassigned Course #2 (403)');
+
+    const teacherStuProfile = await apiReq('GET', `/teacher/students/${stuId}/profile`, null, teacherToken);
+    check(teacherStuProfile.status === 200 && teacherStuProfile.json.data?.profile?.email === stuEmail, 'Teacher can view enrolled student profile & progress');
+
+    const teacherMarkAtt = await apiReq('POST', '/teacher/attendance', {
+      targetUserId: stuId,
+      courseId: 1,
+      date: '2026-12-11',
+      status: 'PRESENT',
+      remarks: 'Active participation'
+    }, teacherToken);
+    check(teacherMarkAtt.status === 200 && teacherMarkAtt.json.data?.status === 'PRESENT', 'Teacher marked student attendance');
+
+    const adminMarkTeacherAtt = await apiReq('POST', '/admin/attendance', {
+      targetUserId: teacherId,
+      courseId: 1,
+      date: '2026-12-11',
+      status: 'PRESENT',
+      remarks: 'Conducted live cohort'
+    }, adminToken);
+    check(adminMarkTeacherAtt.status === 200 && adminMarkTeacherAtt.json.data?.targetRole === 'ROLE_TEACHER', 'Admin marked teacher attendance');
 
     const teacherApprove = await apiReq('PATCH', `/teacher/logs/${logId}/approve`, {
       feedback: 'Verified by Faculty Teacher'

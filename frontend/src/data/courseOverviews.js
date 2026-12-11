@@ -254,7 +254,7 @@ export const COURSE_OVERVIEWS = {
   3: {
     codeNumber: '03',
     curriculumCode: 'DFX-CSE-INT-2026-03',
-    title: 'Modern Web Engineering & React Ecosystem',
+    title: 'MERN Stack & Modern Web Engineering',
     overview:
       'A modern web development program focused on building responsive, interactive, scalable, and high-performance web applications. The curriculum covers frontend engineering, advanced JavaScript, TypeScript, React.js, modern React frameworks, API integration, application testing, and deployment.',
     technologies: [

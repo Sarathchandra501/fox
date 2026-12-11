@@ -125,7 +125,7 @@ export const DEFAULT_COURSES = [
     curriculumCode: 'DFX-CSE-INT-2026-01',
     isActive: true,
     interconnections: {
-      prerequisites: [{ id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }],
+      prerequisites: [{ id: 3, title: 'MERN Stack & Modern Web Engineering', curriculumCode: 'DFX-CSE-INT-2026-03' }],
       nextTracks: [{ id: 4, title: 'Enterprise Automation & Cloud DevOps', curriculumCode: 'DFX-CSE-INT-2026-04' }],
       linkedService: { id: 'web-software-dev', title: 'WEB & SOFTWARE DEVELOPMENT' }
     }
@@ -147,7 +147,7 @@ export const DEFAULT_COURSES = [
   },
   {
     id: 3,
-    title: 'Modern Web Engineering & React Ecosystem',
+    title: 'MERN Stack & Modern Web Engineering',
     technology: 'React.js / Node.js / Tailwind CSS',
     duration: '12 Weeks',
     level: 'Foundation',
@@ -190,7 +190,7 @@ export const DEFAULT_COURSES = [
     interconnections: {
       prerequisites: [
         { id: 2, title: 'Python Development & Applied AI/ML', curriculumCode: 'DFX-CSE-INT-2026-02' },
-        { id: 3, title: 'Modern Web Engineering & React Ecosystem', curriculumCode: 'DFX-CSE-INT-2026-03' }
+        { id: 3, title: 'MERN Stack & Modern Web Engineering', curriculumCode: 'DFX-CSE-INT-2026-03' }
       ],
       nextTracks: [],
       linkedService: { id: 'automation-integration', title: 'Business Automation & Integration' }

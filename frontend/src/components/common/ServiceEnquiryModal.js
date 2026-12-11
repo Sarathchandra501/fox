@@ -3,16 +3,20 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
 import api from '../../services/api';
-import { DEFAULT_SERVICES } from '../../data/catalogData';
+import { DEFAULT_SERVICES, DEFAULT_COURSES } from '../../data/catalogData';
 import { useModalLock } from './useModalLock';
 import { MOTION_EASE } from './MotionPrimitives';
 
-const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [] }) => {
+const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [], mode = 'SERVICE' }) => {
+  const isTraining = mode === 'TRAINING';
+  const fallbackList = isTraining ? DEFAULT_COURSES : DEFAULT_SERVICES;
+  const activeOptions = servicesList.length > 0 ? servicesList : fallbackList;
+
   const [form, setForm] = useState({
     name: '',
     email: '',
     phone: '',
-    serviceTitle: initialService || DEFAULT_SERVICES[0].title,
+    serviceTitle: initialService || activeOptions[0]?.title || DEFAULT_SERVICES[0].title,
     message: ''
   });
   const [submitting, setSubmitting] = useState(false);
@@ -25,10 +29,10 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
       setError('');
       setForm((prev) => ({
         ...prev,
-        serviceTitle: initialService || prev.serviceTitle || (servicesList[0]?.title ?? 'Website & Software Development')
+        serviceTitle: initialService || activeOptions[0]?.title || prev.serviceTitle || 'Website & Software Development'
       }));
     }
-  }, [isOpen, initialService, servicesList]);
+  }, [isOpen, initialService, servicesList, isTraining]);
 
   useModalLock(isOpen, onClose);
 
@@ -44,7 +48,11 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
       return;
     }
     if (form.message.trim().length < 8) {
-      setError('Please enter brief project or service requirements.');
+      setError(
+        isTraining
+          ? 'Please enter your training enquiry or batch questions.'
+          : 'Please enter brief project or service requirements.'
+      );
       return;
     }
 
@@ -109,7 +117,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white">
-              Service Enquiry Submitted
+              {isTraining ? 'Training Enquiry Submitted' : 'Service Enquiry Submitted'}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed">
               Thank you, <strong className="text-white">{receipt.name}</strong>. Your enquiry for{' '}
@@ -141,27 +149,28 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="pr-8">
               <span className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
-                Our Services
+                {isTraining ? 'Training Centre' : 'Our Services'}
               </span>
               <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white mt-1">
                 Enquire Now
               </h3>
               <p className="text-sm text-slate-300 mt-1">
-                Share your requirements and our team will get back to you within 24 hours.
+                {isTraining
+                  ? 'Ask about training tracks, batch schedules, mentorship, or college cohorts.'
+                  : 'Share your requirements and our team will get back to you within 24 hours.'}
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-200 mb-1">Selected Service</label>
+              <label className="block text-xs font-bold text-slate-200 mb-1">
+                {isTraining ? 'Selected Training Track' : 'Selected Service'}
+              </label>
               <select
                 value={form.serviceTitle}
                 onChange={(e) => setForm({ ...form, serviceTitle: e.target.value })}
                 className="w-full rounded-xl border border-white/15 bg-[#041221]/85 px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#C68A2B]"
               >
-                {(servicesList.length > 0
-                  ? servicesList
-                  : DEFAULT_SERVICES
-                ).map((s) => s.title).map((title) => (
+                {activeOptions.map((s) => s.title).map((title) => (
                   <option className="bg-[#061e33] text-white" key={title} value={title}>
                     {title}
                   </option>
@@ -186,7 +195,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="you@company.com"
+                  placeholder={isTraining ? 'student@college.edu' : 'you@company.com'}
                   className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
                 />
               </div>
@@ -204,12 +213,18 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-200 mb-1">Project Requirements *</label>
+              <label className="block text-xs font-bold text-slate-200 mb-1">
+                {isTraining ? 'Training Enquiry / Questions *' : 'Project Requirements *'}
+              </label>
               <textarea
                 rows={3}
                 value={form.message}
                 onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Tell us about your website, software, marketing, or automation goals..."
+                placeholder={
+                  isTraining
+                    ? 'Tell us which training track, batch schedule, or institutional cohort details you need...'
+                    : 'Tell us about your website, software, marketing, or automation goals...'
+                }
                 className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
               />
             </div>
