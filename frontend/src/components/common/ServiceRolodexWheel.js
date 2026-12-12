@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, CheckCircle2, GripHorizontal, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { getServiceIcon } from '../../data/catalogData';
 
 const WHEEL_COUNT = 22;
@@ -141,14 +141,6 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
 
   return (
     <div className="space-y-8 relative">
-      {/* Interactive Drag Hint Placed Cleanly Above Stage (Zero Card Overlap) */}
-      <div className="flex justify-center">
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#071c30]/85 border border-white/15 text-[11px] font-semibold text-slate-200 shadow-lg backdrop-blur-md">
-          <GripHorizontal className="w-3.5 h-3.5 text-[#e0a648]" />
-          <span>Drag horizontally to spin &amp; throw the 22-card Services Wheel</span>
-        </div>
-      </div>
-
       {/* Unboxed 3D Rolodex Stage with Motion Gradients & Orbital Artifacts */}
       <div className="relative">
         {/* Ambient Motion Gradients (No Square Container) */}

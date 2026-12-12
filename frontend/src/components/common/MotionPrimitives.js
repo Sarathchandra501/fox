@@ -11,6 +11,7 @@ import {
 export const MOTION_EASE = [0.22, 1, 0.36, 1];
 export const SPRING_TACTILE = { type: 'spring', stiffness: 380, damping: 28, mass: 0.8 };
 export const SPRING_GENTLE = { type: 'spring', stiffness: 220, damping: 26 };
+export const SPRING_ELASTIC = { type: 'spring', stiffness: 340, damping: 16, mass: 0.75 };
 
 /**
  * Top viewport scroll progress indicator synced with spring physics.
@@ -89,6 +90,122 @@ export const StaggerItem = ({ children, className = '' }) => (
     {children}
   </motion.div>
 );
+
+const WHIP_EASE = [0.12, 1, 0.2, 1];
+
+/**
+ * Horizontal whip-and-snap text entrance animation:
+ * rapid horizontal sweep with directional motion blur + currentColor tinted trail,
+ * snapping cleanly to crisp focus on load or scroll with zero layout shift.
+ */
+export const WhipAndSnapText = ({
+  as = 'span',
+  children,
+  className = '',
+  trigger = 'scroll',
+  delay = 0
+}) => {
+  const MotionTag = motion[as] || motion.span;
+  const isLoad = trigger === 'load';
+
+  const mainMotionProps = isLoad
+    ? {
+        initial: {
+          opacity: 0,
+          x: -56,
+          skewX: -12,
+          filter: 'blur(9px)'
+        },
+        animate: {
+          opacity: 1,
+          x: 0,
+          skewX: 0,
+          filter: 'blur(0px)'
+        }
+      }
+    : {
+        initial: {
+          opacity: 0,
+          x: -56,
+          skewX: -12,
+          filter: 'blur(9px)'
+        },
+        whileInView: {
+          opacity: 1,
+          x: 0,
+          skewX: 0,
+          filter: 'blur(0px)'
+        },
+        viewport: { once: true, amount: 'some' }
+      };
+
+  const trailMotionProps = isLoad
+    ? {
+        initial: { opacity: 0.5, x: -84, skewX: -18, filter: 'blur(12px)' },
+        animate: { opacity: 0, x: 0, skewX: 0, filter: 'blur(0px)' }
+      }
+    : {
+        initial: { opacity: 0.5, x: -84, skewX: -18, filter: 'blur(12px)' },
+        whileInView: { opacity: 0, x: 0, skewX: 0, filter: 'blur(0px)' },
+        viewport: { once: true, amount: 'some' }
+      };
+
+  return (
+    <span className="relative inline-block">
+      <motion.span
+        aria-hidden="true"
+        {...trailMotionProps}
+        transition={{ duration: 0.48, delay, ease: WHIP_EASE }}
+        style={{ color: 'currentColor', willChange: 'transform, opacity, filter' }}
+        className={`pointer-events-none select-none absolute inset-0 opacity-0 ${className}`}
+      >
+        {children}
+      </motion.span>
+      <MotionTag
+        {...mainMotionProps}
+        transition={{ duration: 0.52, delay, ease: WHIP_EASE }}
+        style={{ willChange: 'transform, opacity, filter' }}
+        className={`inline-block ${className}`}
+      >
+        {children}
+      </MotionTag>
+    </span>
+  );
+};
+
+/**
+ * Elastic spring text reveal (zero layout shift, preserves all existing styles).
+ */
+export const ElasticText = ({
+  as = 'span',
+  children,
+  className = '',
+  trigger = 'scroll',
+  delay = 0
+}) => {
+  const MotionTag = motion[as] || motion.span;
+  const props = trigger === 'load'
+    ? {
+        initial: { opacity: 0, y: 18, scale: 0.96 },
+        animate: { opacity: 1, y: 0, scale: 1 }
+      }
+    : {
+        initial: { opacity: 0, y: 18, scale: 0.96 },
+        whileInView: { opacity: 1, y: 0, scale: 1 },
+        viewport: { once: true, amount: 'some' }
+      };
+
+  return (
+    <MotionTag
+      {...props}
+      transition={{ ...SPRING_ELASTIC, delay }}
+      style={{ willChange: 'transform, opacity' }}
+      className={`inline-block ${className}`}
+    >
+      {children}
+    </MotionTag>
+  );
+};
 
 /**
  * Interactive 3D spatial surface using Framer Motion values (zero React re-renders on pointermove).

@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import api from '../../services/api';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
+const HowWeWork3DCarousel = lazy(() => import('../../components/common/HowWeWork3DCarousel'));
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import ServiceRolodexWheel from '../../components/common/ServiceRolodexWheel';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
@@ -30,7 +31,10 @@ import {
   StaggerGrid,
   StaggerItem,
   DepthSurface3D,
-  MOTION_EASE
+  WhipAndSnapText,
+  ElasticText,
+  MOTION_EASE,
+  SPRING_ELASTIC
 } from '../../components/common/MotionPrimitives';
 
 const Digifox3DStage = lazy(() => import('../../components/common/Digifox3DStage'));
@@ -308,23 +312,20 @@ const LandingPage = () => {
                 <span>{companyInfo?.companyName || 'DIGIFOX NEO TECHNOLOGIES'}</span>
               </motion.div>
 
-              <motion.h1
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.12, ease: MOTION_EASE }}
-                className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm"
-              >
-                Software built to last.{' '}
-                <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
-                  Engineers
-                </span>{' '}
-                trained for production.
-              </motion.h1>
+              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm">
+                <WhipAndSnapText trigger="load" delay={0.08}>
+                  Software built to last.{' '}
+                  <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
+                    Engineers
+                  </span>{' '}
+                  trained for production.
+                </WhipAndSnapText>
+              </h1>
 
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2, ease: MOTION_EASE }}
+                transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
                 className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
               >
                 <p>
@@ -485,112 +486,71 @@ const LandingPage = () => {
               How We Work
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-              Built on clear execution and real accountability
+              <ElasticText trigger="scroll">
+                Built on clear execution and real accountability
+              </ElasticText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Every engagement follows transparent milestones across engineering delivery, mentorship, and brand growth.
+              <ElasticText trigger="scroll" delay={0.08}>
+                Every engagement follows transparent milestones across engineering delivery, mentorship, and brand growth.
+              </ElasticText>
             </p>
           </motion.div>
 
-          <StaggerGrid className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
-            {[
-              {
-                number: '01',
-                tag: 'Delivery',
-                title: '01. SOFTWARE DEVELOPMENT',
-                description:
-                  'Custom websites, internal portals, and cloud APIs engineered for clean performance and long-term reliability.',
-                points: [
-                  'Full-stack web apps & portals',
-                  'API integrations & cloud hosting',
-                  'Clean documentation & handover',
-                ],
-                footerLabel: `${services.length} Service Practices`,
-                to: '/services#web-software-dev',
-                cta: 'Explore Services',
-                icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />,
-              },
-              {
-                number: '02',
-                tag: 'Training',
-                title: '02. TECHNOLOGY TRAINING',
-                description:
-                  'Structured programs in software engineering, cloud DevOps, and applied AI backed by daily Git reviews.',
-                points: [
-                  'Daily mentor code & PR reviews',
-                  'Verified attendance & hour logs',
-                  'Live production project tracks',
-                ],
-                footerLabel: `${internships.length} Engineering Tracks`,
-                to: '/internships',
-                cta: 'Training Centre',
-                icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />,
-              },
-              {
-                number: '03',
-                tag: 'Growth',
-                title: '03. DIGITAL SOLUTIONS',
-                description:
-                  'Branding, graphic design, search visibility, and practical business workflow automation.',
-                points: [
-                  'Visual identity & graphic systems',
-                  'SEO, paid growth & analytics',
-                  'CRM & repetitive task automation',
-                ],
-                footerLabel: 'Branding & Automation',
-                to: '/services#branding-identity',
-                cta: 'Explore Solutions',
-                icon: <School className="w-5 h-5 text-[#C68A2B]" />,
-              },
-            ].map((pillar) => (
-              <StaggerItem key={pillar.number} className="h-full">
-                <PerspectiveCard3D
-                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
-                        {pillar.icon}
-                      </div>
-                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
-                        {pillar.number} · {pillar.tag}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
-                      {pillar.title}
-                    </h3>
-
-                    <p className="text-sm leading-relaxed text-slate-300 line-clamp-2 mb-4">
-                      {pillar.description}
-                    </p>
-
-                    <ul className="space-y-1.5 pt-3 border-t border-white/[0.08] mb-5">
-                      {pillar.points.map((pt) => (
-                        <li key={pt} className="flex items-start gap-2 text-xs text-slate-300 leading-snug">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-                          <span>{pt}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <div className="pt-3.5 flex items-center justify-between gap-3 border-t border-white/[0.08] mt-auto">
-                    <span className="text-xs font-medium text-slate-400">
-                      {pillar.footerLabel}
-                    </span>
-                    <Link
-                      to={pillar.to}
-                      className="btn-sheen h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#C68A2B] border border-slate-500/45 hover:border-[#C68A2B] text-white hover:text-slate-950 font-semibold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
-                    >
-                      <span>{pillar.cta}</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </Link>
-                  </div>
-                </PerspectiveCard3D>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
+          <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
+            <HowWeWork3DCarousel
+              pillars={[
+                {
+                  number: '01',
+                  tag: 'Delivery',
+                  title: '01. SOFTWARE DEVELOPMENT',
+                  description:
+                    'Custom websites, internal portals, and cloud APIs engineered for clean performance and long-term reliability.',
+                  points: [
+                    'Full-stack web apps & portals',
+                    'API integrations & cloud hosting',
+                    'Clean documentation & handover'
+                  ],
+                  footerLabel: `${services.length} Service Practices`,
+                  to: '/services#web-software-dev',
+                  cta: 'Explore Services',
+                  icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />
+                },
+                {
+                  number: '02',
+                  tag: 'Training',
+                  title: '02. TECHNOLOGY TRAINING',
+                  description:
+                    'Structured programs in software engineering, cloud DevOps, and applied AI backed by daily Git reviews.',
+                  points: [
+                    'Daily mentor code & PR reviews',
+                    'Verified attendance & hour logs',
+                    'Live production project tracks'
+                  ],
+                  footerLabel: `${internships.length} Engineering Tracks`,
+                  to: '/internships',
+                  cta: 'Training Centre',
+                  icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />
+                },
+                {
+                  number: '03',
+                  tag: 'Growth',
+                  title: '03. DIGITAL SOLUTIONS',
+                  description:
+                    'Branding, graphic design, search visibility, and practical business workflow automation.',
+                  points: [
+                    'Visual identity & graphic systems',
+                    'SEO, paid growth & analytics',
+                    'CRM & repetitive task automation'
+                  ],
+                  footerLabel: 'Branding & Automation',
+                  to: '/services#branding-identity',
+                  cta: 'Explore Solutions',
+                  icon: <School className="w-5 h-5 text-[#C68A2B]" />
+                }
+              ]}
+            />
+          </Suspense>
         </div>
       </section>
 
@@ -608,7 +568,9 @@ const LandingPage = () => {
               Our Services
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-              SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
+              <WhipAndSnapText trigger="scroll">
+                SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
+              </WhipAndSnapText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               Practical development, growth, and integration services tailored for modern businesses.
@@ -662,7 +624,9 @@ const LandingPage = () => {
                 Training Centre
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                Engineering Tracks Built for Real Work
+                <WhipAndSnapText trigger="scroll">
+                  Engineering Tracks Built for Real Work
+                </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 12-to-16 week programs focused on clean architecture, daily Git collaboration, and shipping working capstone projects.
@@ -765,15 +729,11 @@ const LandingPage = () => {
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               How It Works
             </span>
-            <motion.h2
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.45, delay: 0.08, ease: MOTION_EASE }}
-              className="text-2xl sm:text-4xl font-extrabold text-white"
-            >
-              From day one to capstone delivery
-            </motion.h2>
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
+              <WhipAndSnapText trigger="scroll">
+                From day one to capstone delivery
+              </WhipAndSnapText>
+            </h2>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -839,15 +799,11 @@ const LandingPage = () => {
               <UserCheck className="w-3.5 h-3.5 text-[#C68A2B]" />
               Dedicated Portals
             </span>
-            <motion.h2
-              initial={{ opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.45, delay: 0.08, ease: MOTION_EASE }}
-              className="text-2xl sm:text-4xl font-extrabold text-white"
-            >
-              One platform for every role
-            </motion.h2>
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
+              <WhipAndSnapText trigger="scroll">
+                One platform for every role
+              </WhipAndSnapText>
+            </h2>
             <motion.p
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -945,7 +901,9 @@ const LandingPage = () => {
                 Why Partner With Us
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
-                Consistent mentorship backed by honest records
+                <WhipAndSnapText trigger="scroll">
+                  Consistent mentorship backed by honest records
+                </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
                 Students build real engineering habits under experienced developers—while colleges see verified attendance and genuine project output.
