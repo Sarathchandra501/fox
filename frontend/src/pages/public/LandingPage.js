@@ -499,6 +499,8 @@ const LandingPage = () => {
 
           <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
             <HowWeWork3DCarousel
+              layoutGroupId="how-we-work-pill"
+              autoPlayMs={5000}
               pillars={[
                 {
                   number: '01',
@@ -745,43 +747,27 @@ const LandingPage = () => {
             </motion.p>
           </motion.div>
 
-          <StaggerGrid className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-            {LIFECYCLE_STEPS.map((item, idx) => (
-              <StaggerItem key={item.step} className="h-full">
-                <PerspectiveCard3D
-                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl p-6 border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/30 group transition-colors duration-200"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-3 mb-4">
-                      <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 group-hover:bg-[#133352] flex items-center justify-center transition-colors shrink-0">
-                        <span className="text-base font-extrabold font-heading text-[#e0a648]">
-                          {item.step}
-                        </span>
-                      </div>
-                      <span className="text-[11px] font-mono font-medium text-slate-400 tracking-wide">
-                        Step {idx + 1}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-[#e0a648] transition-colors mb-2">
-                      {item.step}. {item.title}
-                    </h3>
-
-                    <p className="text-sm leading-relaxed text-slate-300 mb-4">
-                      {item.desc}
-                    </p>
-                  </div>
-
-                  <div className="pt-3.5 flex items-center justify-between gap-2 border-t border-white/[0.08] mt-auto">
-                    <span className="text-xs font-medium text-slate-400">
-                      {item.meta}
-                    </span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#e0a648] group-hover:translate-x-0.5 transition-transform shrink-0" />
-                  </div>
-                </PerspectiveCard3D>
-              </StaggerItem>
-            ))}
-          </StaggerGrid>
+          <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
+            <HowWeWork3DCarousel
+              layoutGroupId="how-it-works-pill"
+              autoPlayMs={5000}
+              pillars={LIFECYCLE_STEPS.map((item) => ({
+                number: item.step,
+                tag: item.title,
+                title: `${item.step}. ${item.title}`,
+                description: item.desc,
+                points: [],
+                footerLabel: item.meta,
+                to: '/internships',
+                cta: 'Explore Training',
+                icon: (
+                  <span className="text-base font-extrabold font-heading text-[#e0a648]">
+                    {item.step}
+                  </span>
+                )
+              }))}
+            />
+          </Suspense>
         </div>
       </section>
 

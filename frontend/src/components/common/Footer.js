@@ -7,7 +7,9 @@ import {
   FileText,
   Lock,
   Scale,
-  ExternalLink
+  ExternalLink,
+  Cookie,
+  SlidersHorizontal
 } from 'lucide-react';
 import Reveal3DSection from './Reveal3DSection';
 import { useAuth } from '../../context/AuthContext';
@@ -191,21 +193,36 @@ const Footer = () => {
         </div>
 
         {/* Bottom Copyright & Policies */}
-        <div className="pt-8 flex flex-col md:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-          <div className="text-center md:text-left">
-            © {new Date().getFullYear()} DIGIFOX NEO TECHNOLOGIES. All rights reserved.
+        <div className="pt-8 space-y-3 text-xs text-slate-400">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="text-center md:text-left">
+              © {new Date().getFullYear()} DIGIFOX NEO TECHNOLOGIES. All rights reserved.
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6">
+              <Link to="/terms" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
+                <Scale className="w-3.5 h-3.5" /> Terms of Service
+              </Link>
+              <Link to="/privacy" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5" /> Privacy Policy
+              </Link>
+              <Link to="/cookies" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
+                <Cookie className="w-3.5 h-3.5" /> Cookie Policy
+              </Link>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent('digifox:open-cookie-preferences'))}
+                className="hover:text-[#e0a648] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" /> Cookie Preferences
+              </button>
+              <Link to="/grievance" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" /> Grievance Cell
+              </Link>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center justify-center gap-6">
-            <Link to="/terms" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
-              <Scale className="w-3.5 h-3.5" /> Terms of Service
-            </Link>
-            <Link to="/privacy" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5" /> Privacy Policy
-            </Link>
-            <Link to="/grievance" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5" /> Grievance Cell
-            </Link>
-          </div>
+          <p className="text-[11px] text-slate-500 text-center md:text-left leading-relaxed">
+            Cookie &amp; Storage Notice: We use strictly necessary browser storage for portal authentication (<code className="text-slate-400">digifox_token</code>) and consent state, plus optional preference/diagnostic storage only when enabled in Cookie Preferences.
+          </p>
         </div>
       </Reveal3DSection>
     </footer>

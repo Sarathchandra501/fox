@@ -1,29 +1,60 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
-import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-react';
+import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useMotionTemplate } from 'framer-motion';
+import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { SPRING_ELASTIC, MOTION_EASE } from './MotionPrimitives';
 
-const HowWeWork3DCarousel = ({ pillars = [] }) => {
+const HowWeWork3DCarousel = ({
+  pillars = [],
+  layoutGroupId = 'how-we-work-pill',
+  autoPlayMs = 4500
+}) => {
   const [activeIdx, setActiveIdx] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [isPaused, setIsPaused] = useState(false);
   const canvasHostRef = useRef(null);
+  const stageContainerRef = useRef(null);
   const targetSpinRef = useRef(0);
+  const pointerX = useMotionValue(50);
+  const pointerY = useMotionValue(50);
+  const smoothX = useSpring(pointerX, { stiffness: 140, damping: 22 });
+  const smoothY = useSpring(pointerY, { stiffness: 140, damping: 22 });
+  const tiltX = useTransform(smoothY, [0, 100], [6, -6]);
+  const tiltY = useTransform(smoothX, [0, 100], [-8, 8]);
+  const interactiveGradient = useMotionTemplate`radial-gradient(540px circle at ${smoothX}% ${smoothY}%, rgba(198,138,43,0.24), rgba(56,189,248,0.13) 42%, transparent 74%)`;
+
+  const handlePointerMove = (e) => {
+    const rect = stageContainerRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    pointerX.set(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)));
+    pointerY.set(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)));
+  };
+
+  const handlePointerLeave = () => {
+    pointerX.set(50);
+    pointerY.set(50);
+  };
 
   const count = pillars.length;
   const activePillar = pillars[activeIdx] || pillars[0];
   const prevIdx = count > 0 ? (activeIdx - 1 + count) % count : 0;
   const nextIdx = count > 0 ? (activeIdx + 1) % count : 0;
 
-  const stepCard = (delta) => {
+  const advanceCard = useCallback((delta) => {
     if (count === 0) return;
     setDirection(delta >= 0 ? 1 : -1);
     setActiveIdx((prev) => (prev + delta + count) % count);
     targetSpinRef.current += delta * (Math.PI * 0.66);
+  }, [count]);
+
+  const stepCard = (delta) => {
+    setIsPaused(true);
+    advanceCard(delta);
   };
 
   const selectCard = (idx) => {
+    setIsPaused(true);
     if (idx === activeIdx || count === 0) return;
     const forwardDist = (idx - activeIdx + count) % count;
     const backwardDist = (activeIdx - idx + count) % count;
@@ -32,6 +63,15 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
     setActiveIdx(idx);
     targetSpinRef.current += dir * (Math.PI * 0.66);
   };
+
+  // Periodically advance one card at a time; only pauses when user clicks
+  useEffect(() => {
+    if (count <= 1 || isPaused || !autoPlayMs) return undefined;
+    const timer = window.setInterval(() => {
+      advanceCard(1);
+    }, autoPlayMs);
+    return () => window.clearInterval(timer);
+  }, [count, isPaused, autoPlayMs, advanceCard]);
 
   // Interactive WebGL 3D backdrop synced with card swaps
   useEffect(() => {
@@ -63,7 +103,7 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
       const ringMat = new THREE.MeshBasicMaterial({
         color: 0xc68a2b,
         transparent: true,
-        opacity: 0.34
+        opacity: 0.36
       });
       const outerRing = new THREE.Mesh(ringGeo, ringMat);
       outerRing.rotation.x = 1.05;
@@ -74,7 +114,7 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
         color: 0x38bdf8,
         wireframe: true,
         transparent: true,
-        opacity: 0.22
+        opacity: 0.24
       });
       const coreMesh = new THREE.Mesh(coreGeo, coreMat);
       group.add(coreMesh);
@@ -94,7 +134,7 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
         color: 0xe0a648,
         size: 0.06,
         transparent: true,
-        opacity: 0.65
+        opacity: 0.68
       });
       const points = new THREE.Points(ptsGeo, ptsMat);
       group.add(points);
@@ -102,7 +142,10 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
       let currentSpin = 0;
       const animate = () => {
         currentSpin += (targetSpinRef.current - currentSpin) * 0.08;
-        group.rotation.y = currentSpin + performance.now() * 0.00018;
+        const pxNorm = (smoothX.get() - 50) / 50;
+        const pyNorm = (smoothY.get() - 50) / 50;
+        group.rotation.y = currentSpin + performance.now() * 0.00018 + pxNorm * 0.35;
+        group.rotation.x = pyNorm * 0.22;
         coreMesh.rotation.x += 0.0025;
         outerRing.rotation.z -= 0.0018;
         renderer.render(scene, camera);
@@ -167,9 +210,9 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 relative">
       {/* 3D Step Selector Menu */}
-      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 relative z-10">
         {pillars.map((p, idx) => {
           const selected = idx === activeIdx;
           return (
@@ -185,7 +228,7 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
             >
               {selected && (
                 <motion.span
-                  layoutId="how-we-work-pill"
+                  layoutId={layoutGroupId}
                   transition={SPRING_ELASTIC}
                   className="absolute inset-0 rounded-xl bg-[#C68A2B]"
                 />
@@ -194,14 +237,63 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
             </button>
           );
         })}
+        {isPaused && (
+          <button
+            type="button"
+            onClick={() => setIsPaused(false)}
+            className="px-3 py-2 rounded-xl text-[11px] font-semibold bg-[#081e34]/90 border border-[#C68A2B]/40 text-[#e0a648] hover:bg-[#102b44] transition"
+          >
+            Resume Auto-Swap
+          </button>
+        )}
       </div>
 
-      {/* WebGL 3D Stage + Side-by-Side Card-Swapping Viewport */}
-      <div className="relative py-4">
+      {/* WebGL 3D Stage + Interactive Motion Gradients + Orbital Artifacts + Side-by-Side Card-Swapping Viewport */}
+      <div
+        ref={stageContainerRef}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        className="relative py-4"
+      >
+        {/* Pointer-Interactive Motion Gradient */}
+        <motion.div
+          aria-hidden="true"
+          style={{ background: interactiveGradient }}
+          className="pointer-events-none absolute -inset-4 rounded-3xl transition-opacity duration-300"
+        />
+        <motion.div
+          aria-hidden="true"
+          animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.55, 0.3] }}
+          transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[560px] h-[240px] sm:h-[340px] rounded-full bg-[radial-gradient(circle,rgba(198,138,43,0.18)_0%,rgba(56,189,248,0.12)_48%,transparent_74%)] blur-3xl"
+        />
+
+        {/* Pointer-Responsive Orbital Ring & Geometric Artifacts */}
+        <motion.div
+          aria-hidden="true"
+          style={{ rotateX: tiltX, rotateY: tiltY, transformPerspective: 900 }}
+          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+        >
+          <motion.div
+            animate={{ rotate: 360 }}
+            transition={{ duration: 46, repeat: Infinity, ease: 'linear' }}
+            className="w-[290px] sm:w-[460px] h-[290px] sm:h-[460px] rounded-full border border-dashed border-[#C68A2B]/25 relative"
+          >
+            <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#e0a648]/70 shadow-[0_0_10px_rgba(224,166,72,0.8)]" />
+          </motion.div>
+          <motion.div
+            animate={{ rotate: -360 }}
+            transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
+            className="absolute w-[210px] sm:w-[340px] h-[210px] sm:h-[340px] rounded-full border border-sky-400/20"
+          >
+            <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-sky-300/75 shadow-[0_0_8px_rgba(125,211,252,0.85)]" />
+          </motion.div>
+        </motion.div>
+
         <div
           ref={canvasHostRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 opacity-80"
+          className="pointer-events-none absolute inset-0 z-0 opacity-85"
         />
 
         <div
@@ -253,15 +345,17 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
                   else if (info.offset.x > 50) stepCard(-1);
                 }}
                 style={{ transformStyle: 'preserve-3d' }}
-                className="touch-pan-y bg-[#081e34]/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-[#C68A2B]/45 shadow-2xl shadow-black/45 flex flex-col justify-between min-h-[330px]"
+                className="relative overflow-hidden touch-pan-y bg-gradient-to-br from-[#0a233c]/95 via-[#081e34]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-[#C68A2B]/45 shadow-2xl shadow-black/45 flex flex-col justify-between min-h-[320px]"
               >
-                <div className="space-y-4">
+                <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/12 blur-2xl" />
+                <div className="relative z-10 space-y-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="w-12 h-12 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
                       {activePillar.icon}
                     </div>
-                    <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648]">
-                      {activePillar.tag} • {activeIdx + 1} / {count}
+                    <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] inline-flex items-center gap-1.5">
+                      <Sparkles className="w-3 h-3" />
+                      <span>{activePillar.tag} • {activeIdx + 1} / {count}</span>
                     </span>
                   </div>
 
@@ -273,17 +367,19 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
                     {activePillar.description}
                   </p>
 
-                  <ul className="space-y-2 pt-1">
-                    {activePillar.points.map((pt, idx) => (
-                      <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-200">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  {Array.isArray(activePillar.points) && activePillar.points.length > 0 && (
+                    <ul className="space-y-2 pt-1">
+                      {activePillar.points.map((pt, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-200">
+                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
 
-                <div className="pt-5 mt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="relative z-10 pt-5 mt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
                   <span className="text-xs font-medium text-slate-400">
                     {activePillar.footerLabel}
                   </span>
@@ -291,7 +387,7 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
                     <button
                       type="button"
                       onClick={() => stepCard(-1)}
-                      aria-label="Previous pillar"
+                      aria-label="Previous card"
                       className="lg:hidden h-9 w-9 rounded-lg bg-[#0d2740] border border-white/15 text-slate-200 inline-flex items-center justify-center"
                     >
                       <ChevronLeft className="w-4 h-4" />
@@ -299,18 +395,20 @@ const HowWeWork3DCarousel = ({ pillars = [] }) => {
                     <button
                       type="button"
                       onClick={() => stepCard(1)}
-                      aria-label="Next pillar"
+                      aria-label="Next card"
                       className="lg:hidden h-9 w-9 rounded-lg bg-[#0d2740] border border-white/15 text-slate-200 inline-flex items-center justify-center"
                     >
                       <ChevronRight className="w-4 h-4" />
                     </button>
-                    <Link
-                      to={activePillar.to}
-                      className="btn-sheen h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
-                    >
-                      <span>{activePillar.cta}</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    {activePillar.to && (
+                      <Link
+                        to={activePillar.to}
+                        className="btn-sheen h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center gap-1.5 transition shadow-sm"
+                      >
+                        <span>{activePillar.cta || 'Explore'}</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    )}
                   </div>
                 </div>
               </motion.div>

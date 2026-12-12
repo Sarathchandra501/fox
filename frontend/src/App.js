@@ -21,6 +21,8 @@ import LoginPage from './pages/public/LoginPage';
 import RegisterPage from './pages/public/RegisterPage';
 import TermsOfServicePage from './pages/public/TermsOfServicePage';
 import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
+import CookiePolicyPage from './pages/public/CookiePolicyPage';
+import CookieConsentBanner from './components/common/CookieConsentBanner';
 
 // Role-Based Dashboards (lazy-loaded)
 const StudentDashboardPage = lazy(() => import('./pages/student/StudentDashboardPage'));
@@ -101,6 +103,7 @@ function AnimatedRoutes() {
           <Route path="/register" element={<PublicOnlyRoute><RegisterPage /></PublicOnlyRoute>} />
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
 
           {/* Protected Student Portal */}
           <Route
@@ -167,6 +170,7 @@ function App() {
               <AnimatedRoutes />
             </main>
             <Footer />
+            <CookieConsentBanner />
           </div>
         </Router>
       </AuthProvider>
