@@ -93,7 +93,7 @@ const CookieConsentBanner = () => {
                 <span>Cookie &amp; Browser Storage Notice</span>
               </div>
               <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                We use strictly necessary browser storage for secure JWT authentication (<code className="text-[#e0a648]">digifox_token</code>) and optional preferences to enhance portal usability. Read our{' '}
+                We use strictly necessary browser storage to keep your portal session secure and remember your privacy choices, alongside optional preference and diagnostic storage only with your permission. Review our{' '}
                 <Link to="/cookies" className="text-[#e0a648] hover:underline font-semibold">
                   Cookie Policy
                 </Link>{' '}
@@ -142,7 +142,7 @@ const CookieConsentBanner = () => {
                     <span className="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Always On</span>
                   </div>
                   <p className="text-slate-400 leading-relaxed">
-                    Essential JWT session tokens, role verification, and security consent state.
+                    Essential sign-in session security, role authorization, and saved privacy choices.
                   </p>
                 </div>
 

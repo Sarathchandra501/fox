@@ -16,84 +16,109 @@ const PrivacyPolicyPage = () => {
           >
             <div className="border-b border-white/15 pb-6 space-y-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                <Lock className="w-3.5 h-3.5 text-[#C68A2B]" /> Data Protection &amp; Privacy
+                <Lock className="w-3.5 h-3.5 text-[#C68A2B]" /> Trust &amp; Data Privacy
               </div>
-              <h1 className="text-3xl font-extrabold text-white">Privacy Policy</h1>
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy</h1>
               <p className="text-xs sm:text-sm text-slate-300">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-KR-03-0189421) • Aligned with the Digital Personal Data Protection (DPDP) Act, 2023 • Last Updated: 2026
+                DIGIFOX NEO TECHNOLOGIES (UDYAM-KR-03-0189421) • Last Updated: December 2026
+              </p>
+              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
+                We build digital products and train engineering talent. Protecting the trust placed in us by clients, learners, faculty, and partner institutions is foundational to how we operate. This notice is written in plain language and aligns with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023 and the Information Technology Act, 2000.
               </p>
             </div>
 
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">1. Data Fiduciary &amp; Scope</h2>
+              <h2 className="text-base font-bold text-[#e0a648]">1. Who We Are &amp; Scope of This Policy</h2>
               <p>
-                This Privacy Policy explains how <strong className="text-white">DIGIFOX NEO TECHNOLOGIES</strong> (&ldquo;DigiFox&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;) collects, uses, stores, and protects personal data across our public website, commercial service enquiry forms, training &amp; internship portals, institutional evaluator console, and grievance redressal system.
+                This Privacy Policy is issued by <strong className="text-white">DIGIFOX NEO TECHNOLOGIES</strong> (&ldquo;DigiFox&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), headquartered in Visakhapatnam, Andhra Pradesh, India. It explains how we collect, use, store, share, and safeguard personal information across our public website, project consultation and enquiry channels, technical training and internship portals, faculty and evaluator workspaces, and grievance desk.
+              </p>
+              <p>
+                When you browse our site, apply for a training cohort, or submit an enquiry directly to us, DigiFox acts as the <strong className="text-white">Data Fiduciary</strong>. When we engineer software, cloud infrastructure, or automation systems under a commercial client contract, we process any client-owned datasets strictly on the client&apos;s documented instructions as a <strong className="text-white">Data Processor</strong>.
               </p>
             </section>
 
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">2. Categories of Personal Data Collected</h2>
-              <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
+              <h2 className="text-base font-bold text-[#e0a648]">2. Information You Share With Us &amp; What We Collect</h2>
+              <p>We follow data minimization: we ask only for information needed to deliver the service or program you choose.</p>
+              <ul className="list-disc pl-5 space-y-2 text-slate-300">
                 <li>
-                  <strong className="text-white">Account &amp; Role Profile Data:</strong> Name, email address, phone number, organization or college name, USN/roll number, and assigned role (<code className="text-amber-300">ROLE_STUDENT</code>, <code className="text-amber-300">ROLE_TEACHER</code>, <code className="text-amber-300">ROLE_EVALUATOR</code>, or <code className="text-amber-300">ROLE_ADMIN</code>).
+                  <strong className="text-white">Consulting &amp; Service Leads:</strong> When you use <em>Enquire Now</em> or <em>Contact Us</em>, we collect your name, business or personal email, phone number, company or organization name, service area of interest, and project brief so an engineering or strategy lead can respond.
                 </li>
                 <li>
-                  <strong className="text-white">Commercial &amp; Training Enquiries:</strong> Contact details, company/organization name, service category, budget or cohort track, and project or enrollment notes submitted via <em>Enquire Now</em> or <em>Enroll Now</em>.
+                  <strong className="text-white">Learner &amp; Portal Account Details:</strong> When you register or are onboarded into a training cohort, faculty workspace, or institutional evaluator portal, we collect your name, email address, phone number, college or organization affiliation, roll or enrollment identifier, and assigned workspace role.
                 </li>
                 <li>
-                  <strong className="text-white">Academic &amp; Engineering Activity:</strong> Daily engineering logs, Git commit/PR references, module completion status, course lecture engagement, attendance records, mentor feedback, and SHA-256 verifiable completion certificates.
+                  <strong className="text-white">Training, Attendance &amp; Assessment Records:</strong> While participating in our technical cohorts, the portal records enrolled tracks, module completion, daily engineering logs and repository links, attendance marks, scheduled assessments, shared lecture notes, mentor feedback, and verifiable completion certificates.
                 </li>
                 <li>
-                  <strong className="text-white">Grievance &amp; Security Audit Data:</strong> Support ticket descriptions (<code className="text-amber-300">DFX-TKT-YYYY-xxxx</code>), status updates, and security audit logs (including request timestamps and IP addresses) used to protect portal integrity.
+                  <strong className="text-white">Support Correspondence &amp; Essential Security Logs:</strong> If you raise a grievance ticket or sign in to a workspace, we retain ticket details along with basic security logs (timestamps, action records, and network IP addresses) to detect abuse and maintain audit integrity.
                 </li>
               </ul>
             </section>
 
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">3. Purpose of Processing &amp; Email Notifications</h2>
+              <h2 className="text-base font-bold text-[#e0a648]">3. How We Use Your Information</h2>
+              <p>We process your personal information for clear, distinct purposes rather than bundling everything together:</p>
+              <ul className="list-disc pl-5 space-y-2 text-slate-300">
+                <li><strong className="text-white">Delivering Client Projects &amp; Responding to Enquiries:</strong> Reviewing project specifications, preparing proposals, and managing ongoing engineering or marketing deliverables.</li>
+                <li><strong className="text-white">Operating Technical Training &amp; Mentorship:</strong> Enrolling students, managing course videos and study materials, scheduling exams, tracking attendance, reviewing engineering logs, and issuing tamper-evident completion certificates.</li>
+                <li><strong className="text-white">Account Security &amp; Identity Verification:</strong> Sending short-lived one-time passcodes (OTPs) for signup verification and password resets, enforcing role permissions, and protecting portals from unauthorized access.</li>
+                <li><strong className="text-white">Service Updates &amp; Optional Communications:</strong> Sending transactional alerts related to your active enquiries or cohort activity. We do not send unrelated promotional blasts without your affirmative opt-in.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+              <h2 className="text-base font-bold text-[#e0a648]">4. When Information Is Shared</h2>
               <p>
-                We process your data strictly to operate the requested services: authenticating portal sessions, dispatching one-time passcodes (OTPs) for email verification and password recovery, forwarding service/training enquiries and grievance alerts via encrypted Gmail STARTTLS SMTP to our operations team, managing cohort attendance and coursework, and issuing verifiable completion credentials.
+                We <strong className="text-white">never sell, rent, or trade</strong> your personal data to third-party advertisers or data brokers. We share data only in limited, purposeful situations:
+              </p>
+              <ul className="list-disc pl-5 space-y-2 text-slate-300">
+                <li><strong className="text-white">Assigned Faculty &amp; Institutional Evaluators:</strong> For learners in partnered college or corporate cohorts, your instructors and authorized institutional evaluators can view relevant attendance records, progress metrics, evaluation remarks, and certificate verification status.</li>
+                <li><strong className="text-white">Trusted Infrastructure Providers:</strong> Encrypted email delivery relays, cloud hosting, and database infrastructure bound by confidentiality and security safeguards solely to run our platform.</li>
+                <li><strong className="text-white">Legal Compliance:</strong> Where disclosure is required under applicable Indian law, court order, or lawful regulatory request.</li>
+              </ul>
+            </section>
+
+            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
+              <h2 className="text-base font-bold text-[#e0a648]">5. Security Safeguards &amp; Data Retention</h2>
+              <p>
+                We protect data in transit and at rest using HTTPS/TLS encryption, salted cryptographic password hashing, expiring verification passcodes, and strict role-based authorization boundaries. Personal data is kept only for as long as needed to fulfill the service you requested—such as the duration of a consulting engagement, active training mentorship, credential verification, or statutory compliance—after which it is securely deleted or anonymized.
               </p>
             </section>
 
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">4. Institutional &amp; Faculty Sharing</h2>
+              <h2 className="text-base font-bold text-[#e0a648]">6. Cookies &amp; Browser Preferences</h2>
               <p>
-                For students enrolled under college Memorandum of Understanding (MOU) tracks, attendance percentages, approved project hours, daily log summaries, mentor evaluations, and certificate verification hashes may be accessed by authorized faculty (<code className="text-amber-300">ROLE_TEACHER</code>) and accredited college evaluators (<code className="text-amber-300">ROLE_EVALUATOR</code>) solely for academic credit verification. We do not sell or rent personal data to third parties.
-              </p>
-            </section>
-
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">5. Cookies, Local Storage &amp; Session Tokens</h2>
-              <p>
-                Our portal uses strictly necessary browser <code className="text-amber-300">localStorage</code> entries (<code className="text-amber-300">digifox_token</code>, <code className="text-amber-300">digifox_user</code>, and <code className="text-amber-300">digifox_cookie_consent</code>) to maintain authenticated HS256 JWT sessions and remember your consent preferences. Optional UI preference or diagnostic storage is enabled only with your explicit consent. Full details are available in our{' '}
+                We use strictly necessary browser storage to keep your signed-in session active and honor your privacy choices, while optional preference or diagnostic storage is controlled by your explicit consent. Please review our{' '}
                 <Link to="/cookies" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
                   Cookie Policy
-                </Link>.
-              </p>
-            </section>
-
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">6. Security Safeguards &amp; Data Retention</h2>
-              <p>
-                Passwords are stored exclusively as salted cryptographic hashes (scrypt/BCrypt), OTP codes are SHA-256 salted with a 10-minute expiration window, and all routes enforce role-based access control (RBAC) over TLS/HTTPS. Account, attendance, and certificate verification records are retained only as long as necessary for active mentorship, statutory compliance, and credential verification.
+                </Link>{' '}
+                to learn more or adjust your settings at any time.
               </p>
             </section>
 
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
               <h2 className="text-base font-bold text-[#e0a648]">7. Your Rights Under the DPDP Act, 2023</h2>
-              <p>
-                You may request access to, correction of, or deletion of your personal data, or withdraw optional consent at any time via the Cookie Preferences dialog or by contacting our Data Protection contact below. Certain academic or audit records may be retained where required for institutional verification or legal compliance.
-              </p>
+              <p>You stay in control of your personal information and may exercise the following rights at any time:</p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
+                <li><strong className="text-white">Right to Access &amp; Summary:</strong> Request a clear summary of the personal data we hold about you and how it has been used.</li>
+                <li><strong className="text-white">Right to Correction &amp; Erasure:</strong> Update inaccurate profile details or ask us to delete data that is no longer required for active programs, issued certificate verification, or legal obligations.</li>
+                <li><strong className="text-white">Right to Withdraw Consent:</strong> Opt out of optional communications or withdraw consent for optional browser storage without affecting strictly necessary platform functionality.</li>
+                <li><strong className="text-white">Right to Grievance Redressal &amp; Nomination:</strong> Escalate any privacy concern to our Grievance Officer or nominate another individual to exercise your rights in the event of incapacity.</li>
+              </ul>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">8. Contact &amp; Grievance Officer</h2>
+            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-6">
+              <h2 className="text-base font-bold text-[#e0a648]">8. Grievance Officer &amp; Privacy Contact</h2>
               <p>
-                DIGIFOX NEO TECHNOLOGIES, Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam - 530029, Andhra Pradesh, India.
-                <strong className="block text-[#e0a648] mt-1">digifoxneotech@gmail.com</strong>
-                <span className="block text-slate-400 text-xs mt-1">Phone: +91 7780376984 / +91 8919254335</span>
+                If you have questions about this policy, wish to exercise any privacy right, or want to report a concern, please reach out to our Privacy &amp; Grievance Desk:
               </p>
+              <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-1 text-xs sm:text-sm">
+                <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES — Privacy &amp; Grievance Office</div>
+                <div className="text-slate-300">Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam - 530029, Andhra Pradesh, India</div>
+                <div className="text-[#e0a648] font-semibold">Email: digifoxneotech@gmail.com</div>
+                <div className="text-slate-400">Phone: +91 7780376984 / +91 8919254335</div>
+              </div>
             </section>
           </DepthSurface3D>
         </Reveal3DSection>

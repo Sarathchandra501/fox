@@ -224,6 +224,7 @@ const LandingPage = () => {
 
   const [activeFieldIdx, setActiveFieldIdx] = useState(0);
   const [fieldDir, setFieldDir] = useState('forward');
+  const [fieldAutoPaused, setFieldAutoPaused] = useState(false);
   const [activeRoleTab, setActiveRoleTab] = useState('student');
   const [openFaqIdx, setOpenFaqIdx] = useState(0);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
@@ -256,12 +257,22 @@ const LandingPage = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (fieldAutoPaused || FIELD_PROFILES.length <= 1) return undefined;
+    const timer = setInterval(() => {
+      setFieldDir('forward');
+      setActiveFieldIdx((prev) => (prev + 1) % FIELD_PROFILES.length);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, [fieldAutoPaused]);
+
   const activeField = FIELD_PROFILES[activeFieldIdx] || FIELD_PROFILES[0];
 
   const handleFieldChange = (nextIdx) => {
     const bounded = (nextIdx + FIELD_PROFILES.length) % FIELD_PROFILES.length;
     setFieldDir(bounded >= activeFieldIdx ? 'forward' : 'backward');
     setActiveFieldIdx(bounded);
+    setFieldAutoPaused(true);
   };
 
   const handleDivisionSwipe = (_, info) => {

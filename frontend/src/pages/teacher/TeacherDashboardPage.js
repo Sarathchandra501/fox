@@ -17,7 +17,11 @@ import {
   Plus,
   X,
   Upload,
-  Link as LinkIcon
+  Link as LinkIcon,
+  Calendar,
+  FileText,
+  Download,
+  Save
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -25,7 +29,7 @@ import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
 
 const TeacherDashboardPage = () => {
-  const { user } = useAuth();
+  const { user, setFeatureLock } = useAuth();
   const [activeTab, setActiveTab] = useState('courses');
   const [dashboardData, setDashboardData] = useState(null);
   const [feedbackMap, setFeedbackMap] = useState({});
@@ -51,6 +55,7 @@ const TeacherDashboardPage = () => {
   const [previewVideo, setPreviewVideo] = useState(null);
   const [videoUploadMode, setVideoUploadMode] = useState('URL');
   const [editingVideoId, setEditingVideoId] = useState(null);
+  const [editingVideoSourceType, setEditingVideoSourceType] = useState('EXTERNAL_URL');
   const [videoForm, setVideoForm] = useState({
     title: '',
     videoUrl: '',
@@ -59,16 +64,72 @@ const TeacherDashboardPage = () => {
     description: ''
   });
   const [videoFile, setVideoFile] = useState(null);
+  const [videoFileInputKey, setVideoFileInputKey] = useState(0);
   const [savingVideo, setSavingVideo] = useState(false);
 
-  // Student Profile Modal state
+  // Student Profile & Progress Editor state
   const [studentProfileData, setStudentProfileData] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [studentProfileForm, setStudentProfileForm] = useState({
+    name: '',
+    phone: '',
+    organizationOrCollege: '',
+    enrollmentNumber: '',
+    githubUrl: '',
+    linkedinUrl: '',
+    bio: '',
+    mentorNotes: ''
+  });
+  const [savingStudentProfile, setSavingStudentProfile] = useState(false);
+  const [savingProgressId, setSavingProgressId] = useState(null);
+
+  // Exam Scheduling state
+  const [editingExamId, setEditingExamId] = useState(null);
+  const [examForm, setExamForm] = useState({
+    courseId: '',
+    title: '',
+    examType: 'Assessment',
+    examDate: '',
+    startTime: '10:00',
+    durationMinutes: 60,
+    maxMarks: 100,
+    venueOrLink: 'Online Proctored Portal',
+    instructions: '',
+    status: 'SCHEDULED'
+  });
+  const [savingExam, setSavingExam] = useState(false);
+
+  // Document & Note Sharing state
+  const [noteMode, setNoteMode] = useState('TEXT');
+  const [editingNoteId, setEditingNoteId] = useState(null);
+  const [noteForm, setNoteForm] = useState({
+    courseId: '',
+    title: '',
+    category: 'Lecture Notes',
+    resourceUrl: '',
+    content: ''
+  });
+  const [noteFile, setNoteFile] = useState(null);
+  const [noteFileInputKey, setNoteFileInputKey] = useState(0);
+  const [savingNote, setSavingNote] = useState(false);
 
   // Attendance Marking state
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [attendanceRemarks, setAttendanceRemarks] = useState({});
   const [markingAttendanceId, setMarkingAttendanceId] = useState(null);
+
+  const activeFeatureLock = videoCourse
+    ? 'Manage Videos'
+    : editingCourse
+    ? 'Manage Course'
+    : studentProfileData
+    ? 'Student Profile & Progress'
+    : null;
+
+  useEffect(() => {
+    setFeatureLock(activeFeatureLock);
+    return () => setFeatureLock(null);
+  }, [activeFeatureLock, setFeatureLock]);
 
   const loadTeacherDashboard = useCallback(async () => {
     try {
@@ -133,8 +194,10 @@ const TeacherDashboardPage = () => {
     setVideosLoading(true);
     setPreviewVideo(null);
     setEditingVideoId(null);
+    setEditingVideoSourceType('EXTERNAL_URL');
     setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
     setVideoFile(null);
+    setVideoFileInputKey((k) => k + 1);
     try {
       const res = await api.get(`/admin/internships/${course.id}/videos`);
       const list = res.data?.data || [];
@@ -155,7 +218,16 @@ const TeacherDashboardPage = () => {
     setStatusMessage('');
     try {
       if (editingVideoId) {
-        await api.put(`/admin/internships/${videoCourse.id}/videos/${editingVideoId}`, videoForm);
+        const payload = {
+          title: videoForm.title,
+          durationLabel: videoForm.durationLabel,
+          moduleId: videoForm.moduleId,
+          description: videoForm.description
+        };
+        if (editingVideoSourceType === 'EXTERNAL_URL') {
+          payload.videoUrl = videoForm.videoUrl;
+        }
+        await api.put(`/admin/internships/${videoCourse.id}/videos/${editingVideoId}`, payload);
         setStatusMessage(`Video "${videoForm.title}" updated.`);
       } else if (videoUploadMode === 'FILE' && videoFile) {
         const fd = new FormData();
@@ -173,8 +245,10 @@ const TeacherDashboardPage = () => {
         setStatusMessage(`Video "${videoForm.title}" added.`);
       }
       setEditingVideoId(null);
+      setEditingVideoSourceType('EXTERNAL_URL');
       setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
       setVideoFile(null);
+      setVideoFileInputKey((k) => k + 1);
       await loadCourseVideos(videoCourse);
       await loadTeacherDashboard();
     } catch (err) {
@@ -186,10 +260,11 @@ const TeacherDashboardPage = () => {
 
   const handleEditVideo = (v) => {
     setEditingVideoId(v.id);
+    setEditingVideoSourceType(v.sourceType || 'EXTERNAL_URL');
     setVideoUploadMode('URL');
     setVideoForm({
       title: v.title || '',
-      videoUrl: v.videoUrl || '',
+      videoUrl: v.sourceType === 'EXTERNAL_URL' ? (v.videoUrl || '') : '',
       durationLabel: v.durationLabel || 'Recorded Session',
       moduleId: v.moduleId || '',
       description: v.description || ''
@@ -203,6 +278,14 @@ const TeacherDashboardPage = () => {
     try {
       await api.delete(`/admin/internships/${videoCourse.id}/videos/${videoId}`);
       setStatusMessage('Course video removed.');
+      if (editingVideoId === videoId) {
+        setEditingVideoId(null);
+        setEditingVideoSourceType('EXTERNAL_URL');
+        setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
+      }
+      if (previewVideo?.id === videoId) {
+        setPreviewVideo(null);
+      }
       await loadCourseVideos(videoCourse);
       await loadTeacherDashboard();
     } catch (err) {
@@ -210,18 +293,198 @@ const TeacherDashboardPage = () => {
     }
   };
 
-  // Student Profile Handler
+  // Student Profile & Progress Handlers
   const handleViewStudentProfile = async (studentId) => {
     if (!studentId) return;
     setProfileLoading(true);
     setErrorMessage('');
     try {
       const res = await api.get(`/teacher/students/${studentId}/profile`);
-      setStudentProfileData(res.data?.data || null);
+      const data = res.data?.data || null;
+      setStudentProfileData(data);
+      if (data?.profile) {
+        setStudentProfileForm({
+          name: data.profile.name || '',
+          phone: data.profile.phone || '',
+          organizationOrCollege: data.profile.organizationOrCollege || '',
+          enrollmentNumber: data.profile.enrollmentNumber || '',
+          githubUrl: data.profile.githubUrl || '',
+          linkedinUrl: data.profile.linkedinUrl || '',
+          bio: data.profile.bio || '',
+          mentorNotes: data.profile.mentorNotes || ''
+        });
+      }
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to load student profile.');
     } finally {
       setProfileLoading(false);
+    }
+  };
+
+  const handleSaveStudentProfile = async (e) => {
+    e.preventDefault();
+    if (!studentProfileData?.profile?.id) return;
+    setSavingStudentProfile(true);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.put(`/teacher/students/${studentProfileData.profile.id}/profile`, studentProfileForm);
+      setStatusMessage(`Student profile updated for ${studentProfileForm.name}.`);
+      await handleViewStudentProfile(studentProfileData.profile.id);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to update student profile.');
+    } finally {
+      setSavingStudentProfile(false);
+    }
+  };
+
+  const handleToggleStudentModule = async (enrollment, moduleId) => {
+    if (!enrollment) return;
+    setSavingProgressId(enrollment.id);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const current = Array.isArray(enrollment.completedModuleIds) ? enrollment.completedModuleIds : [];
+      const next = current.includes(moduleId)
+        ? current.filter((id) => id !== moduleId)
+        : [...current, moduleId];
+      await api.patch(`/teacher/enrollments/${enrollment.id}/progress`, {
+        completedModuleIds: next
+      });
+      setStatusMessage(`Updated module progress for ${enrollment.internship?.title || 'course'}.`);
+      await handleViewStudentProfile(studentProfileData?.profile?.id);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to update student module progress.');
+    } finally {
+      setSavingProgressId(null);
+    }
+  };
+
+  const handleUpdateEnrollmentStatus = async (enrollment, newStatus) => {
+    if (!enrollment) return;
+    setSavingProgressId(enrollment.id);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.patch(`/teacher/enrollments/${enrollment.id}/progress`, {
+        status: newStatus
+      });
+      setStatusMessage(`Updated enrollment status to ${newStatus}.`);
+      await handleViewStudentProfile(studentProfileData?.profile?.id);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to update enrollment status.');
+    } finally {
+      setSavingProgressId(null);
+    }
+  };
+
+  // Exam Scheduling Handlers
+  const handleSaveExam = async (e) => {
+    e.preventDefault();
+    setSavingExam(true);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const targetCourseId = examForm.courseId || assignedCourses[0]?.id;
+      const payload = { ...examForm, courseId: Number(targetCourseId) };
+      if (editingExamId) {
+        await api.put(`/teacher/exams/${editingExamId}`, payload);
+        setStatusMessage(`Exam "${examForm.title}" updated.`);
+      } else {
+        await api.post('/teacher/exams', payload);
+        setStatusMessage(`Exam "${examForm.title}" scheduled.`);
+      }
+      setEditingExamId(null);
+      setExamForm({
+        courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
+        title: '',
+        examType: 'Assessment',
+        examDate: '',
+        startTime: '10:00',
+        durationMinutes: 60,
+        maxMarks: 100,
+        venueOrLink: 'Online Proctored Portal',
+        instructions: '',
+        status: 'SCHEDULED'
+      });
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to save exam schedule.');
+    } finally {
+      setSavingExam(false);
+    }
+  };
+
+  const handleDeleteExam = async (examId) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.delete(`/teacher/exams/${examId}`);
+      setStatusMessage('Scheduled exam removed.');
+      if (editingExamId === examId) setEditingExamId(null);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to remove exam.');
+    }
+  };
+
+  // Document & Note Sharing Handlers
+  const handleSaveNote = async (e) => {
+    e.preventDefault();
+    setSavingNote(true);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const targetCourseId = noteForm.courseId || assignedCourses[0]?.id;
+      if (editingNoteId) {
+        await api.put(`/teacher/notes/${editingNoteId}`, noteForm);
+        setStatusMessage(`Note "${noteForm.title}" updated.`);
+      } else if (noteMode === 'FILE' && noteFile) {
+        const fd = new FormData();
+        fd.append('courseId', String(targetCourseId));
+        fd.append('title', noteForm.title);
+        fd.append('category', noteForm.category);
+        fd.append('content', noteForm.content);
+        fd.append('file', noteFile);
+        await api.post('/teacher/notes/upload', fd, {
+          headers: { 'Content-Type': 'multipart/form-data' }
+        });
+        setStatusMessage(`Document "${noteForm.title}" shared.`);
+      } else {
+        await api.post('/teacher/notes', { ...noteForm, courseId: Number(targetCourseId) });
+        setStatusMessage(`Note "${noteForm.title}" shared.`);
+      }
+      setEditingNoteId(null);
+      setNoteForm({
+        courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
+        title: '',
+        category: 'Lecture Notes',
+        resourceUrl: '',
+        content: ''
+      });
+      setNoteFile(null);
+      setNoteFileInputKey((k) => k + 1);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to share document or note.');
+    } finally {
+      setSavingNote(false);
+    }
+  };
+
+  const handleDeleteNote = async (noteId) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.delete(`/teacher/notes/${noteId}`);
+      setStatusMessage('Shared note removed.');
+      if (editingNoteId === noteId) setEditingNoteId(null);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to remove note.');
     }
   };
 
@@ -253,6 +516,8 @@ const TeacherDashboardPage = () => {
   const cohortEnrollments = dashboardData?.enrollments || [];
   const cohortLogs = dashboardData?.logs || [];
   const attendanceLedger = dashboardData?.attendance || [];
+  const scheduledExams = dashboardData?.exams || [];
+  const sharedNotes = dashboardData?.notes || [];
   const pendingLogs = cohortLogs.filter((l) => l.approvalStatus === 'PENDING');
 
   return (
@@ -281,7 +546,7 @@ const TeacherDashboardPage = () => {
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-3 text-center">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center">
               <div className="bg-[#041221]/80 px-4 py-2.5 rounded-xl border border-white/10">
                 <div className="text-[10px] font-bold uppercase text-slate-400">Courses</div>
                 <div className="text-xl font-extrabold text-[#f3c873]">{assignedCourses.length}</div>
@@ -334,36 +599,41 @@ const TeacherDashboardPage = () => {
           </div>
         )}
 
-        {/* Navigation Pill Tabs */}
-        <div className="inline-flex flex-wrap p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1">
-          {[
-            { id: 'courses', label: `Assigned Courses (${assignedCourses.length})`, icon: BookOpen },
-            { id: 'students', label: `Students & Progress (${cohortEnrollments.length})`, icon: Users },
-            { id: 'attendance', label: `Attendance (${attendanceLedger.length})`, icon: CalendarCheck },
-            { id: 'logs', label: `Log Verification (${pendingLogs.length})`, icon: Clock }
-          ].map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative px-4 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 ${
-                  active ? 'text-slate-950' : 'text-slate-300 hover:text-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="teacher-tab-pill"
-                    className="absolute inset-0 rounded-xl bg-[#C68A2B]"
-                  />
-                )}
-                <Icon className={`relative z-10 w-3.5 h-3.5 ${active ? 'text-slate-950' : 'text-[#e0a648]'}`} />
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
+        {/* Navigation Pill Tabs (locked while focused modal feature is active) */}
+        <div className="w-full overflow-x-auto pb-1">
+          <div className="inline-flex flex-nowrap sm:flex-wrap p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1 min-w-max sm:min-w-0">
+            {[
+              { id: 'courses', label: `Assigned Courses (${assignedCourses.length})`, icon: BookOpen },
+              { id: 'students', label: `Students & Progress (${cohortEnrollments.length})`, icon: Users },
+              { id: 'attendance', label: `Attendance (${attendanceLedger.length})`, icon: CalendarCheck },
+              { id: 'exams', label: `Exams (${scheduledExams.length})`, icon: Calendar },
+              { id: 'notes', label: `Notes & Docs (${sharedNotes.length})`, icon: FileText },
+              { id: 'logs', label: `Log Verification (${pendingLogs.length})`, icon: Clock }
+            ].map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  disabled={Boolean(activeFeatureLock)}
+                  onClick={() => !activeFeatureLock && setActiveTab(tab.id)}
+                  className={`relative whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 ${
+                    active ? 'text-slate-950' : 'text-slate-300 hover:text-white'
+                  } ${activeFeatureLock ? 'opacity-45 cursor-not-allowed' : ''}`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="teacher-tab-pill"
+                      className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                    />
+                  )}
+                  <Icon className={`relative z-10 w-3.5 h-3.5 ${active ? 'text-slate-950' : 'text-[#e0a648]'}`} />
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* TAB 1: ASSIGNED COURSES & SHARED COURSE/VIDEO MANAGEMENT */}
@@ -653,16 +923,456 @@ const TeacherDashboardPage = () => {
             )}
           </div>
         )}
+
+        {/* TAB 5: EXAM SCHEDULING */}
+        {activeTab === 'exams' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form onSubmit={handleSaveExam} className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 space-y-3.5 text-xs shadow-xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#C68A2B]" />
+                  {editingExamId ? 'Update Exam Schedule' : 'Schedule Course Exam'}
+                </h2>
+                {editingExamId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingExamId(null);
+                      setExamForm({
+                        courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
+                        title: '',
+                        examType: 'Assessment',
+                        examDate: '',
+                        startTime: '10:00',
+                        durationMinutes: 60,
+                        maxMarks: 100,
+                        venueOrLink: 'Online Proctored Portal',
+                        instructions: '',
+                        status: 'SCHEDULED'
+                      });
+                    }}
+                    className="text-slate-400 hover:text-white"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Course Track *</label>
+                <select
+                  required
+                  value={examForm.courseId || assignedCourses[0]?.id || ''}
+                  onChange={(e) => setExamForm({ ...examForm, courseId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                >
+                  {assignedCourses.map((c) => (
+                    <option key={c.id} value={c.id}>{c.title}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Exam Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={examForm.title}
+                  onChange={(e) => setExamForm({ ...examForm, title: e.target.value })}
+                  placeholder="e.g., Module 3 Practical Evaluation"
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Exam Type</label>
+                  <select
+                    value={examForm.examType}
+                    onChange={(e) => setExamForm({ ...examForm, examType: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option value="Assessment">Assessment</option>
+                    <option value="Midterm">Midterm</option>
+                    <option value="Practical">Practical Lab</option>
+                    <option value="Viva">Technical Viva</option>
+                    <option value="Final">Final Capstone Exam</option>
+                    <option value="Quiz">Module Quiz</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Exam Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={examForm.examDate}
+                    onChange={(e) => setExamForm({ ...examForm, examDate: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    value={examForm.startTime}
+                    onChange={(e) => setExamForm({ ...examForm, startTime: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Duration (mins)</label>
+                  <input
+                    type="number"
+                    min={10}
+                    value={examForm.durationMinutes}
+                    onChange={(e) => setExamForm({ ...examForm, durationMinutes: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Max Marks</label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={examForm.maxMarks}
+                    onChange={(e) => setExamForm({ ...examForm, maxMarks: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Venue / Assessment Link</label>
+                <input
+                  type="text"
+                  value={examForm.venueOrLink}
+                  onChange={(e) => setExamForm({ ...examForm, venueOrLink: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                />
+              </div>
+
+              {editingExamId && (
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Status</label>
+                  <select
+                    value={examForm.status}
+                    onChange={(e) => setExamForm({ ...examForm, status: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option value="SCHEDULED">SCHEDULED</option>
+                    <option value="COMPLETED">COMPLETED</option>
+                    <option value="CANCELLED">CANCELLED</option>
+                  </select>
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Instructions</label>
+                <textarea
+                  rows={2}
+                  value={examForm.instructions}
+                  onChange={(e) => setExamForm({ ...examForm, instructions: e.target.value })}
+                  placeholder="Syllabus scope, submission rules, or proctoring notes..."
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={savingExam || assignedCourses.length === 0}
+                className="w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5"
+              >
+                <Calendar className="w-4 h-4" />
+                {savingExam ? 'Saving...' : editingExamId ? 'Update Exam Schedule' : 'Schedule Exam'}
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 space-y-4">
+              {scheduledExams.length === 0 ? (
+                <div className="bg-[#071c30]/75 p-10 text-center rounded-2xl border border-white/15 text-xs text-slate-400">
+                  No exams scheduled for your assigned courses yet.
+                </div>
+              ) : (
+                scheduledExams.map((ex) => (
+                  <div key={ex.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 space-y-2.5 text-xs shadow-lg">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/30 mr-2">
+                          {ex.examType}
+                        </span>
+                        <span className="font-bold text-white text-sm">{ex.title}</span>
+                      </div>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        ex.status === 'COMPLETED' ? 'bg-emerald-500/20 text-emerald-300'
+                          : ex.status === 'CANCELLED' ? 'bg-red-500/20 text-red-300'
+                          : 'bg-sky-500/20 text-sky-300'
+                      }`}>
+                        {ex.status}
+                      </span>
+                    </div>
+                    <div className="text-slate-300">
+                      {ex.courseTitle} • <strong>{ex.examDate}</strong> at {ex.startTime} ({ex.durationMinutes} mins, {ex.maxMarks} marks)
+                    </div>
+                    <div className="text-slate-400">Venue/Link: {ex.venueOrLink}</div>
+                    {ex.instructions && <p className="text-slate-300 bg-[#041221]/70 p-2.5 rounded-lg border border-white/10">{ex.instructions}</p>}
+                    <div className="pt-2 border-t border-white/10 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingExamId(ex.id);
+                          setExamForm({
+                            courseId: String(ex.courseId),
+                            title: ex.title || '',
+                            examType: ex.examType || 'Assessment',
+                            examDate: ex.examDate || '',
+                            startTime: ex.startTime || '10:00',
+                            durationMinutes: ex.durationMinutes || 60,
+                            maxMarks: ex.maxMarks || 100,
+                            venueOrLink: ex.venueOrLink || '',
+                            instructions: ex.instructions || '',
+                            status: ex.status || 'SCHEDULED'
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#143757] border border-white/15 text-slate-100 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-[#e0a648]" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteExam(ex.id)}
+                        className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: DOCUMENT & NOTE SHARING */}
+        {activeTab === 'notes' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form onSubmit={handleSaveNote} className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 space-y-3.5 text-xs shadow-xl">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#C68A2B]" />
+                  {editingNoteId ? 'Update Shared Note' : 'Share Notes & Documents'}
+                </h2>
+                {!editingNoteId && (
+                  <div className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setNoteMode('TEXT')}
+                      className={`px-2 py-1 rounded ${noteMode === 'TEXT' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
+                    >
+                      Note / Link
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNoteMode('FILE')}
+                      className={`px-2 py-1 rounded ${noteMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
+                    >
+                      Upload File
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Course Track *</label>
+                <select
+                  required
+                  value={noteForm.courseId || assignedCourses[0]?.id || ''}
+                  onChange={(e) => setNoteForm({ ...noteForm, courseId: e.target.value })}
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                >
+                  {assignedCourses.map((c) => (
+                    <option key={c.id} value={c.id}>{c.title}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={noteForm.title}
+                    onChange={(e) => setNoteForm({ ...noteForm, title: e.target.value })}
+                    placeholder="e.g., Week 2 REST API Guide"
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Category</label>
+                  <select
+                    value={noteForm.category}
+                    onChange={(e) => setNoteForm({ ...noteForm, category: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  >
+                    <option value="Lecture Notes">Lecture Notes</option>
+                    <option value="Assignment">Assignment</option>
+                    <option value="Lab Manual">Lab Manual</option>
+                    <option value="Reference Doc">Reference Doc</option>
+                    <option value="Slide Deck">Slide Deck</option>
+                  </select>
+                </div>
+              </div>
+
+              {noteMode === 'FILE' && !editingNoteId ? (
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Document File (PDF, DOCX, PPTX, TXT, MD, ZIP) *</label>
+                  <input
+                    key={noteFileInputKey}
+                    type="file"
+                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.csv,.zip"
+                    required
+                    onChange={(e) => setNoteFile(e.target.files?.[0] || null)}
+                    className="w-full text-xs text-slate-300"
+                  />
+                </div>
+              ) : (
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">External Reference URL (Optional)</label>
+                  <input
+                    type="url"
+                    value={noteForm.resourceUrl}
+                    onChange={(e) => setNoteForm({ ...noteForm, resourceUrl: e.target.value })}
+                    placeholder="https://docs.example.com/..."
+                    className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Summary / Notes Content {noteMode === 'TEXT' && !noteForm.resourceUrl ? '*' : ''}</label>
+                <textarea
+                  rows={4}
+                  required={noteMode === 'TEXT' && !noteForm.resourceUrl}
+                  value={noteForm.content}
+                  onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
+                  placeholder="Key takeaways, assignment prompts, or study instructions..."
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                />
+              </div>
+
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={savingNote || assignedCourses.length === 0}
+                  className="flex-1 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  {savingNote ? 'Sharing...' : editingNoteId ? 'Update Note' : 'Share with Students'}
+                </button>
+                {editingNoteId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingNoteId(null);
+                      setNoteForm({
+                        courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
+                        title: '',
+                        category: 'Lecture Notes',
+                        resourceUrl: '',
+                        content: ''
+                      });
+                    }}
+                    className="px-3 py-2 rounded-xl border border-white/15 text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            </form>
+
+            <div className="lg:col-span-7 space-y-4">
+              {sharedNotes.length === 0 ? (
+                <div className="bg-[#071c30]/75 p-10 text-center rounded-2xl border border-white/15 text-xs text-slate-400">
+                  No documents or lecture notes shared yet.
+                </div>
+              ) : (
+                sharedNotes.map((n) => (
+                  <div key={n.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 space-y-2.5 text-xs shadow-lg">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 mr-2">
+                          {n.category}
+                        </span>
+                        <span className="font-bold text-white text-sm">{n.title}</span>
+                      </div>
+                      <span className="text-[11px] text-slate-400">{n.courseTitle}</span>
+                    </div>
+                    {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
+                    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
+                      {n.fileName && (
+                        <a
+                          href={`/api/v1/notes/${n.id}/download?token=${encodeURIComponent(localStorage.getItem('digifox_token') || '')}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30"
+                        >
+                          <Download className="w-3.5 h-3.5" /> {n.originalFileName || 'Download File'}
+                        </a>
+                      )}
+                      {n.resourceUrl && (
+                        <a
+                          href={n.resourceUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-[#0d2740] border border-white/15 text-[#e0a648] font-semibold inline-flex items-center gap-1.5"
+                        >
+                          <LinkIcon className="w-3.5 h-3.5" /> Open Resource
+                        </a>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingNoteId(n.id);
+                          setNoteMode('TEXT');
+                          setNoteForm({
+                            courseId: String(n.courseId),
+                            title: n.title || '',
+                            category: n.category || 'Lecture Notes',
+                            resourceUrl: n.resourceUrl || '',
+                            content: n.content || ''
+                          });
+                        }}
+                        className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#143757] border border-white/15 text-slate-100 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-[#e0a648]" /> Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteNote(n.id)}
+                        className="px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 text-red-300 font-semibold inline-flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" /> Remove
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* EDIT ASSIGNED COURSE MODAL */}
       {editingCourse && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-white">Manage Course: {editingCourse.curriculumCode}</h3>
-              <button type="button" onClick={() => setEditingCourse(null)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-3.5 shadow-2xl">
+            <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-2.5">
+              <h3 className="text-base font-bold text-white">Manage Course: {editingCourse.curriculumCode}</h3>
+              <button type="button" onClick={() => setEditingCourse(null)} className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-semibold inline-flex items-center gap-1">
+                <X className="w-3.5 h-3.5" /> Close
               </button>
             </div>
             <form onSubmit={handleSaveCourse} className="space-y-3 text-xs">
@@ -727,17 +1437,33 @@ const TeacherDashboardPage = () => {
 
       {/* COURSE VIDEO MANAGER MODAL */}
       {videoCourse && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-5xl w-full p-6 space-y-5 shadow-2xl my-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-4xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-2.5">
               <div>
-                <h3 className="text-lg font-bold text-white">Course Video Manager — {videoCourse.title}</h3>
-                <p className="text-xs text-slate-400">Add, update, preview, or remove lecture videos for this assigned course.</p>
+                <h3 className="text-base font-bold text-white">Course Video Manager — {videoCourse.title}</h3>
               </div>
-              <button type="button" onClick={() => setVideoCourse(null)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setVideoCourse(null)}
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <X className="w-3.5 h-3.5" /> Close
               </button>
             </div>
+
+            {statusMessage && (
+              <div className="bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{statusMessage}</span>
+              </div>
+            )}
+            {errorMessage && (
+              <div className="bg-red-500/15 border border-red-400/35 text-red-200 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+            )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <form onSubmit={handleSaveVideo} className="lg:col-span-5 space-y-3 text-xs bg-[#041221]/80 p-4 rounded-xl border border-white/10">
@@ -767,12 +1493,30 @@ const TeacherDashboardPage = () => {
                   />
                 </div>
 
-                {(videoUploadMode === 'URL' || editingVideoId) ? (
+                {editingVideoId ? (
+                  editingVideoSourceType === 'EXTERNAL_URL' ? (
+                    <div>
+                      <label className="block font-bold text-slate-300 mb-1">Video URL (YouTube / MP4) *</label>
+                      <input
+                        type="url"
+                        required
+                        value={videoForm.videoUrl}
+                        onChange={(e) => setVideoForm({ ...videoForm, videoUrl: e.target.value })}
+                        placeholder="https://..."
+                        className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                      />
+                    </div>
+                  ) : (
+                    <div className="px-3 py-2 rounded-lg bg-[#071c30] border border-white/10 text-[11px] text-slate-400">
+                      Uploaded lecture file — metadata (title, duration, module, description) can be updated below.
+                    </div>
+                  )
+                ) : videoUploadMode === 'URL' ? (
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Video URL (YouTube / MP4) *</label>
                     <input
                       type="url"
-                      required={!editingVideoId}
+                      required
                       value={videoForm.videoUrl}
                       onChange={(e) => setVideoForm({ ...videoForm, videoUrl: e.target.value })}
                       placeholder="https://..."
@@ -781,8 +1525,9 @@ const TeacherDashboardPage = () => {
                   </div>
                 ) : (
                   <div>
-                    <label className="block font-bold text-slate-300 mb-1">Video File (.mp4/.webm) *</label>
+                    <label className="block font-bold text-slate-300 mb-1">Video File (.mp4/.webm/.mov) *</label>
                     <input
+                      key={videoFileInputKey}
                       type="file"
                       accept="video/*"
                       required
@@ -792,7 +1537,7 @@ const TeacherDashboardPage = () => {
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <label className="block font-bold text-slate-300 mb-1">Duration Label</label>
                     <input
@@ -837,6 +1582,7 @@ const TeacherDashboardPage = () => {
                       type="button"
                       onClick={() => {
                         setEditingVideoId(null);
+                        setEditingVideoSourceType('EXTERNAL_URL');
                         setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
                       }}
                       className="px-3 py-2 rounded-xl border border-white/15 text-slate-300"
@@ -879,20 +1625,32 @@ const TeacherDashboardPage = () => {
         </div>
       )}
 
-      {/* STUDENT PROFILE MODAL */}
+      {/* STUDENT PROFILE & PROGRESS CONTROL MODAL */}
       {studentProfileData && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-2xl w-full p-6 space-y-4 shadow-2xl my-8">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div>
-                <h3 className="text-lg font-bold text-white">{studentProfileData.profile?.name}</h3>
-                <p className="text-xs text-slate-400">{studentProfileData.profile?.email} • {studentProfileData.profile?.organizationOrCollege}</p>
+                <h3 className="text-base sm:text-lg font-bold text-white">{studentProfileData.profile?.name}</h3>
+                <p className="text-xs text-slate-400">{studentProfileData.profile?.email} • {studentProfileData.profile?.organizationOrCollege || 'Student Member'}</p>
               </div>
-              <button type="button" onClick={() => setStudentProfileData(null)} className="text-slate-400 hover:text-white">
-                <X className="w-5 h-5" />
+              <button
+                type="button"
+                onClick={() => setStudentProfileData(null)}
+                className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5"
+              >
+                <X className="w-4 h-4" /> Close Profile
               </button>
             </div>
-            <div className="grid grid-cols-3 gap-3 text-center text-xs">
+
+            {statusMessage && (
+              <div className="bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 px-3.5 py-2.5 rounded-xl text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{statusMessage}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-center text-xs">
               <div className="bg-[#041221] p-3 rounded-xl border border-white/10">
                 <div className="text-slate-400">Enrollments</div>
                 <div className="text-lg font-extrabold text-white">{studentProfileData.enrollments?.length || 0}</div>
@@ -906,18 +1664,112 @@ const TeacherDashboardPage = () => {
                 <div className="text-lg font-extrabold text-[#e0a648]">{studentProfileData.attendance?.length || 0}</div>
               </div>
             </div>
-            <div className="space-y-2 text-xs">
-              <div className="font-bold text-slate-300 uppercase">Enrolled Courses &amp; Progress</div>
+
+            <form onSubmit={handleSaveStudentProfile} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-3 text-xs">
+              <div className="font-bold text-[#e0a648] uppercase tracking-wider">Edit Student Details</div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={studentProfileForm.name}
+                    onChange={(e) => setStudentProfileForm({ ...studentProfileForm, name: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Phone</label>
+                  <input
+                    type="text"
+                    value={studentProfileForm.phone}
+                    onChange={(e) => setStudentProfileForm({ ...studentProfileForm, phone: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">College / Organization</label>
+                  <input
+                    type="text"
+                    value={studentProfileForm.organizationOrCollege}
+                    onChange={(e) => setStudentProfileForm({ ...studentProfileForm, organizationOrCollege: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-300 mb-1">Enrollment / USN</label>
+                  <input
+                    type="text"
+                    value={studentProfileForm.enrollmentNumber}
+                    onChange={(e) => setStudentProfileForm({ ...studentProfileForm, enrollmentNumber: e.target.value })}
+                    className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">Faculty Mentor Notes</label>
+                <textarea
+                  rows={2}
+                  value={studentProfileForm.mentorNotes}
+                  onChange={(e) => setStudentProfileForm({ ...studentProfileForm, mentorNotes: e.target.value })}
+                  placeholder="Performance observations, strengths, or action items..."
+                  className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
+                />
+              </div>
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingStudentProfile}
+                  className="px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center gap-1.5"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  {savingStudentProfile ? 'Saving...' : 'Save Student Profile'}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-3 text-xs">
+              <div className="font-bold text-slate-300 uppercase">Enrolled Courses &amp; Direct Progress Control</div>
               {(studentProfileData.enrollments || []).map((e) => (
-                <div key={e.id} className="bg-[#041221]/80 p-3 rounded-xl border border-white/10 flex items-center justify-between">
-                  <div>
-                    <div className="font-bold text-white">{e.internship?.title}</div>
-                    <div className="text-slate-400">{e.modulesCompleted}/{e.totalModules} modules ({e.progressPercent}%)</div>
+                <div key={e.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-white">{e.internship?.title}</div>
+                      <div className="text-slate-400">{e.modulesCompleted}/{e.totalModules} modules ({e.progressPercent}%) • Attendance: {e.attendancePercentage ?? 100}%</div>
+                    </div>
+                    <select
+                      disabled={savingProgressId === e.id}
+                      value={e.status}
+                      onChange={(ev) => handleUpdateEnrollmentStatus(e, ev.target.value)}
+                      className="px-2.5 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-emerald-300 font-bold text-[11px]"
+                    >
+                      <option value="ENROLLED">ENROLLED</option>
+                      <option value="ACTIVE">ACTIVE</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                    </select>
                   </div>
-                  <div className="text-right">
-                    <div className="font-mono font-bold text-[#e0a648]">{e.attendancePercentage ?? 100}%</div>
-                    <div className="text-[10px] text-emerald-300">{e.status}</div>
-                  </div>
+                  {(e.internship?.modules || []).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-2 border-t border-white/10">
+                      {(e.internship?.modules || []).map((mod) => {
+                        const completed = (e.completedModuleIds || []).includes(mod.id);
+                        return (
+                          <button
+                            key={mod.id}
+                            type="button"
+                            disabled={savingProgressId === e.id}
+                            onClick={() => handleToggleStudentModule(e, mod.id)}
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition ${
+                              completed
+                                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200'
+                                : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                            }`}
+                          >
+                            {completed ? '✓ ' : ''}{mod.title}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>

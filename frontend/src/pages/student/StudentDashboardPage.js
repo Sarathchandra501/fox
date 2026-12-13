@@ -25,7 +25,11 @@ import {
   LifeBuoy,
   Video,
   PlayCircle,
-  Lock
+  Lock,
+  Calendar,
+  FileText,
+  Download,
+  ExternalLink
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -43,12 +47,13 @@ const STUDENT_TABS = [
   { id: 'logbook', label: 'Daily Logbook', icon: BookOpen },
   { id: 'courses', label: 'Tracks & Modules', icon: Layers },
   { id: 'videos', label: 'Course Videos', icon: Video },
+  { id: 'exams_notes', label: 'Exams & Notes', icon: FileText },
   { id: 'credentials', label: 'Certificates & Remarks', icon: Award },
   { id: 'grievances', label: 'Support & Profile', icon: LifeBuoy }
 ];
 
 const StudentDashboardPage = () => {
-  const { user, updateUserProfile } = useAuth();
+  const { user, updateUserProfile, setFeatureLock } = useAuth();
   const location = useLocation();
   const [activeTab, setActiveTab] = useState('logbook');
   const [enrollments, setEnrollments] = useState([]);
@@ -60,6 +65,8 @@ const StudentDashboardPage = () => {
   const [myGrievances, setMyGrievances] = useState([]);
   const [myCertificates, setMyCertificates] = useState([]);
   const [myRemarks, setMyRemarks] = useState([]);
+  const [myExams, setMyExams] = useState([]);
+  const [myNotes, setMyNotes] = useState([]);
 
   // Syllabus Preview & Course Registration Modal State
   const [syllabusProgram, setSyllabusProgram] = useState(null);
@@ -105,6 +112,20 @@ const StudentDashboardPage = () => {
 
   useModalLock(showLogModal, () => setShowLogModal(false));
 
+  useEffect(() => {
+    const activeModule = showLogModal
+      ? 'Daily Log'
+      : showProfileModal
+      ? 'Edit Profile'
+      : registrationCourse
+      ? 'Course Registration'
+      : syllabusProgram
+      ? 'Course Syllabus'
+      : null;
+    setFeatureLock(activeModule);
+    return () => setFeatureLock(null);
+  }, [showLogModal, showProfileModal, registrationCourse, syllabusProgram, setFeatureLock]);
+
   const loadEnrollmentDetails = useCallback(async (enrollmentId) => {
     try {
       const [overviewRes, logsRes] = await Promise.all([
@@ -120,12 +141,14 @@ const StudentDashboardPage = () => {
 
   const fetchStudentData = useCallback(async () => {
     try {
-      const [enrRes, catRes, grievRes, certRes, remRes] = await Promise.allSettled([
+      const [enrRes, catRes, grievRes, certRes, remRes, examRes, noteRes] = await Promise.allSettled([
         api.get('/student/enrollments'),
         api.get('/internships/catalog'),
         api.get('/grievances/my-tickets'),
         api.get('/student/certificates'),
-        api.get('/student/remarks')
+        api.get('/student/remarks'),
+        api.get('/student/exams'),
+        api.get('/student/notes')
       ]);
 
       if (catRes.status === 'fulfilled') {
@@ -136,6 +159,12 @@ const StudentDashboardPage = () => {
       }
       if (certRes.status === 'fulfilled') {
         setMyCertificates(certRes.value.data?.data || []);
+      }
+      if (examRes.status === 'fulfilled') {
+        setMyExams(examRes.value.data?.data || []);
+      }
+      if (noteRes.status === 'fulfilled') {
+        setMyNotes(noteRes.value.data?.data || []);
       }
       if (remRes.status === 'fulfilled') {
         setMyRemarks(remRes.value.data?.data || []);
@@ -477,6 +506,7 @@ const StudentDashboardPage = () => {
     if (tabId === 'logbook') return logs.length;
     if (tabId === 'courses') return enrollments.length;
     if (tabId === 'videos') return courseVideos.length;
+    if (tabId === 'exams_notes') return myExams.length + myNotes.length;
     if (tabId === 'credentials') return myCertificates.length;
     return myGrievances.length;
   };
@@ -1573,6 +1603,89 @@ const StudentDashboardPage = () => {
                   Save Profile Changes
                 </button>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: SCHEDULED EXAMS & SHARED NOTES / DOCUMENTS */}
+        {activeTab === 'exams_notes' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-fade-in">
+            <div className="lg:col-span-6 bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#C68A2B]" /> Scheduled Exams ({myExams.length})
+                </h2>
+              </div>
+              {myExams.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No exams scheduled for your enrolled courses yet.
+                </div>
+              ) : (
+                <div className="space-y-3 text-xs">
+                  {myExams.map((ex) => (
+                    <div key={ex.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-white text-sm">{ex.title}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-bold">{ex.status}</span>
+                      </div>
+                      <div className="text-slate-300">{ex.courseTitle} • {ex.examType}</div>
+                      <div className="text-[#e0a648] font-semibold">
+                        {ex.examDate} at {ex.startTime} ({ex.durationMinutes} mins • {ex.maxMarks} marks)
+                      </div>
+                      <div className="text-slate-400">Venue / Link: {ex.venueOrLink}</div>
+                      {ex.instructions && <p className="text-slate-300 pt-1">{ex.instructions}</p>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-6 bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg p-5 sm:p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/10 pb-3">
+                <h2 className="text-base font-bold text-white flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-[#C68A2B]" /> Shared Notes &amp; Documents ({myNotes.length})
+                </h2>
+              </div>
+              {myNotes.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  No study notes or documents shared for your enrolled courses yet.
+                </div>
+              ) : (
+                <div className="space-y-3 text-xs">
+                  {myNotes.map((n) => (
+                    <div key={n.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold text-white text-sm">{n.title}</span>
+                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">{n.category}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400">{n.courseTitle} • Shared by {n.sharedBy}</div>
+                      {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {n.fileName && (
+                          <a
+                            href={`/api/v1/notes/${n.id}/download?token=${encodeURIComponent(localStorage.getItem('digifox_token') || '')}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <Download className="w-3.5 h-3.5" /> {n.originalFileName || 'Download File'}
+                          </a>
+                        )}
+                        {n.resourceUrl && (
+                          <a
+                            href={n.resourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="px-3 py-1.5 rounded-lg bg-[#0d2740] border border-white/15 text-[#e0a648] font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" /> Open Resource
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}

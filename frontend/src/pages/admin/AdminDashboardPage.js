@@ -95,7 +95,7 @@ const initialUserForm = () => ({
 });
 
 const AdminDashboardPage = () => {
-  const { user } = useAuth();
+  const { user, setFeatureLock } = useAuth();
   const [activeTab, setActiveTab] = useState('overview');
 
   // Application Overview & Filters State
@@ -213,6 +213,11 @@ const AdminDashboardPage = () => {
 
   useModalLock(Boolean(profileModalData), () => setProfileModalData(null));
   useModalLock(Boolean(videoModalCourse), () => setVideoModalCourse(null));
+
+  useEffect(() => {
+    setFeatureLock(videoModalCourse ? 'Course Video Library' : profileModalData ? 'Profile Dossier' : null);
+    return () => setFeatureLock(null);
+  }, [videoModalCourse, profileModalData, setFeatureLock]);
 
   const fetchCourseVideos = useCallback(async (courseId) => {
     setVideosLoading(true);
@@ -1878,7 +1883,7 @@ const AdminDashboardPage = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
                     <label className="block font-bold text-slate-200 uppercase mb-1">Code</label>
                     <input
@@ -2743,11 +2748,11 @@ const AdminDashboardPage = () => {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overscroll-contain"
             onClick={() => setProfileModalData(null)}
           >
             <div
-              className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/45 max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 sm:p-8 space-y-6 text-slate-100"
+              className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/45 max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-4 text-slate-100"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -2940,11 +2945,11 @@ const AdminDashboardPage = () => {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overscroll-contain"
             onClick={() => setVideoModalCourse(null)}
           >
             <div
-              className="bg-[#071c30] rounded-3xl border border-white/15 shadow-2xl w-full max-w-5xl max-h-[90vh] overflow-y-auto p-6 sm:p-7 space-y-6 text-slate-100"
+              className="bg-[#071c30] rounded-2xl border border-white/15 shadow-2xl w-full max-w-4xl max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 text-slate-100"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">

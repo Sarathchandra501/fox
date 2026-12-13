@@ -17,10 +17,12 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(readStoredUser);
   const [token, setToken] = useState(() => localStorage.getItem('digifox_token') || null);
   const [loading, setLoading] = useState(true);
+  const [featureLock, setFeatureLock] = useState(null);
 
   const logout = useCallback(() => {
     setUser(null);
     setToken(null);
+    setFeatureLock(null);
     localStorage.removeItem('digifox_token');
     localStorage.removeItem('digifox_user');
     delete api.defaults.headers.common['Authorization'];
@@ -159,6 +161,8 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     updateUserProfile,
+    featureLock,
+    setFeatureLock,
     isAuthenticated: Boolean(token && user),
     isAdmin: user?.role === 'ROLE_ADMIN',
     isTeacher: user?.role === 'ROLE_TEACHER',

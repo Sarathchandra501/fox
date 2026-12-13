@@ -237,15 +237,6 @@ const HowWeWork3DCarousel = ({
             </button>
           );
         })}
-        {isPaused && (
-          <button
-            type="button"
-            onClick={() => setIsPaused(false)}
-            className="px-3 py-2 rounded-xl text-[11px] font-semibold bg-[#081e34]/90 border border-[#C68A2B]/40 text-[#e0a648] hover:bg-[#102b44] transition"
-          >
-            Resume Auto-Swap
-          </button>
-        )}
       </div>
 
       {/* WebGL 3D Stage + Interactive Motion Gradients + Orbital Artifacts + Side-by-Side Card-Swapping Viewport */}

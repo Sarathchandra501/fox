@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 
 const EvaluatorDashboardPage = () => {
-  const { user } = useAuth();
+  const { user, setFeatureLock } = useAuth();
   const [activeTab, setActiveTab] = useState('roster');
   const [auditData, setAuditData] = useState(null);
   const [courses, setCourses] = useState([]);
@@ -35,6 +35,11 @@ const EvaluatorDashboardPage = () => {
   const [editingRemarkId, setEditingRemarkId] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    setFeatureLock(selectedDossier ? 'Student Audit Dossier' : null);
+    return () => setFeatureLock(null);
+  }, [selectedDossier, setFeatureLock]);
 
   const loadEvaluatorData = useCallback(async () => {
     const [sumRes, catRes, mouRes, remRes] = await Promise.allSettled([
@@ -392,29 +397,30 @@ const EvaluatorDashboardPage = () => {
               </div>
             </div>
 
-            {/* Detailed Audit Dossier & Evaluation Remarks Panel */}
+            {/* Detailed Audit Dossier & Evaluation Remarks Modal (Compact Isolated Workspace) */}
             {selectedDossier && (
-              <div className="bg-[#071c30]/90 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/55 shadow-2xl p-6 sm:p-8 space-y-6 animate-fade-in">
-                <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase text-[#e0a648]">
-                      Student Audit Dossier • Enrollment #{selectedDossier.enrollment.id}
-                    </span>
-                    <h3 className="text-xl font-extrabold text-white">
-                      {selectedDossier.enrollment.user?.name} — {selectedDossier.enrollment.internship?.title}
-                    </h3>
-                    <p className="text-xs text-slate-300">
-                      {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {selectedDossier.enrollment.status}
-                    </p>
+              <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+                <div className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/55 shadow-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-5 animate-fade-in">
+                  <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
+                    <div>
+                      <span className="text-[10px] font-mono font-bold uppercase text-[#e0a648]">
+                        Student Audit Dossier • Enrollment #{selectedDossier.enrollment.id}
+                      </span>
+                      <h3 className="text-lg font-extrabold text-white">
+                        {selectedDossier.enrollment.user?.name} — {selectedDossier.enrollment.internship?.title}
+                      </h3>
+                      <p className="text-xs text-slate-300">
+                        {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {selectedDossier.enrollment.status}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDossier(null)}
+                      className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold inline-flex items-center gap-1"
+                    >
+                      <X className="w-3.5 h-3.5" /> Close
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedDossier(null)}
-                    className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                   {/* Logs Inspection */}
@@ -463,7 +469,7 @@ const EvaluatorDashboardPage = () => {
                         onChange={(e) => setRemarkForm({ ...remarkForm, recommendation: e.target.value })}
                         className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221] text-white focus:outline-none focus:border-[#C68A2B]"
                       >
-                        <option className="bg-[#061e33] text-white" value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory — Academic Credit Eligible</option>
+                        <option className="bg-[#061e33] text-white" value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory — Performance Verified</option>
                         <option className="bg-[#061e33] text-white" value="EXCELLENT_DISTINCTION">Commendable / Distinction Recommended</option>
                         <option className="bg-[#061e33] text-white" value="NEEDS_MORE_HOURS">Needs Additional Logged Hours</option>
                         <option className="bg-[#061e33] text-white" value="AUDIT_FLAGGED">Audit Attention Required</option>
@@ -535,6 +541,7 @@ const EvaluatorDashboardPage = () => {
                       </div>
                     )}
                   </div>
+                </div>
                 </div>
               </div>
             )}

@@ -323,13 +323,8 @@ const InternshipCatalogPage = () => {
                   </div>
 
                   {/* Card Footer Actions */}
-                  <div className="bg-[#041221]/65 px-5 sm:px-7 py-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="text-xs text-emerald-400 font-semibold flex items-center gap-1.5">
-                      <CheckCircle className="w-4 h-4 shrink-0" /> Academic Credit Eligible
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
+                  <div className="bg-[#041221]/65 px-5 sm:px-7 py-4 border-t border-white/[0.08] flex flex-wrap items-center justify-end gap-2.5">
+                    <button
                         type="button"
                         onClick={() => setOverviewProgram(program)}
                         className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
@@ -346,7 +341,6 @@ const InternshipCatalogPage = () => {
                         <span>Enroll Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </button>
-                    </div>
                   </div>
                 </PerspectiveCard3D>
               );

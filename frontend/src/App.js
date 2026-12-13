@@ -154,6 +154,25 @@ function AnimatedRoutes() {
   );
 }
 
+function AppShell() {
+  const { featureLock } = useAuth();
+  const isIsolatedModule = Boolean(featureLock);
+
+  return (
+    <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
+      <Suspense fallback={null}>
+        <Ambient3DBackground />
+      </Suspense>
+      {!isIsolatedModule && <Navbar />}
+      <main className="flex-grow relative z-10">
+        <AnimatedRoutes />
+      </main>
+      {!isIsolatedModule && <Footer />}
+      {!isIsolatedModule && <CookieConsentBanner />}
+    </div>
+  );
+}
+
 function App() {
   return (
     <MotionConfig reducedMotion="user">
@@ -161,17 +180,7 @@ function App() {
         <Router>
           <ScrollManager />
           <ScrollProgressBar />
-          <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-            <Suspense fallback={null}>
-              <Ambient3DBackground />
-            </Suspense>
-            <Navbar />
-            <main className="flex-grow relative z-10">
-              <AnimatedRoutes />
-            </main>
-            <Footer />
-            <CookieConsentBanner />
-          </div>
+          <AppShell />
         </Router>
       </AuthProvider>
     </MotionConfig>

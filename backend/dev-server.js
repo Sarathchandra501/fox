@@ -66,11 +66,25 @@ function saveSqliteCollection(key, value) {
 }
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_VIDEO_UPLOAD_BYTES = 250 * 1024 * 1024;
+const MAX_NOTE_UPLOAD_BYTES = 25 * 1024 * 1024;
 const VIDEO_UPLOAD_DIR = process.env.DIGIFOX_UPLOAD_DIR || path.join(__dirname, 'uploads', 'videos');
+const NOTE_UPLOAD_DIR = process.env.DIGIFOX_NOTE_UPLOAD_DIR || path.join(__dirname, 'uploads', 'notes');
 const REGISTERED_USERS_FILE = path.join(os.tmpdir(), 'digifox-neo-registered-users.json');
 const OTP_STORE_FILE = path.join(os.tmpdir(), 'digifox-neo-otp-store.json');
 const COURSE_VIDEOS_FILE = path.join(os.tmpdir(), 'digifox-neo-course-videos.json');
 const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.ogv', '.mov', '.m4v', '.mkv']);
+const ALLOWED_NOTE_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.txt', '.md', '.csv', '.zip']);
+const NOTE_MIME_BY_EXT = {
+  '.pdf': 'application/pdf',
+  '.doc': 'application/msword',
+  '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.ppt': 'application/vnd.ms-powerpoint',
+  '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.csv': 'text/csv; charset=utf-8',
+  '.zip': 'application/zip'
+};
 const VIDEO_MIME_BY_EXT = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
@@ -622,6 +636,8 @@ let collegeMous = loadSqliteCollection('collegeMous', []);
 let evaluatorRemarks = loadSqliteCollection('evaluatorRemarks', []);
 let serviceEnquiries = loadSqliteCollection('serviceEnquiries', []);
 let attendanceRecords = loadSqliteCollection('attendanceRecords', []);
+let exams = loadSqliteCollection('exams', []);
+let courseNotes = loadSqliteCollection('courseNotes', []);
 let auditLogs = loadSqliteCollection('auditLogs', [
   {
     id: 1,
@@ -745,6 +761,8 @@ function persistAllCollections() {
   saveSqliteCollection('auditLogs', auditLogs);
   saveSqliteCollection('courseVideos', courseVideos);
   saveSqliteCollection('attendanceRecords', attendanceRecords);
+  saveSqliteCollection('exams', exams);
+  saveSqliteCollection('courseNotes', courseNotes);
 }
 
 function canManageCourse(user, courseId) {
@@ -953,7 +971,14 @@ const server = http.createServer((req, res) => {
     req.method === 'POST' &&
     pathname.startsWith('/api/v1/admin/internships/') &&
     pathname.endsWith('/videos/upload');
-  const effectiveMaxBytes = isVideoUploadRoute ? MAX_VIDEO_UPLOAD_BYTES : MAX_BODY_BYTES;
+  const isNoteUploadRoute =
+    req.method === 'POST' &&
+    pathname === '/api/v1/teacher/notes/upload';
+  const effectiveMaxBytes = isVideoUploadRoute
+    ? MAX_VIDEO_UPLOAD_BYTES
+    : isNoteUploadRoute
+    ? MAX_NOTE_UPLOAD_BYTES
+    : MAX_BODY_BYTES;
 
   let bodyBytes = 0;
   const chunks = [];
@@ -1785,6 +1810,65 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, `Daily log #${logId} deleted`);
     }
 
+    if (pathname === '/api/v1/student/exams' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+      const myCourseIds = new Set(
+        enrollments.filter(e => e.user?.id === currentUser.id).map(e => e.internship?.id).filter(Boolean)
+      );
+      const list = currentUser.role === 'ROLE_ADMIN'
+        ? exams
+        : exams.filter(ex => myCourseIds.has(ex.courseId));
+      return sendJson(req, res, 200, true, 'Scheduled exams retrieved', list);
+    }
+
+    if (pathname === '/api/v1/student/notes' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+      const myCourseIds = new Set(
+        enrollments.filter(e => e.user?.id === currentUser.id).map(e => e.internship?.id).filter(Boolean)
+      );
+      const list = currentUser.role === 'ROLE_ADMIN'
+        ? courseNotes
+        : courseNotes.filter(n => myCourseIds.has(n.courseId));
+      return sendJson(req, res, 200, true, 'Course notes and documents retrieved', list);
+    }
+
+    if (/^\/api\/v1\/notes\/\d+\/download$/.test(pathname) && req.method === 'GET') {
+      const tokenOverride = parsedUrl.query?.token ? String(parsedUrl.query.token) : null;
+      const currentUser = getCurrentUser(req, tokenOverride);
+      if (!currentUser) {
+        return sendJson(req, res, 401, false, 'Authentication required to download course documents.');
+      }
+      const noteId = parseInt(pathname.match(/^\/api\/v1\/notes\/(\d+)\/download$/)[1], 10);
+      const note = courseNotes.find(n => n.id === noteId);
+      if (!note || !note.fileName) {
+        return sendJson(req, res, 404, false, 'Document file not found.');
+      }
+      if (currentUser.role === 'ROLE_TEACHER' && !canManageCourse(currentUser, note.courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course document.');
+      }
+      if (currentUser.role === 'ROLE_STUDENT') {
+        const isEnrolled = enrollments.some(e => e.user?.id === currentUser.id && e.internship?.id === note.courseId);
+        if (!isEnrolled) {
+          return sendJson(req, res, 403, false, 'Enroll in this course to download its shared documents.');
+        }
+      }
+      const filePath = path.join(NOTE_UPLOAD_DIR, path.basename(note.fileName));
+      if (!fs.existsSync(filePath)) {
+        return sendJson(req, res, 404, false, 'Stored document file is missing on server.');
+      }
+      const safeName = (note.originalFileName || note.fileName).replace(/["\r\n]/g, '');
+      res.writeHead(200, {
+        ...getCorsHeaders(req),
+        'Content-Type': note.mimeType || 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${safeName}"`,
+        'Cache-Control': 'private, no-store'
+      });
+      fs.createReadStream(filePath).pipe(res);
+      return;
+    }
+
     // =======================================================================
     // 4. EVALUATOR AUDIT CONSOLE & EVALUATION REMARKS CRUD
     // =======================================================================
@@ -1958,7 +2042,9 @@ const server = http.createServer((req, res) => {
         enrollments: cohortEnrollments,
         logs: cohortLogs,
         remarks: evaluatorRemarks.filter(r => cohortEnrollmentIds.has(r.enrollmentId)),
-        attendance: attendanceRecords.filter(a => a.targetRole === 'ROLE_STUDENT' && (!a.courseId || courseIdSet.has(a.courseId)))
+        attendance: attendanceRecords.filter(a => a.targetRole === 'ROLE_STUDENT' && (!a.courseId || courseIdSet.has(a.courseId))),
+        exams: exams.filter(ex => courseIdSet.has(ex.courseId)),
+        notes: courseNotes.filter(n => courseIdSet.has(n.courseId))
       });
     }
 
@@ -2102,6 +2188,338 @@ const server = http.createServer((req, res) => {
       }
       recordAudit(action === 'approve' ? 'FACULTY_LOG_APPROVED' : 'FACULTY_LOG_REJECTED', currentUser, `Work log #${logId}`, req);
       return sendJson(req, res, 200, true, `Work log #${logId} ${log.approvalStatus.toLowerCase()}`, log);
+    }
+
+    if (pathname.startsWith('/api/v1/teacher/students/') && pathname.endsWith('/profile') && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const targetUser = users.find(u => u.id === targetId && u.role === 'ROLE_STUDENT');
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'Student account not found.');
+      }
+
+      if (currentUser.role === 'ROLE_TEACHER') {
+        const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+        const hasStudent = enrollments.some(
+          e => e.user?.id === targetId && (assignedIds.length === 0 || assignedIds.includes(e.internship?.id))
+        );
+        if (!hasStudent) {
+          return sendJson(req, res, 403, false, 'Access denied: Student is not enrolled in your assigned courses.');
+        }
+      }
+
+      if (parsedBody.name && String(parsedBody.name).trim().length >= 2) {
+        targetUser.name = String(parsedBody.name).trim();
+      }
+      if (parsedBody.phone !== undefined) targetUser.phone = String(parsedBody.phone || '').trim();
+      if (parsedBody.organizationOrCollege !== undefined) targetUser.organizationOrCollege = String(parsedBody.organizationOrCollege || '').trim();
+      if (parsedBody.enrollmentNumber !== undefined) targetUser.enrollmentNumber = String(parsedBody.enrollmentNumber || '').trim();
+      if (parsedBody.githubUrl !== undefined) targetUser.githubUrl = String(parsedBody.githubUrl || '').trim();
+      if (parsedBody.linkedinUrl !== undefined) targetUser.linkedinUrl = String(parsedBody.linkedinUrl || '').trim();
+      if (parsedBody.bio !== undefined) targetUser.bio = String(parsedBody.bio || '').trim();
+      if (parsedBody.mentorNotes !== undefined) targetUser.mentorNotes = String(parsedBody.mentorNotes || '').trim();
+
+      enrollments.forEach((e) => {
+        if (e.user?.id === targetId) {
+          e.user = {
+            ...e.user,
+            name: targetUser.name,
+            phone: targetUser.phone,
+            organizationOrCollege: targetUser.organizationOrCollege,
+            enrollmentNumber: targetUser.enrollmentNumber
+          };
+        }
+      });
+
+      saveSqliteCollection('users', users);
+      saveSqliteCollection('enrollments', enrollments);
+      recordAudit('TEACHER_STUDENT_PROFILE_UPDATED', currentUser, `Updated student profile #${targetId} (${targetUser.email})`, req);
+      return sendJson(req, res, 200, true, `Student profile updated for ${targetUser.name}`, sanitizeUser(targetUser));
+    }
+
+    if (/^\/api\/v1\/teacher\/enrollments\/\d+\/progress$/.test(pathname) && req.method === 'PATCH') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const enrollmentId = parseInt(pathname.match(/^\/api\/v1\/teacher\/enrollments\/(\d+)\/progress$/)[1], 10);
+      const enr = enrollments.find(e => e.id === enrollmentId);
+      if (!enr) {
+        return sendJson(req, res, 404, false, 'Enrollment record not found.');
+      }
+      if (!canManageCourse(currentUser, enr.internship?.id)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only update progress for assigned courses.');
+      }
+
+      const course = internships.find(c => c.id === enr.internship?.id);
+      const validModuleIds = new Set((course?.modules || []).map(m => m.id));
+      if (Array.isArray(parsedBody.completedModuleIds)) {
+        enr.completedModuleIds = parsedBody.completedModuleIds.filter(id => validModuleIds.has(id));
+      }
+      if (parsedBody.status && ['ENROLLED', 'ACTIVE', 'COMPLETED'].includes(String(parsedBody.status).toUpperCase())) {
+        enr.status = String(parsedBody.status).toUpperCase();
+      }
+      if (parsedBody.attendancePercentage !== undefined && !Number.isNaN(Number(parsedBody.attendancePercentage))) {
+        const pct = Math.max(0, Math.min(100, Number(parsedBody.attendancePercentage)));
+        enr.attendancePercentage = parseFloat(pct.toFixed(2));
+      }
+      if (parsedBody.mentorRemarks !== undefined) {
+        enr.mentorRemarks = String(parsedBody.mentorRemarks || '').trim();
+      }
+      const totalMods = (course?.modules || []).length;
+      if (totalMods > 0 && (enr.completedModuleIds || []).length >= totalMods && enr.status !== 'COMPLETED') {
+        enr.status = 'COMPLETED';
+      }
+
+      saveSqliteCollection('enrollments', enrollments);
+      recordAudit('TEACHER_PROGRESS_UPDATED', currentUser, `Updated progress for enrollment #${enrollmentId}`, req);
+      return sendJson(req, res, 200, true, `Updated student progress for ${enr.user?.name || 'Student'}`, enr);
+    }
+
+    // Teacher Exam Scheduling CRUD
+    if (pathname === '/api/v1/teacher/exams' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+      const list = currentUser.role === 'ROLE_ADMIN'
+        ? exams
+        : exams.filter(ex => canManageCourse(currentUser, ex.courseId));
+      return sendJson(req, res, 200, true, 'Exams retrieved', list);
+    }
+
+    if (pathname === '/api/v1/teacher/exams' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(parsedBody.courseId, 10);
+      const title = String(parsedBody.title || '').trim();
+      const examDate = String(parsedBody.examDate || '').trim();
+      if (!courseId || title.length < 2 || !examDate) {
+        return sendJson(req, res, 400, false, 'Course, exam title, and exam date are required.');
+      }
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only schedule exams for assigned courses.');
+      }
+      const course = internships.find(c => c.id === courseId);
+      if (!course) {
+        return sendJson(req, res, 404, false, 'Course track not found.');
+      }
+
+      const maxExamId = exams.reduce((max, ex) => Math.max(max, ex.id || 0), 0);
+      const created = {
+        id: maxExamId + 1,
+        courseId,
+        courseTitle: course.title,
+        title,
+        examType: String(parsedBody.examType || 'Assessment').trim(),
+        examDate,
+        startTime: String(parsedBody.startTime || '10:00').trim(),
+        durationMinutes: Math.max(10, parseInt(parsedBody.durationMinutes, 10) || 60),
+        maxMarks: Math.max(1, parseInt(parsedBody.maxMarks, 10) || 100),
+        venueOrLink: String(parsedBody.venueOrLink || 'Online Proctored Portal').trim(),
+        instructions: String(parsedBody.instructions || '').trim(),
+        status: 'SCHEDULED',
+        scheduledBy: currentUser.name,
+        createdAt: new Date().toISOString()
+      };
+      exams.unshift(created);
+      saveSqliteCollection('exams', exams);
+      recordAudit('EXAM_SCHEDULED', currentUser, `Scheduled "${created.title}" for ${course.title} on ${examDate}`, req);
+      return sendJson(req, res, 201, true, `Exam "${created.title}" scheduled for ${examDate}`, created);
+    }
+
+    if (/^\/api\/v1\/teacher\/exams\/\d+$/.test(pathname) && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const examId = parseInt(pathname.match(/^\/api\/v1\/teacher\/exams\/(\d+)$/)[1], 10);
+      const exam = exams.find(ex => ex.id === examId);
+      if (!exam) return sendJson(req, res, 404, false, 'Exam not found.');
+      if (!canManageCourse(currentUser, exam.courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course exam.');
+      }
+
+      if (parsedBody.title && String(parsedBody.title).trim().length >= 2) exam.title = String(parsedBody.title).trim();
+      if (parsedBody.examType) exam.examType = String(parsedBody.examType).trim();
+      if (parsedBody.examDate) exam.examDate = String(parsedBody.examDate).trim();
+      if (parsedBody.startTime !== undefined) exam.startTime = String(parsedBody.startTime || '').trim();
+      if (parsedBody.durationMinutes !== undefined) exam.durationMinutes = Math.max(10, parseInt(parsedBody.durationMinutes, 10) || exam.durationMinutes);
+      if (parsedBody.maxMarks !== undefined) exam.maxMarks = Math.max(1, parseInt(parsedBody.maxMarks, 10) || exam.maxMarks);
+      if (parsedBody.venueOrLink !== undefined) exam.venueOrLink = String(parsedBody.venueOrLink || '').trim();
+      if (parsedBody.instructions !== undefined) exam.instructions = String(parsedBody.instructions || '').trim();
+      if (parsedBody.status && ['SCHEDULED', 'COMPLETED', 'CANCELLED'].includes(String(parsedBody.status).toUpperCase())) {
+        exam.status = String(parsedBody.status).toUpperCase();
+      }
+      exam.updatedAt = new Date().toISOString();
+      saveSqliteCollection('exams', exams);
+      recordAudit('EXAM_UPDATED', currentUser, `Updated exam #${examId} (${exam.title})`, req);
+      return sendJson(req, res, 200, true, `Exam "${exam.title}" updated`, exam);
+    }
+
+    if (/^\/api\/v1\/teacher\/exams\/\d+$/.test(pathname) && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const examId = parseInt(pathname.match(/^\/api\/v1\/teacher\/exams\/(\d+)$/)[1], 10);
+      const idx = exams.findIndex(ex => ex.id === examId);
+      if (idx === -1) return sendJson(req, res, 404, false, 'Exam not found.');
+      if (!canManageCourse(currentUser, exams[idx].courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course exam.');
+      }
+      const [removed] = exams.splice(idx, 1);
+      saveSqliteCollection('exams', exams);
+      recordAudit('EXAM_DELETED', currentUser, `Removed exam "${removed.title}"`, req);
+      return sendJson(req, res, 200, true, `Exam "${removed.title}" removed`);
+    }
+
+    // Teacher Document & Note Sharing CRUD
+    if (pathname === '/api/v1/teacher/notes' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+      const list = currentUser.role === 'ROLE_ADMIN'
+        ? courseNotes
+        : courseNotes.filter(n => canManageCourse(currentUser, n.courseId));
+      return sendJson(req, res, 200, true, 'Shared course notes retrieved', list);
+    }
+
+    if (pathname === '/api/v1/teacher/notes/upload' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const contentType = req.headers['content-type'] || '';
+      if (!contentType.includes('multipart/form-data')) {
+        return sendJson(req, res, 400, false, 'Multipart form data is required to upload a document.');
+      }
+      const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+      const uploadedFile = parsedForm?.files?.file || parsedForm?.files?.document;
+      const courseId = parseInt(parsedForm?.fields?.courseId, 10);
+      const title = String(parsedForm?.fields?.title || '').trim();
+
+      if (!courseId || !uploadedFile || !uploadedFile.buffer || uploadedFile.buffer.length === 0) {
+        return sendJson(req, res, 400, false, 'Course and document file are required.');
+      }
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only share documents for assigned courses.');
+      }
+      const course = internships.find(c => c.id === courseId);
+      if (!course) return sendJson(req, res, 404, false, 'Course track not found.');
+
+      const originalFileName = uploadedFile.filename || 'document.pdf';
+      const ext = (path.extname(originalFileName) || '.pdf').toLowerCase();
+      if (!ALLOWED_NOTE_EXTENSIONS.has(ext)) {
+        return sendJson(req, res, 400, false, 'Unsupported file type. Allowed: PDF, DOC, DOCX, PPT, PPTX, TXT, MD, CSV, ZIP.');
+      }
+
+      fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
+      const safeBase = path.basename(originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'note';
+      const storedFileName = `note-${courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+      fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), uploadedFile.buffer);
+
+      const maxNoteId = courseNotes.reduce((max, n) => Math.max(max, n.id || 0), 0);
+      const created = {
+        id: maxNoteId + 1,
+        courseId,
+        courseTitle: course.title,
+        title: title || path.basename(originalFileName, ext).replace(/[-_]+/g, ' '),
+        category: String(parsedForm.fields.category || 'Lecture Notes').trim(),
+        content: String(parsedForm.fields.content || '').trim(),
+        resourceUrl: null,
+        sourceType: 'UPLOAD',
+        fileName: storedFileName,
+        originalFileName,
+        mimeType: NOTE_MIME_BY_EXT[ext] || uploadedFile.contentType || 'application/octet-stream',
+        fileSizeBytes: uploadedFile.buffer.length,
+        sharedBy: currentUser.name,
+        createdAt: new Date().toISOString()
+      };
+      courseNotes.unshift(created);
+      saveSqliteCollection('courseNotes', courseNotes);
+      recordAudit('COURSE_NOTE_UPLOADED', currentUser, `Shared file "${created.title}" to ${course.title}`, req);
+      return sendJson(req, res, 201, true, `Document "${created.title}" shared with ${course.title}`, created);
+    }
+
+    if (pathname === '/api/v1/teacher/notes' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const courseId = parseInt(parsedBody.courseId, 10);
+      const title = String(parsedBody.title || '').trim();
+      const content = String(parsedBody.content || '').trim();
+      const resourceUrl = String(parsedBody.resourceUrl || '').trim();
+      if (!courseId || title.length < 2 || (!content && !resourceUrl)) {
+        return sendJson(req, res, 400, false, 'Course, note title, and either note content or resource URL are required.');
+      }
+      if (!canManageCourse(currentUser, courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied: Teachers may only share notes for assigned courses.');
+      }
+      const course = internships.find(c => c.id === courseId);
+      if (!course) return sendJson(req, res, 404, false, 'Course track not found.');
+
+      const maxNoteId = courseNotes.reduce((max, n) => Math.max(max, n.id || 0), 0);
+      const created = {
+        id: maxNoteId + 1,
+        courseId,
+        courseTitle: course.title,
+        title,
+        category: String(parsedBody.category || 'Lecture Notes').trim(),
+        content,
+        resourceUrl: resourceUrl || null,
+        sourceType: resourceUrl ? 'LINK' : 'TEXT_NOTE',
+        fileName: null,
+        originalFileName: null,
+        mimeType: null,
+        fileSizeBytes: 0,
+        sharedBy: currentUser.name,
+        createdAt: new Date().toISOString()
+      };
+      courseNotes.unshift(created);
+      saveSqliteCollection('courseNotes', courseNotes);
+      recordAudit('COURSE_NOTE_SHARED', currentUser, `Shared note "${created.title}" to ${course.title}`, req);
+      return sendJson(req, res, 201, true, `Note "${created.title}" shared with ${course.title}`, created);
+    }
+
+    if (/^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname) && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const noteId = parseInt(pathname.match(/^\/api\/v1\/teacher\/notes\/(\d+)$/)[1], 10);
+      const note = courseNotes.find(n => n.id === noteId);
+      if (!note) return sendJson(req, res, 404, false, 'Shared note not found.');
+      if (!canManageCourse(currentUser, note.courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course note.');
+      }
+
+      if (parsedBody.title && String(parsedBody.title).trim().length >= 2) note.title = String(parsedBody.title).trim();
+      if (parsedBody.category) note.category = String(parsedBody.category).trim();
+      if (parsedBody.content !== undefined) note.content = String(parsedBody.content || '').trim();
+      if (parsedBody.resourceUrl !== undefined) note.resourceUrl = String(parsedBody.resourceUrl || '').trim() || null;
+      note.updatedAt = new Date().toISOString();
+      saveSqliteCollection('courseNotes', courseNotes);
+      recordAudit('COURSE_NOTE_UPDATED', currentUser, `Updated note #${noteId}`, req);
+      return sendJson(req, res, 200, true, `Note "${note.title}" updated`, note);
+    }
+
+    if (/^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname) && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const noteId = parseInt(pathname.match(/^\/api\/v1\/teacher\/notes\/(\d+)$/)[1], 10);
+      const idx = courseNotes.findIndex(n => n.id === noteId);
+      if (idx === -1) return sendJson(req, res, 404, false, 'Shared note not found.');
+      if (!canManageCourse(currentUser, courseNotes[idx].courseId)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course note.');
+      }
+      const [removed] = courseNotes.splice(idx, 1);
+      if (removed.fileName) {
+        try {
+          const p = path.join(NOTE_UPLOAD_DIR, path.basename(removed.fileName));
+          if (fs.existsSync(p)) fs.unlinkSync(p);
+        } catch (e) {}
+      }
+      saveSqliteCollection('courseNotes', courseNotes);
+      recordAudit('COURSE_NOTE_DELETED', currentUser, `Removed note "${removed.title}"`, req);
+      return sendJson(req, res, 200, true, `Note "${removed.title}" removed`);
     }
 
     // =========================================================================

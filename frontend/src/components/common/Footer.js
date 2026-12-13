@@ -221,7 +221,7 @@ const Footer = () => {
             </div>
           </div>
           <p className="text-[11px] text-slate-500 text-center md:text-left leading-relaxed">
-            Cookie &amp; Storage Notice: We use strictly necessary browser storage for portal authentication (<code className="text-slate-400">digifox_token</code>) and consent state, plus optional preference/diagnostic storage only when enabled in Cookie Preferences.
+            Cookie Notice: We use strictly necessary browser storage to keep portal sessions secure and remember your consent preferences, with optional preference and diagnostic storage active only when you opt in.
           </p>
         </div>
       </Reveal3DSection>

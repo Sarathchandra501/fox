@@ -79,7 +79,10 @@ const Navbar = () => {
         <div className="flex items-center justify-between h-16 sm:h-[72px] gap-4">
           {/* Brand Logo */}
           <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} className="shrink-0">
-            <Link to={isAuthenticated ? dashboardPath : '/'} className="flex items-center gap-3 group">
+            <Link
+              to={isAuthenticated ? dashboardPath : '/'}
+              className="flex items-center gap-3 group"
+            >
               <img
                 src="/digifox-icon.jpg"
                 alt="DigiFox Neo"
@@ -186,14 +189,15 @@ const Navbar = () => {
 
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
+                  whileHover={{ scale: 1.03 }}
+                  whileTap={{ scale: 0.97 }}
                   onClick={handleLogout}
-                  className="h-9 w-9 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 inline-flex items-center justify-center transition"
+                  className="h-9 px-3 rounded-lg border border-white/15 bg-white/[0.04] text-slate-200 hover:text-white hover:bg-red-500/15 hover:border-red-400/40 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer"
                   title="Sign Out"
                   aria-label="Sign Out"
                 >
-                  <LogOut className="w-4 h-4" />
+                  <LogOut className="w-3.5 h-3.5 text-[#e0a648]" />
+                  <span>Sign Out</span>
                 </motion.button>
               </div>
             ) : (
@@ -221,6 +225,18 @@ const Navbar = () => {
 
           {/* Mobile Controls */}
           <div className="flex items-center gap-2 lg:hidden">
+            {isAuthenticated && (
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.94 }}
+                onClick={handleLogout}
+                className="h-9 px-2.5 rounded-lg border border-white/15 bg-white/[0.04] text-slate-100 hover:bg-red-500/20 text-xs font-semibold inline-flex items-center gap-1.5 transition"
+                aria-label="Sign Out"
+              >
+                <LogOut className="w-3.5 h-3.5 text-[#e0a648]" />
+                <span>Sign Out</span>
+              </motion.button>
+            )}
             <motion.button
               type="button"
               whileTap={{ scale: 0.92 }}
