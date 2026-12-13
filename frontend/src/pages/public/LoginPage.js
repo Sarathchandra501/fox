@@ -6,6 +6,7 @@ import api from '../../services/api';
 import OtpCodeInput from '../../components/common/OtpCodeInput';
 import { readPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
 import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
+import { hyphenateCode } from '../../utils/formatters';
 import {
   LogIn,
   Lock,
@@ -104,7 +105,7 @@ const getPasswordStrength = (pwd) => {
 };
 
 const LoginPage = () => {
-  const { login, isAuthenticated, user, isAdmin, isTeacher, isEvaluator, logout } = useAuth();
+  const { login, completeSession, isAuthenticated, user, isAdmin, isTeacher, isEvaluator, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -175,6 +176,33 @@ const LoginPage = () => {
     setPendingVerifyOtp('');
   };
 
+  const navigateToAuthenticatedPortal = (role) => {
+    const requestedPath = location.state?.from?.pathname;
+    if (role === 'ROLE_STUDENT' && pendingEnrollCourse?.id) {
+      navigate('/student/dashboard', {
+        replace: true,
+        state: { openCourseRegistrationId: pendingEnrollCourse.id }
+      });
+    } else if (
+      requestedPath &&
+      (requestedPath === '/grievance' ||
+        role === 'ROLE_ADMIN' ||
+        (role === 'ROLE_TEACHER' && requestedPath.startsWith('/teacher')) ||
+        (role === 'ROLE_EVALUATOR' && requestedPath.startsWith('/evaluator')) ||
+        (role === 'ROLE_STUDENT' && requestedPath.startsWith('/student')))
+    ) {
+      navigate(requestedPath, { replace: true });
+    } else if (role === 'ROLE_ADMIN') {
+      navigate('/admin/dashboard', { replace: true });
+    } else if (role === 'ROLE_TEACHER') {
+      navigate('/teacher/dashboard', { replace: true });
+    } else if (role === 'ROLE_EVALUATOR') {
+      navigate('/evaluator/dashboard', { replace: true });
+    } else {
+      navigate('/student/dashboard', { replace: true });
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -190,30 +218,7 @@ const LoginPage = () => {
     setSubmitting(false);
 
     if (result.success) {
-      const requestedPath = location.state?.from?.pathname;
-      if (result.role === 'ROLE_STUDENT' && pendingEnrollCourse?.id) {
-        navigate('/student/dashboard', {
-          replace: true,
-          state: { openCourseRegistrationId: pendingEnrollCourse.id }
-        });
-      } else if (
-        requestedPath &&
-        (requestedPath === '/grievance' ||
-          result.role === 'ROLE_ADMIN' ||
-          (result.role === 'ROLE_TEACHER' && requestedPath.startsWith('/teacher')) ||
-          (result.role === 'ROLE_EVALUATOR' && requestedPath.startsWith('/evaluator')) ||
-          (result.role === 'ROLE_STUDENT' && requestedPath.startsWith('/student')))
-      ) {
-        navigate(requestedPath, { replace: true });
-      } else if (result.role === 'ROLE_ADMIN') {
-        navigate('/admin/dashboard', { replace: true });
-      } else if (result.role === 'ROLE_TEACHER') {
-        navigate('/teacher/dashboard', { replace: true });
-      } else if (result.role === 'ROLE_EVALUATOR') {
-        navigate('/evaluator/dashboard', { replace: true });
-      } else {
-        navigate('/student/dashboard', { replace: true });
-      }
+      navigateToAuthenticatedPortal(result.role);
     } else if (result.requiresVerification) {
       setPendingVerifyEmail(result.email || email.trim());
       setPendingVerifyOtp('');
@@ -355,7 +360,15 @@ const LoginPage = () => {
         email: pendingVerifyEmail.trim(),
         otp: cleanOtp
       });
-      const activatedRole = res.data?.data?.role;
+      const verifiedPayload = res.data?.data;
+      if (verifiedPayload?.token) {
+        const sess = completeSession(verifiedPayload);
+        if (sess.success) {
+          navigateToAuthenticatedPortal(sess.role);
+          return;
+        }
+      }
+      const activatedRole = verifiedPayload?.role;
       if (activatedRole) {
         setSelectedRoleCode(activatedRole);
       }
@@ -781,7 +794,7 @@ const LoginPage = () => {
                       </span>
                       <p className="text-slate-200">
                         Account verified for <strong className="text-white">{recoveryAccountInfo?.email || recoveryEmail}</strong>
-                        {recoveryAccountInfo?.role ? ` (${recoveryAccountInfo.role})` : ''}. Enter the 6-digit OTP from your email.
+                        {recoveryAccountInfo?.role ? ` (${hyphenateCode(recoveryAccountInfo.role)})` : ''}. Enter the 6-digit OTP from your email.
                       </p>
                     </div>
 

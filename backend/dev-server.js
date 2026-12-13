@@ -185,6 +185,7 @@ const ROLE_METADATA = {
     permissions: [
       'EVALUATOR_DASHBOARD_READ',
       'STUDENT_PROGRESS_AUDIT',
+      'COLLEGE_ATTENDANCE_TRACK',
       'COURSES_PATHWAYS_INSPECT',
       'EVALUATION_REMARKS_CRUD',
       'MOUS_INSPECT',
@@ -212,12 +213,33 @@ const ROLE_METADATA = {
   }
 };
 
+function generateStrongRandomPassword(length = 14) {
+  const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  const lower = 'abcdefghijkmnopqrstuvwxyz';
+  const digits = '23456789';
+  const symbols = '@#$!%*?';
+  const all = upper + lower + digits + symbols;
+  const pick = (pool) => pool[crypto.randomInt(0, pool.length)];
+  const chars = [pick(upper), pick(lower), pick(digits), pick(symbols)];
+  while (chars.length < Math.max(12, length)) {
+    chars.push(pick(all));
+  }
+  for (let i = chars.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(0, i + 1);
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+  return chars.join('');
+}
+
 function sanitizeUser(user) {
   if (!user) return null;
   const { passwordHash: _ignored, ...safe } = user;
   const meta = ROLE_METADATA[safe.role] || {};
   return {
     ...safe,
+    mustChangePassword: Boolean(safe.mustChangePassword),
     roleTitle: meta.title || safe.role,
     department: meta.department || 'Portal Member',
     responsibilities: meta.responsibilities || [],
@@ -271,7 +293,7 @@ function getCurrentUser(req, tokenOverride = null) {
   }
 }
 
-function requireAuth(req, res, allowedRoles = []) {
+function requireAuth(req, res, allowedRoles = [], options = {}) {
   const currentUser = getCurrentUser(req);
   if (!currentUser) {
     sendJson(req, res, 401, false, 'Authentication required. Please sign in with valid credentials.');
@@ -279,6 +301,17 @@ function requireAuth(req, res, allowedRoles = []) {
   }
   if (currentUser.status !== 'ACTIVE') {
     sendJson(req, res, 403, false, `Account is ${currentUser.status}. Please contact corporate administrator.`);
+    return null;
+  }
+  if (!options.allowPendingPasswordChange && currentUser.mustChangePassword) {
+    sendJson(
+      req,
+      res,
+      403,
+      false,
+      'First-login password update required. Change your temporary password before accessing your responsibilities.',
+      { passwordChangeRequired: true }
+    );
     return null;
   }
   if (allowedRoles.length > 0 && !allowedRoles.includes(currentUser.role)) {
@@ -1218,9 +1251,45 @@ const server = http.createServer((req, res) => {
       // 3. STUDENT PORTAL & AUTH PROFILE
       // =======================================================================
     if (pathname === '/api/v1/auth/me' && req.method === 'GET') {
-      const currentUser = requireAuth(req, res);
+      const currentUser = requireAuth(req, res, [], { allowPendingPasswordChange: true });
       if (!currentUser) return;
       return sendJson(req, res, 200, true, 'Authenticated user profile', sanitizeUser(currentUser));
+    }
+
+    if (pathname === '/api/v1/auth/change-password' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, [], { allowPendingPasswordChange: true });
+      if (!currentUser) return;
+
+      const currentPassword = parsedBody.currentPassword || '';
+      const newPassword = parsedBody.newPassword || '';
+      const confirmPassword = parsedBody.confirmPassword || '';
+
+      if (!currentPassword || !verifyPassword(currentPassword, currentUser.passwordHash)) {
+        return sendJson(req, res, 400, false, 'Current password is incorrect. Please check and try again.');
+      }
+      if (!newPassword || newPassword.length < 8) {
+        return sendJson(req, res, 400, false, 'New password must be at least 8 characters long.');
+      }
+      if (newPassword === currentPassword) {
+        return sendJson(req, res, 400, false, 'Please choose a new password different from your temporary password.');
+      }
+      if (newPassword !== confirmPassword) {
+        return sendJson(req, res, 400, false, 'New password and Confirm Password do not match.');
+      }
+
+      currentUser.passwordHash = hashPassword(newPassword);
+      currentUser.mustChangePassword = false;
+      currentUser.passwordUpdatedByUser = true;
+      currentUser.passwordUpdatedAt = new Date().toISOString();
+      persistCustomUsers(users);
+      recordAudit('FIRST_LOGIN_PASSWORD_UPDATED', currentUser, 'User changed temporary password to permanent password', req);
+      void sendPasswordResetSuccessEmail({ name: currentUser.name, email: currentUser.email, role: currentUser.role });
+
+      return sendJson(req, res, 200, true, 'Password updated successfully! Portal responsibilities unlocked.', {
+        token: signJwtToken(currentUser),
+        type: 'Bearer',
+        ...sanitizeUser(currentUser)
+      });
     }
 
     if (pathname === '/api/v1/auth/me' && req.method === 'PUT') {
@@ -1372,7 +1441,11 @@ const server = http.createServer((req, res) => {
         organizationOrCollege: user.organizationOrCollege
       });
 
-      return sendJson(req, res, 200, true, 'Email verified successfully! Your account is now active and ready to sign in.', sanitizeUser(user));
+      return sendJson(req, res, 200, true, 'Email verified successfully! Your account is now active.', {
+        token: signJwtToken(user),
+        type: 'Bearer',
+        ...sanitizeUser(user)
+      });
     }
 
     if (pathname === '/api/v1/auth/resend-otp' && req.method === 'POST') {
@@ -1522,6 +1595,8 @@ const server = http.createServer((req, res) => {
 
       user.passwordHash = hashPassword(newPassword);
       user.passwordUpdatedByUser = true;
+      user.passwordUpdatedAt = new Date().toISOString();
+      user.mustChangePassword = false;
       if (user.status === 'PENDING_VERIFICATION') {
         user.status = 'ACTIVE';
         user.emailVerified = true;
@@ -1994,25 +2069,53 @@ const server = http.createServer((req, res) => {
     }
 
     // =======================================================================
-    // 4. EVALUATOR AUDIT CONSOLE & EVALUATION REMARKS CRUD
+    // 4. EVALUATOR AUDIT CONSOLE, ATTENDANCE TRACKING & REMARKS CRUD
     // =======================================================================
+    const getEvaluatorAssignedCollege = (userObj) => {
+      if (!userObj || userObj.role !== 'ROLE_EVALUATOR') return '';
+      const raw = String(userObj.assignedCollege || userObj.organizationOrCollege || '').trim();
+      const upper = raw.toUpperCase();
+      if (!raw || upper === 'ALL' || upper === 'ALL PARTNER COLLEGES' || upper === 'DIGIFOX NEO TECHNOLOGIES') {
+        return '';
+      }
+      return raw;
+    };
+
+    const matchesEvaluatorCollege = (evaluatorCollege, studentCollege) => {
+      if (!evaluatorCollege) return true;
+      const a = evaluatorCollege.trim().toLowerCase();
+      const b = String(studentCollege || '').trim().toLowerCase();
+      if (!b) return false;
+      if (a === b) return true;
+      return (a.length >= 4 && b.includes(a)) || (b.length >= 4 && a.includes(b));
+    };
+
     if (pathname === '/api/v1/evaluator/summary' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
       if (!currentUser) return;
 
-      const studentUsers = users.filter((u) => u.role === 'ROLE_STUDENT');
-      const activeCount = enrollments.filter((e) => e.status === 'IN_PROGRESS').length;
-      const completedCount = enrollments.filter((e) => e.status === 'COMPLETED').length;
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser);
+      const studentUsers = users.filter(
+        (u) => u.role === 'ROLE_STUDENT' && matchesEvaluatorCollege(assignedCollege, u.organizationOrCollege)
+      );
+      const scopedEnrollments = enrollments.filter((e) =>
+        matchesEvaluatorCollege(assignedCollege, e.user?.organizationOrCollege)
+      );
+      const scopedEnrollmentIds = new Set(scopedEnrollments.map((e) => e.id));
+      const scopedStudentIds = new Set(studentUsers.map((u) => u.id));
+      const activeCount = scopedEnrollments.filter((e) => e.status === 'IN_PROGRESS').length;
+      const completedCount = scopedEnrollments.filter((e) => e.status === 'COMPLETED').length;
       const total = activeCount + completedCount;
       const compRate = total > 0 ? ((completedCount / total) * 100).toFixed(2) : '0.00';
 
-      const recentAudits = enrollments.map((enr) => {
+      const recentAudits = scopedEnrollments.map((enr) => {
         const enrLogs = dailyLogs.filter((l) => l.enrollmentId === enr.id);
         const approvedLogs = enrLogs.filter((l) => l.approvalStatus === 'APPROVED');
         const totalModules = (enr.internship?.modules || []).length;
         const completedModules = (enr.completedModuleIds || []).length;
         return {
           enrollmentId: enr.id,
+          studentId: enr.user?.id,
           studentName: enr.user?.name || 'Registered Student',
           college: enr.user?.organizationOrCollege || 'Institution',
           enrollmentNumber: enr.user?.enrollmentNumber || '',
@@ -2024,20 +2127,152 @@ const server = http.createServer((req, res) => {
           totalModules,
           logsApprovedCount: approvedLogs.length,
           totalHoursLogged: approvedLogs.reduce((sum, l) => sum + (l.hoursLogged || 0), 0),
-          attendancePercentage: enr.attendancePercentage || 0.0,
+          attendancePercentage: enr.attendancePercentage ?? 100,
           certificateId: enr.certificateId || null
         };
       });
 
+      const avgAtt = scopedEnrollments.length > 0
+        ? parseFloat(
+            (
+              scopedEnrollments.reduce((sum, e) => sum + Number(e.attendancePercentage ?? 100), 0) /
+              scopedEnrollments.length
+            ).toFixed(1)
+          )
+        : 100;
+
       return sendJson(req, res, 200, true, 'Evaluator audit summary retrieved', {
+        assignedCollege: assignedCollege || 'All Partner Colleges',
         totalStudentsEnrolled: studentUsers.length,
         activeInternshipsCount: activeCount,
         completedInternshipsCount: completedCount,
         completionRatePercentage: Number(compRate),
-        totalCertificatesIssued: certificates.length,
+        totalCertificatesIssued: certificates.filter((c) => scopedEnrollmentIds.has(c.enrollmentId)).length,
         activeCollegeMous: collegeMous.filter((m) => m.status === 'ACTIVE').length,
-        openGrievancesCount: grievances.filter((g) => g.status !== 'RESOLVED').length,
+        openGrievancesCount: grievances.filter(
+          (g) => g.status !== 'RESOLVED' && (!assignedCollege || scopedStudentIds.has(g.userId))
+        ).length,
+        averageAttendancePercentage: avgAtt,
+        belowThresholdCount: scopedEnrollments.filter((e) => Number(e.attendancePercentage ?? 100) < 75).length,
         recentAudits
+      });
+    }
+
+    if (pathname === '/api/v1/evaluator/attendance' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser);
+      const qCourseId = parsedUrl.query?.courseId && parsedUrl.query.courseId !== 'ALL'
+        ? parseInt(parsedUrl.query.courseId, 10)
+        : null;
+      const qDate = parsedUrl.query?.date ? String(parsedUrl.query.date).trim() : '';
+      const qCompliance = String(parsedUrl.query?.compliance || 'ALL').trim().toUpperCase();
+      const qSearch = String(parsedUrl.query?.search || '').trim().toLowerCase();
+      const qCollege = currentUser.role === 'ROLE_ADMIN' && parsedUrl.query?.college && parsedUrl.query.college !== 'ALL'
+        ? String(parsedUrl.query.college).trim()
+        : assignedCollege;
+
+      const scopedEnrollments = enrollments.filter((enr) => {
+        if (!matchesEvaluatorCollege(qCollege, enr.user?.organizationOrCollege)) return false;
+        if (qCourseId && enr.internship?.id !== qCourseId) return false;
+        if (qSearch) {
+          const hay = `${enr.user?.name || ''} ${enr.user?.email || ''} ${enr.user?.enrollmentNumber || ''} ${enr.user?.organizationOrCollege || ''} ${enr.internship?.title || ''}`.toLowerCase();
+          if (!hay.includes(qSearch)) return false;
+        }
+        return true;
+      });
+
+      const scopedStudentIds = new Set(
+        users
+          .filter((u) => u.role === 'ROLE_STUDENT' && matchesEvaluatorCollege(qCollege, u.organizationOrCollege))
+          .map((u) => u.id)
+      );
+
+      const scopedRecords = attendanceRecords.filter((rec) => {
+        if (rec.targetRole !== 'ROLE_STUDENT') return false;
+        if (qCollege) {
+          const targetUser = users.find((u) => u.id === rec.targetUserId);
+          if (!matchesEvaluatorCollege(qCollege, targetUser?.organizationOrCollege)) return false;
+        }
+        if (qCourseId && rec.courseId !== qCourseId) return false;
+        if (qDate && rec.date !== qDate) return false;
+        if (qSearch) {
+          const hay = `${rec.targetName || ''} ${rec.targetEmail || ''} ${rec.courseTitle || ''} ${rec.remarks || ''}`.toLowerCase();
+          if (!hay.includes(qSearch)) return false;
+        }
+        return true;
+      });
+
+      const studentsLedger = scopedEnrollments
+        .map((enr) => {
+          const stRecords = attendanceRecords.filter(
+            (a) =>
+              a.targetUserId === enr.user?.id &&
+              (!a.courseId || a.courseId === enr.internship?.id) &&
+              (!qDate || a.date === qDate)
+          );
+          const presentCount = stRecords.filter((r) => r.status === 'PRESENT').length;
+          const lateCount = stRecords.filter((r) => r.status === 'LATE').length;
+          const excusedCount = stRecords.filter((r) => r.status === 'EXCUSED').length;
+          const absentCount = stRecords.filter((r) => r.status === 'ABSENT').length;
+          const pct = Number(enr.attendancePercentage ?? 100);
+          return {
+            enrollmentId: enr.id,
+            studentId: enr.user?.id,
+            studentName: enr.user?.name || 'Student',
+            studentEmail: enr.user?.email || '',
+            enrollmentNumber: enr.user?.enrollmentNumber || '',
+            college: enr.user?.organizationOrCollege || 'Institution',
+            courseId: enr.internship?.id,
+            courseTitle: enr.internship?.title || 'Course Track',
+            presentCount,
+            lateCount,
+            excusedCount,
+            absentCount,
+            totalSessions: stRecords.length,
+            attendancePercentage: pct,
+            belowThreshold: pct < 75,
+            lastMarkedDate: stRecords[0]?.date || null,
+            lastStatus: stRecords[0]?.status || null
+          };
+        })
+        .filter((row) => {
+          if (qCompliance === 'LOW') return row.belowThreshold;
+          if (qCompliance === 'COMPLIANT') return !row.belowThreshold;
+          return true;
+        });
+
+      const scopedAlerts = attendanceAlerts.filter((al) => {
+        if (qCollege && !scopedStudentIds.has(al.studentId)) return false;
+        if (qCourseId && al.courseId !== qCourseId) return false;
+        return true;
+      });
+
+      const averagePct = studentsLedger.length > 0
+        ? parseFloat(
+            (
+              studentsLedger.reduce((sum, s) => sum + s.attendancePercentage, 0) / studentsLedger.length
+            ).toFixed(1)
+          )
+        : 100;
+
+      return sendJson(req, res, 200, true, 'College student attendance tracking retrieved', {
+        assignedCollege: qCollege || 'All Partner Colleges',
+        summary: {
+          totalStudents: studentsLedger.length,
+          totalSessions: scopedRecords.length,
+          presentCount: scopedRecords.filter((r) => r.status === 'PRESENT').length,
+          lateCount: scopedRecords.filter((r) => r.status === 'LATE').length,
+          excusedCount: scopedRecords.filter((r) => r.status === 'EXCUSED').length,
+          absentCount: scopedRecords.filter((r) => r.status === 'ABSENT').length,
+          averageAttendancePercentage: averagePct,
+          compliantCount: studentsLedger.filter((s) => !s.belowThreshold).length,
+          belowThresholdCount: studentsLedger.filter((s) => s.belowThreshold).length
+        },
+        students: studentsLedger,
+        records: scopedRecords,
+        alerts: scopedAlerts
       });
     }
 
@@ -2051,8 +2286,18 @@ const server = http.createServer((req, res) => {
       if (!enrollment) {
         return sendJson(req, res, 404, false, 'Enrollment audit record not found.');
       }
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser);
+      if (assignedCollege && !matchesEvaluatorCollege(assignedCollege, enrollment.user?.organizationOrCollege)) {
+        return sendJson(req, res, 403, false, `Access denied: Student belongs to a different institution outside ${assignedCollege}.`);
+      }
       const logs = dailyLogs.filter(l => l.enrollmentId === enrollmentId);
       const remarks = evaluatorRemarks.filter(r => r.enrollmentId === enrollmentId);
+      const studentAttendance = attendanceRecords.filter(
+        a => a.targetUserId === enrollment.user?.id && (!a.courseId || a.courseId === enrollment.internship?.id)
+      );
+      const studentAlerts = attendanceAlerts.filter(
+        al => al.studentId === enrollment.user?.id && (!al.courseId || al.courseId === enrollment.internship?.id)
+      );
       const liveCourse = internships.find(c => c.id === enrollment.internship?.id);
       return sendJson(req, res, 200, true, 'Detailed audit dossier retrieved', {
         enrollment: {
@@ -2060,13 +2305,31 @@ const server = http.createServer((req, res) => {
           internship: liveCourse ? enrichCourse(liveCourse) : enrollment.internship
         },
         logs,
-        remarks
+        remarks,
+        attendanceRecords: studentAttendance,
+        attendanceAlerts: studentAlerts
       });
     }
 
     if (pathname.startsWith('/api/v1/evaluator/remarks') && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_TEACHER', 'ROLE_ADMIN']);
       if (!currentUser) return;
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser);
+      if (assignedCollege) {
+        const allowedEnrollmentIds = new Set(
+          enrollments
+            .filter(e => matchesEvaluatorCollege(assignedCollege, e.user?.organizationOrCollege))
+            .map(e => e.id)
+        );
+        return sendJson(
+          req,
+          res,
+          200,
+          true,
+          'Evaluation remarks retrieved',
+          evaluatorRemarks.filter(r => allowedEnrollmentIds.has(r.enrollmentId))
+        );
+      }
       return sendJson(req, res, 200, true, 'Evaluation remarks retrieved', evaluatorRemarks);
     }
 
@@ -2078,6 +2341,10 @@ const server = http.createServer((req, res) => {
       const enrollment = enrollments.find(e => e.id === enrollmentId);
       if (!enrollment) {
         return sendJson(req, res, 404, false, 'Target student enrollment not found.');
+      }
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser);
+      if (assignedCollege && !matchesEvaluatorCollege(assignedCollege, enrollment.user?.organizationOrCollege)) {
+        return sendJson(req, res, 403, false, `Access denied: Cannot record evaluation remark outside ${assignedCollege}.`);
       }
       if (!parsedBody.remarkText || !parsedBody.remarkText.trim()) {
         return sendJson(req, res, 400, false, 'Evaluation remark text is required.');
@@ -3428,12 +3695,21 @@ const server = http.createServer((req, res) => {
 
       const name = (parsedBody.name || '').trim();
       const email = (parsedBody.email || '').trim();
-      const password = parsedBody.password || '';
+      const rawPassword = parsedBody.password || '';
       const role = (parsedBody.role || '').trim().toUpperCase();
       const allowedRoleList = ['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_STUDENT'];
+      const otpVerificationFirst = role === 'ROLE_EVALUATOR' && (Boolean(parsedBody.otpVerificationFirst) || !rawPassword);
 
-      if (!name || !email || password.length < 8 || !allowedRoleList.includes(role)) {
-        return sendJson(req, res, 400, false, 'Valid name, email, 8+ char password, and valid role are required.');
+      if (!name || !email || !allowedRoleList.includes(role) || (!otpVerificationFirst && rawPassword.length < 8)) {
+        return sendJson(
+          req,
+          res,
+          400,
+          false,
+          otpVerificationFirst
+            ? 'Valid name, email, and valid role are required.'
+            : 'Valid name, email, 8+ char password, and valid role are required.'
+        );
       }
       if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
         return sendJson(req, res, 400, false, 'An account with this email already exists.');
@@ -3443,18 +3719,25 @@ const server = http.createServer((req, res) => {
       const assignedCourseIds = Array.isArray(parsedBody.assignedCourseIds)
         ? parsedBody.assignedCourseIds.map(Number).filter(id => internships.some(c => c.id === id))
         : [];
+      const assignedCollege = (parsedBody.assignedCollege || '').trim();
+      const orgValue = assignedCollege && (!parsedBody.organizationOrCollege || parsedBody.organizationOrCollege.trim() === 'DIGIFOX NEO TECHNOLOGIES')
+        ? assignedCollege
+        : (parsedBody.organizationOrCollege || assignedCollege || 'DIGIFOX NEO TECHNOLOGIES').trim();
+      const initialSecret = otpVerificationFirst ? generateStrongRandomPassword(18) : rawPassword;
       const created = {
         id: maxId + 1,
         name,
         email,
-        passwordHash: hashPassword(password),
+        passwordHash: hashPassword(initialSecret),
         role,
         status: 'PENDING_VERIFICATION',
         emailVerified: false,
+        mustChangePassword: otpVerificationFirst,
         phone: (parsedBody.phone || '').trim(),
-        organizationOrCollege: (parsedBody.organizationOrCollege || 'DIGIFOX NEO TECHNOLOGIES').trim(),
-        enrollmentNumber: (parsedBody.enrollmentNumber || (role === 'ROLE_TEACHER' ? `FAC-DFX-${maxId + 1}` : `USR-DFX-${maxId + 1}`)).trim(),
-        designation: (parsedBody.designation || (role === 'ROLE_TEACHER' ? 'Technical Faculty & Mentor' : '')).trim(),
+        organizationOrCollege: orgValue,
+        assignedCollege: role === 'ROLE_EVALUATOR' ? (assignedCollege || orgValue) : assignedCollege,
+        enrollmentNumber: (parsedBody.enrollmentNumber || (role === 'ROLE_TEACHER' ? `FAC-DFX-${maxId + 1}` : role === 'ROLE_EVALUATOR' ? `EVL-DFX-${maxId + 1}` : `USR-DFX-${maxId + 1}`)).trim(),
+        designation: (parsedBody.designation || (role === 'ROLE_TEACHER' ? 'Technical Faculty & Mentor' : role === 'ROLE_EVALUATOR' ? 'College Academic Evaluator' : '')).trim(),
         qualification: (parsedBody.qualification || '').trim(),
         departmentName: (parsedBody.departmentName || '').trim(),
         experienceYears: parseInt(parsedBody.experienceYears, 10) || 0,
@@ -3463,15 +3746,46 @@ const server = http.createServer((req, res) => {
       };
       users.push(created);
       persistCustomUsers(users);
-      recordAudit('USER_PROVISIONED', currentUser, `Created ${role} account for ${email}`, req);
+      recordAudit('USER_PROVISIONED', currentUser, `Created ${role} account for ${email}${otpVerificationFirst ? ' (OTP verification pending)' : ''}`, req);
       const otpTicket = createOtpRecord(created.email, 'ACCOUNT_VERIFY', false);
+
+      if (otpVerificationFirst) {
+        sendAccountVerificationOtpEmail({
+          name: created.name,
+          email: created.email,
+          role: created.role,
+          otp: otpTicket.otp,
+          expiresInMinutes: 10,
+          organizationOrCollege: created.assignedCollege || created.organizationOrCollege
+        }).then(mailRes => {
+          return sendJson(
+            req,
+            res,
+            200,
+            true,
+            mailRes.sent
+              ? `Evaluator account created for ${email}. Verification OTP sent to ${email}. Enter the OTP provided by the evaluator to issue login credentials.`
+              : `Evaluator account created for ${email}, but SMTP failed to deliver OTP: ${mailRes.error}`,
+            {
+              ...sanitizeUser(created),
+              requiresAdminOtpVerification: true,
+              requiresOtpVerification: true,
+              credentialsEmailed: false,
+              emailDispatched: mailRes.sent,
+              smtpError: mailRes.error || null
+            }
+          );
+        });
+        return;
+      }
+
       const assignedCourseTitles = assignedCourseIds
         .map(cid => internships.find(c => c.id === cid)?.title)
         .filter(Boolean);
       sendProvisionedCredentialsEmail({
         name: created.name,
         email: created.email,
-        password,
+        password: rawPassword,
         role: created.role,
         otp: otpTicket.otp,
         expiresInMinutes: 10,
@@ -3559,6 +3873,65 @@ const server = http.createServer((req, res) => {
       }
       recordAudit('ADMIN_ATTENDANCE_MARKED', currentUser, `${targetUser.role} ${targetUser.email} -> ${status} (${date})`, req);
       return sendJson(req, res, 200, true, `Marked ${targetUser.name} (${targetUser.role}) as ${status} for ${date}`, record);
+    }
+
+    if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/verify-otp') && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const targetUser = users.find(u => u.id === targetId);
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'User account not found.');
+      }
+      const otp = String(parsedBody.otp || '').replace(/\D/g, '');
+      if (otp.length !== 6) {
+        return sendJson(req, res, 400, false, 'Please enter the 6-digit verification OTP.');
+      }
+      const check = verifyOtpRecord(targetUser.email, 'ACCOUNT_VERIFY', otp);
+      if (!check.ok) {
+        return sendJson(req, res, check.status, false, check.message);
+      }
+
+      const tempPassword = generateStrongRandomPassword(14);
+      targetUser.status = 'ACTIVE';
+      targetUser.emailVerified = true;
+      targetUser.verifiedAt = new Date().toISOString();
+      targetUser.passwordHash = hashPassword(tempPassword);
+      targetUser.mustChangePassword = true;
+      targetUser.passwordUpdatedByUser = false;
+      persistCustomUsers(users);
+
+      recordAudit('ADMIN_OTP_VERIFIED_CREDENTIALS_SENT', currentUser, `Verified OTP for ${targetUser.email} and issued temporary random credentials`, req);
+      sendProvisionedCredentialsEmail({
+        name: targetUser.name,
+        email: targetUser.email,
+        password: tempPassword,
+        role: targetUser.role,
+        organizationOrCollege: targetUser.assignedCollege || targetUser.organizationOrCollege,
+        requirePasswordChange: true
+      }).then(mailRes => {
+        if (!mailRes.sent) {
+          return sendJson(
+            req,
+            res,
+            502,
+            false,
+            `OTP verified and account activated, but SMTP failed to deliver credentials (${mailRes.error}).`,
+            { ...sanitizeUser(targetUser), credentialsEmailed: false, emailDispatched: false }
+          );
+        }
+        return sendJson(
+          req,
+          res,
+          200,
+          true,
+          `OTP verified! Strong random temporary credentials have been emailed to ${targetUser.email}.`,
+          { ...sanitizeUser(targetUser), credentialsEmailed: true, emailDispatched: true }
+        );
+      });
+      return;
     }
 
     if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/resend-otp') && req.method === 'POST') {
@@ -3729,6 +4102,12 @@ const server = http.createServer((req, res) => {
 
       if (parsedBody.name && parsedBody.name.trim().length >= 2) targetUser.name = parsedBody.name.trim();
       if (parsedBody.phone !== undefined) targetUser.phone = String(parsedBody.phone).trim();
+      if (parsedBody.assignedCollege !== undefined) {
+        targetUser.assignedCollege = String(parsedBody.assignedCollege).trim();
+        if (targetUser.role === 'ROLE_EVALUATOR' && targetUser.assignedCollege) {
+          targetUser.organizationOrCollege = targetUser.assignedCollege;
+        }
+      }
       if (parsedBody.organizationOrCollege !== undefined) targetUser.organizationOrCollege = String(parsedBody.organizationOrCollege).trim();
       if (parsedBody.enrollmentNumber !== undefined) targetUser.enrollmentNumber = String(parsedBody.enrollmentNumber).trim();
       if (parsedBody.designation !== undefined) targetUser.designation = String(parsedBody.designation).trim();

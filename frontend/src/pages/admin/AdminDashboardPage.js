@@ -40,6 +40,7 @@ import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
 import { useModalLock } from '../../components/common/useModalLock';
+import { hyphenateCode } from '../../utils/formatters';
 
 const SERVICE_PRACTICES = [
   { id: 'web-software-dev', title: 'Website & Software Development' },
@@ -86,6 +87,7 @@ const initialUserForm = () => ({
   role: 'ROLE_TEACHER',
   phone: '',
   organizationOrCollege: 'DIGIFOX NEO TECHNOLOGIES',
+  assignedCollege: '',
   enrollmentNumber: '',
   designation: 'Senior Technical Faculty',
   qualification: '',
@@ -492,6 +494,7 @@ const AdminDashboardPage = () => {
       role: u.role || 'ROLE_TEACHER',
       phone: u.phone || '',
       organizationOrCollege: u.organizationOrCollege || '',
+      assignedCollege: u.assignedCollege || u.organizationOrCollege || '',
       enrollmentNumber: u.enrollmentNumber || '',
       designation: u.designation || '',
       qualification: u.qualification || '',
@@ -514,27 +517,93 @@ const AdminDashboardPage = () => {
     });
   };
 
+  const [evaluatorCollegeMode, setEvaluatorCollegeMode] = useState('LIST');
+  const [otpVerifyTarget, setOtpVerifyTarget] = useState(null);
+  const [otpVerifyInput, setOtpVerifyInput] = useState('');
+  const [verifyingEvaluatorOtp, setVerifyingEvaluatorOtp] = useState(false);
+
+  const availableEvaluatorColleges = useMemo(() => {
+    const names = new Set();
+    mous.forEach((m) => {
+      if (m.collegeName) names.add(String(m.collegeName).trim());
+    });
+    usersList
+      .filter((u) => u.role === 'ROLE_STUDENT' && u.organizationOrCollege)
+      .forEach((u) => names.add(String(u.organizationOrCollege).trim()));
+    if (userForm.assignedCollege && userForm.assignedCollege !== 'ALL') {
+      names.add(userForm.assignedCollege.trim());
+    }
+    return Array.from(names).filter(Boolean).sort();
+  }, [mous, usersList, userForm.assignedCollege]);
+
   const handleSaveUser = async (e) => {
     e.preventDefault();
     setErrorMessage('');
     setStatusMessage('');
+    const payload = { ...userForm };
+    if (payload.role === 'ROLE_EVALUATOR') {
+      const chosenCollege = (payload.assignedCollege || payload.organizationOrCollege || '').trim();
+      payload.assignedCollege = chosenCollege;
+      if (chosenCollege && chosenCollege !== 'ALL') {
+        payload.organizationOrCollege = chosenCollege;
+      }
+      if (!editingUserId) {
+        payload.otpVerificationFirst = true;
+        delete payload.password;
+      }
+    }
     try {
       if (editingUserId) {
-        await api.put(`/admin/users/${editingUserId}`, userForm);
+        await api.put(`/admin/users/${editingUserId}`, payload);
         setStatusMessage(`Updated faculty/member profile for ${userForm.name}.`);
       } else {
-        const res = await api.post('/admin/users', userForm);
+        const res = await api.post('/admin/users', payload);
         const createdUser = res.data.data;
-        if (createdUser.emailDispatched) {
-          setStatusMessage(`Created ${createdUser.role} account for ${createdUser.email}. Verification OTP email sent.`);
+        if (createdUser.requiresAdminOtpVerification) {
+          setOtpVerifyTarget(createdUser);
+          setOtpVerifyInput('');
+          setStatusMessage(
+            res.data?.message ||
+            `Verification OTP dispatched to ${createdUser.email}. Enter the OTP provided by the evaluator below to send their login credentials.`
+          );
+        } else if (createdUser.emailDispatched) {
+          setStatusMessage(`Created ${hyphenateCode(createdUser.role)} account for ${createdUser.email}. Verification OTP email sent.`);
         } else {
           setStatusMessage(`Account created for ${createdUser.email} (OTP PENDING). Note: ${createdUser.smtpError || 'SMTP dispatch failed'}.`);
         }
       }
       resetUserForm();
+      setEvaluatorCollegeMode('LIST');
       await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to save account. Check inputs.');
+    }
+  };
+
+  const handleVerifyUserOtpByAdmin = async (e) => {
+    e.preventDefault();
+    if (!otpVerifyTarget?.id) return;
+    setErrorMessage('');
+    setStatusMessage('');
+    const cleanOtp = otpVerifyInput.replace(/\D/g, '');
+    if (cleanOtp.length !== 6) {
+      setErrorMessage('Please enter the 6-digit verification OTP shared by the evaluator.');
+      return;
+    }
+    setVerifyingEvaluatorOtp(true);
+    try {
+      const res = await api.post(`/admin/users/${otpVerifyTarget.id}/verify-otp`, { otp: cleanOtp });
+      setStatusMessage(
+        res.data?.message ||
+        `OTP verified! Strong temporary login credentials sent to ${otpVerifyTarget.email}.`
+      );
+      setOtpVerifyTarget(null);
+      setOtpVerifyInput('');
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Invalid or expired verification OTP.');
+    } finally {
+      setVerifyingEvaluatorOtp(false);
     }
   };
 
@@ -1561,17 +1630,35 @@ const AdminDashboardPage = () => {
                     <select
                       disabled={Boolean(editingUserId)}
                       value={userForm.role}
-                      onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
+                      onChange={(e) => {
+                        const nextRole = e.target.value;
+                        const defaultCollege = availableEvaluatorColleges[0] || '';
+                        setEvaluatorCollegeMode('LIST');
+                        setUserForm((prev) => ({
+                          ...prev,
+                          role: nextRole,
+                          assignedCollege:
+                            nextRole === 'ROLE_EVALUATOR'
+                              ? prev.assignedCollege || defaultCollege || 'ALL'
+                              : prev.assignedCollege,
+                          organizationOrCollege:
+                            nextRole === 'ROLE_EVALUATOR' && prev.organizationOrCollege === 'DIGIFOX NEO TECHNOLOGIES'
+                              ? defaultCollege || 'All Partner Colleges'
+                              : nextRole !== 'ROLE_EVALUATOR' && !prev.organizationOrCollege
+                              ? 'DIGIFOX NEO TECHNOLOGIES'
+                              : prev.organizationOrCollege
+                        }));
+                      }}
                       className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221]/85 text-white disabled:opacity-60"
                     >
-                      <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER (Teacher / Faculty)</option>
-                      <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR (Auditor)</option>
-                      <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT (Student)</option>
-                      <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN (Admin)</option>
+                      <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE-TEACHER (Teacher / Faculty)</option>
+                      <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE-EVALUATOR (College Evaluator)</option>
+                      <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE-STUDENT (Student)</option>
+                      <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE-ADMIN (Admin)</option>
                     </select>
                   </div>
 
-                  {!editingUserId && (
+                  {!editingUserId && userForm.role !== 'ROLE_EVALUATOR' && (
                     <div>
                       <label className="block font-bold text-slate-200 uppercase mb-1">Initial Password *</label>
                       <input
@@ -1583,6 +1670,12 @@ const AdminDashboardPage = () => {
                         onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
                         className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white placeholder-slate-400"
                       />
+                    </div>
+                  )}
+
+                  {!editingUserId && userForm.role === 'ROLE_EVALUATOR' && (
+                    <div className="bg-[#041221]/85 border border-[#C68A2B]/35 rounded-lg p-2.5 text-[11px] text-slate-200 flex items-center">
+                      Strong random password will be emailed automatically after you verify the evaluator&apos;s OTP.
                     </div>
                   )}
 
@@ -1624,6 +1717,64 @@ const AdminDashboardPage = () => {
                   </div>
                 )}
 
+                {userForm.role === 'ROLE_EVALUATOR' && (
+                  <div className="bg-[#041221]/80 p-4 rounded-xl border border-[#C68A2B]/40 space-y-2.5">
+                    <label className="block font-bold text-[#e0a648] uppercase tracking-wider text-[11px]">
+                      College Evaluation Institution * (Select Evaluator&apos;s College)
+                    </label>
+                    <p className="text-[11px] text-slate-300">
+                      This evaluator will track student attendance, logs, and audits exclusively for the selected college.
+                    </p>
+                    <select
+                      value={evaluatorCollegeMode === 'CUSTOM' ? '__CUSTOM__' : (userForm.assignedCollege || 'ALL')}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        if (val === '__CUSTOM__') {
+                          setEvaluatorCollegeMode('CUSTOM');
+                          setUserForm((prev) => ({
+                            ...prev,
+                            assignedCollege: '',
+                            organizationOrCollege: ''
+                          }));
+                        } else {
+                          setEvaluatorCollegeMode('LIST');
+                          setUserForm((prev) => ({
+                            ...prev,
+                            assignedCollege: val,
+                            organizationOrCollege: val === 'ALL' ? 'All Partner Colleges' : val
+                          }));
+                        }
+                      }}
+                      className="w-full px-3 py-2 bg-[#071c30] border border-white/15 rounded-lg text-white text-xs focus:outline-none focus:border-[#C68A2B]"
+                    >
+                      <option className="bg-[#061e33]" value="ALL">All Partner Colleges (Unscoped)</option>
+                      {availableEvaluatorColleges.map((colName) => (
+                        <option className="bg-[#061e33]" key={colName} value={colName}>
+                          {colName}
+                        </option>
+                      ))}
+                      <option className="bg-[#061e33]" value="__CUSTOM__">+ Enter Another College Name...</option>
+                    </select>
+
+                    {evaluatorCollegeMode === 'CUSTOM' && (
+                      <input
+                        type="text"
+                        required
+                        placeholder="Enter exact College / University Name (e.g., Andhra University)"
+                        value={userForm.assignedCollege}
+                        onChange={(e) =>
+                          setUserForm((prev) => ({
+                            ...prev,
+                            assignedCollege: e.target.value,
+                            organizationOrCollege: e.target.value
+                          }))
+                        }
+                        className="w-full px-3 py-2 bg-[#071c30] border border-[#C68A2B]/45 rounded-lg text-white placeholder-slate-400"
+                      />
+                    )}
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="block font-bold text-slate-200 uppercase mb-1">Institution / Unit</label>
@@ -1650,7 +1801,9 @@ const AdminDashboardPage = () => {
                 {(userForm.role === 'ROLE_TEACHER' || userForm.role === 'ROLE_EVALUATOR') && (
                   <div className="bg-[#041221]/75 p-4 rounded-xl border border-white/10 space-y-3">
                     <div className="font-bold text-[#e0a648] uppercase tracking-wider text-[11px]">
-                      Detailed Faculty Profile &amp; Course Assignment
+                      {userForm.role === 'ROLE_EVALUATOR'
+                        ? 'Academic Evaluator Profile Details'
+                        : 'Detailed Faculty Profile & Course Assignment'}
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1698,30 +1851,32 @@ const AdminDashboardPage = () => {
                       />
                     </div>
 
-                    <div>
-                      <label className="block font-bold text-slate-300 uppercase mb-1.5">
-                        Assign Courses to Faculty ({(userForm.assignedCourseIds || []).length} selected)
-                      </label>
-                      <div className="flex flex-wrap gap-1.5">
-                        {courses.map((c) => {
-                          const assigned = (userForm.assignedCourseIds || []).includes(c.id);
-                          return (
-                            <button
-                              key={c.id}
-                              type="button"
-                              onClick={() => toggleUserAssignedCourse(c.id)}
-                              className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
-                                assigned
-                                  ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
-                                  : 'bg-[#071c30] border-white/15 text-slate-300 hover:bg-white/10'
-                              }`}
-                            >
-                              {assigned ? '✓ ' : '+ '}{c.title}
-                            </button>
-                          );
-                        })}
+                    {userForm.role === 'ROLE_TEACHER' && (
+                      <div>
+                        <label className="block font-bold text-slate-300 uppercase mb-1.5">
+                          Assign Courses to Faculty ({(userForm.assignedCourseIds || []).length} selected)
+                        </label>
+                        <div className="flex flex-wrap gap-1.5">
+                          {courses.map((c) => {
+                            const assigned = (userForm.assignedCourseIds || []).includes(c.id);
+                            return (
+                              <button
+                                key={c.id}
+                                type="button"
+                                onClick={() => toggleUserAssignedCourse(c.id)}
+                                className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition ${
+                                  assigned
+                                    ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                                    : 'bg-[#071c30] border-white/15 text-slate-300 hover:bg-white/10'
+                                }`}
+                              >
+                                {assigned ? '✓ ' : '+ '}{c.title}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
+                    )}
                   </div>
                 )}
 
@@ -1729,9 +1884,61 @@ const AdminDashboardPage = () => {
                   type="submit"
                   className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider transition shadow"
                 >
-                  {editingUserId ? 'Update Profile & Course Assignments' : 'Create Account & Dispatch OTP'}
+                  {editingUserId
+                    ? 'Update Profile & Course Assignments'
+                    : userForm.role === 'ROLE_EVALUATOR'
+                    ? 'Create Evaluator & Send Verification OTP'
+                    : 'Create Account & Dispatch OTP'}
                 </button>
               </form>
+
+              {otpVerifyTarget && (
+                <form
+                  onSubmit={handleVerifyUserOtpByAdmin}
+                  className="mt-4 bg-[#041221]/90 border border-[#C68A2B]/60 rounded-xl p-4 space-y-3 text-xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#e0a648] block">
+                        Verify Evaluator OTP &amp; Issue Credentials
+                      </span>
+                      <strong className="text-white text-sm">{otpVerifyTarget.name}</strong>
+                      <div className="text-[11px] text-slate-300 font-mono">{otpVerifyTarget.email}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOtpVerifyTarget(null);
+                        setOtpVerifyInput('');
+                      }}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-300">
+                    Ask the evaluator for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      placeholder="Enter 6-digit OTP"
+                      value={otpVerifyInput}
+                      onChange={(e) => setOtpVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      className="flex-1 px-3 py-2 rounded-lg bg-[#071c30] border border-white/20 text-white font-mono tracking-widest text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={verifyingEvaluatorOtp || otpVerifyInput.length !== 6}
+                      className="px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold disabled:opacity-50"
+                    >
+                      {verifyingEvaluatorOtp ? 'Verifying...' : 'Verify & Send Password'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
@@ -1751,10 +1958,10 @@ const AdminDashboardPage = () => {
                     className="px-2.5 py-1.5 rounded-lg bg-[#041221] border border-white/15 text-xs text-white"
                   >
                     <option className="bg-[#061e33]" value="ALL">All Roles</option>
-                    <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER</option>
-                    <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT</option>
-                    <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
-                    <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN</option>
+                    <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE-TEACHER</option>
+                    <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE-STUDENT</option>
+                    <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE-EVALUATOR</option>
+                    <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE-ADMIN</option>
                   </select>
                   <select
                     value={userStatusFilter}
@@ -1785,9 +1992,11 @@ const AdminDashboardPage = () => {
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white">{u.name}</div>
                           <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
-                          {(u.designation || u.departmentName) && (
+                          {(u.designation || u.departmentName || u.role === 'ROLE_EVALUATOR') && (
                             <div className="text-[10px] text-[#e0a648] mt-0.5">
-                              {u.designation} {u.departmentName ? `• ${u.departmentName}` : ''}
+                              {u.role === 'ROLE_EVALUATOR'
+                                ? `College: ${u.assignedCollege && u.assignedCollege !== 'ALL' ? u.assignedCollege : (u.organizationOrCollege || 'All Partner Colleges')}`
+                                : `${u.designation || ''} ${u.departmentName ? `• ${u.departmentName}` : ''}`}
                             </div>
                           )}
                         </td>
@@ -1799,10 +2008,10 @@ const AdminDashboardPage = () => {
                             onChange={(e) => handleRoleChange(u, e.target.value)}
                             className="px-2 py-1 rounded bg-[#041221] border border-white/15 font-mono text-[10px] font-bold text-slate-200 disabled:opacity-60"
                           >
-                            <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE_TEACHER</option>
-                            <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE_STUDENT</option>
-                            <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE_EVALUATOR</option>
-                            <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE_ADMIN</option>
+                            <option className="bg-[#061e33]" value="ROLE_TEACHER">ROLE-TEACHER</option>
+                            <option className="bg-[#061e33]" value="ROLE_STUDENT">ROLE-STUDENT</option>
+                            <option className="bg-[#061e33]" value="ROLE_EVALUATOR">ROLE-EVALUATOR</option>
+                            <option className="bg-[#061e33]" value="ROLE_ADMIN">ROLE-ADMIN</option>
                           </select>
                         </td>
                         <td className="py-3.5 px-4">
@@ -1835,13 +2044,25 @@ const AdminDashboardPage = () => {
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                             {u.status === 'PENDING_VERIFICATION' && (
-                              <button
-                                type="button"
-                                onClick={() => handleResendUserOtp(u)}
-                                className="px-2 py-1 rounded-lg border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-bold"
-                              >
-                                Resend OTP
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setOtpVerifyTarget(u);
+                                    setOtpVerifyInput('');
+                                  }}
+                                  className="px-2 py-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 text-[10px] font-bold"
+                                >
+                                  Verify OTP
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleResendUserOtp(u)}
+                                  className="px-2 py-1 rounded-lg border border-amber-400/35 bg-amber-500/10 text-amber-200 hover:bg-amber-500/20 text-[10px] font-bold"
+                                >
+                                  Resend OTP
+                                </button>
+                              </>
                             )}
                             <button
                               type="button"
@@ -2214,7 +2435,7 @@ const AdminDashboardPage = () => {
                                 ? 'bg-red-500/20 text-red-300'
                                 : 'bg-amber-500/20 text-amber-200'
                             }`}>
-                              {log.approvalStatus}
+                              {hyphenateCode(log.approvalStatus)}
                             </span>
                             <span className="font-mono text-xs font-bold text-[#e0a648] bg-white/10 border border-white/15 px-3 py-1 rounded">
                               {log.hoursLogged} hrs
@@ -2339,7 +2560,7 @@ const AdminDashboardPage = () => {
                       enquiryFilter === stage ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'
                     }`}
                   >
-                    {stage}
+                    {hyphenateCode(stage)}
                   </button>
                 ))}
               </div>
@@ -2369,7 +2590,7 @@ const AdminDashboardPage = () => {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase ${PIPELINE_BADGE_STYLES[enq.pipelineStatus || 'NEW']}`}>
-                            {enq.pipelineStatus || 'NEW'}
+                            {hyphenateCode(enq.pipelineStatus || 'NEW')}
                           </span>
                           <button type="button" onClick={() => handleDeleteEnquiry(enq)} className="p-1.5 rounded-lg border border-red-400/30 bg-red-500/10 text-red-300">
                             <Trash2 className="w-3.5 h-3.5" />
@@ -2383,7 +2604,7 @@ const AdminDashboardPage = () => {
                           onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], pipelineStatus: e.target.value } }))}
                           className="md:col-span-3 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white font-semibold"
                         >
-                          {PIPELINE_STAGES.map((st) => <option className="bg-[#061e33]" key={st} value={st}>{st}</option>)}
+                          {PIPELINE_STAGES.map((st) => <option className="bg-[#061e33]" key={st} value={st}>{hyphenateCode(st)}</option>)}
                         </select>
                         <input
                           type="text"
@@ -2571,7 +2792,7 @@ const AdminDashboardPage = () => {
               <h2 className="text-lg font-bold text-white">Student Grievance Redressal</h2>
               <div className="flex flex-wrap gap-1.5">
                 {['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'ACTION_TAKEN', 'RESOLVED', 'REJECTED'].map((st) => (
-                  <button key={st} type="button" onClick={() => setGrievanceFilter(st)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${grievanceFilter === st ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'}`}>{st}</button>
+                  <button key={st} type="button" onClick={() => setGrievanceFilter(st)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${grievanceFilter === st ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950' : 'bg-[#071c30]/80 border-white/15 text-slate-300'}`}>{hyphenateCode(st)}</button>
                 ))}
               </div>
             </div>
@@ -2586,13 +2807,13 @@ const AdminDashboardPage = () => {
                       <span className="font-bold text-white">{g.studentName}</span>
                       {g.requesterEmail && <span className="text-[11px] text-slate-400">&bull; {g.requesterEmail}</span>}
                     </div>
-                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>{g.status}</span>
+                    <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>{hyphenateCode(g.status)}</span>
                   </div>
-                  <div className="text-slate-300"><strong>{g.category}:</strong> {g.subject}</div>
+                  <div className="text-slate-300"><strong>{hyphenateCode(g.category)}:</strong> {g.subject}</div>
                   <p className="text-slate-300 bg-[#041221]/75 p-2.5 rounded border border-white/10">{g.description}</p>
                   {g.status === 'RESOLVED' || g.status === 'REJECTED' || g.adminResponse ? (
                     <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200 space-y-1">
-                      <strong className="text-[#e0a648] block">Ombudsman Resolution ({g.status}):</strong>
+                      <strong className="text-[#e0a648] block">Ombudsman Resolution ({hyphenateCode(g.status)}):</strong>
                       <div>{g.adminResponse}</div>
                       {g.requesterEmail && (
                         <div className="text-[11px] text-slate-400">Registered email notified: {g.requesterEmail}</div>
@@ -2605,8 +2826,8 @@ const AdminDashboardPage = () => {
                         onChange={(e) => setResolutionStatus({ ...resolutionStatus, [g.id]: e.target.value })}
                         className="px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white focus:outline-none focus:border-[#C68A2B]"
                       >
-                        <option className="bg-[#061e33]" value="UNDER_REVIEW">UNDER_REVIEW</option>
-                        <option className="bg-[#061e33]" value="ACTION_TAKEN">ACTION_TAKEN</option>
+                        <option className="bg-[#061e33]" value="UNDER_REVIEW">UNDER-REVIEW</option>
+                        <option className="bg-[#061e33]" value="ACTION_TAKEN">ACTION-TAKEN</option>
                         <option className="bg-[#061e33]" value="RESOLVED">RESOLVED</option>
                         <option className="bg-[#061e33]" value="REJECTED">REJECTED</option>
                       </select>
@@ -2849,7 +3070,7 @@ const AdminDashboardPage = () => {
                   <div key={entry.id} className="p-4 flex flex-wrap items-start justify-between gap-2">
                     <div className="space-y-1">
                       <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#C68A2B]/20 border border-[#C68A2B]/35 font-mono text-[10px] font-bold text-[#e0a648]">{entry.action}</span>
+                        <span className="px-2 py-0.5 rounded bg-[#C68A2B]/20 border border-[#C68A2B]/35 font-mono text-[10px] font-bold text-[#e0a648]">{hyphenateCode(entry.action)}</span>
                         <span className="font-semibold text-white">{entry.performedBy}</span>
                       </div>
                       <p className="text-slate-300">{entry.details}</p>
@@ -2904,7 +3125,7 @@ const AdminDashboardPage = () => {
                     <div><span className="text-slate-400 block">Designation</span><strong className="text-white">{profileModalData.profile?.designation || 'Technical Faculty'}</strong></div>
                     <div><span className="text-slate-400 block">Qualification</span><strong className="text-white">{profileModalData.profile?.qualification || 'N/A'}</strong></div>
                     <div><span className="text-slate-400 block">Department / Specialization</span><strong className="text-white">{profileModalData.profile?.departmentName || 'General'}</strong></div>
-                    <div><span className="text-slate-400 block">Experience &amp; Institution</span><strong className="text-white">{profileModalData.profile?.experienceYears || 0} yrs • {profileModalData.profile?.organizationOrCollege}</strong></div>
+                    <div><span className="text-slate-400 block">Experience &amp; Institution</span><strong className="text-white">{profileModalData.profile?.experienceYears || 0} yrs • {profileModalData.profile?.assignedCollege || profileModalData.profile?.organizationOrCollege}</strong></div>
                   </div>
 
                   {profileModalData.profile?.bio && (

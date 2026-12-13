@@ -413,6 +413,35 @@ async function run() {
     const evalSummary = await apiReq('GET', '/evaluator/summary', null, evalToken);
     check(evalSummary.status === 200, 'Evaluator audit summary retrieved');
 
+    const evalAttendance = await apiReq('GET', '/evaluator/attendance', null, evalToken);
+    check(
+      evalAttendance.status === 200 &&
+        evalAttendance.json.data?.students?.some(s => s.studentId === stuId) &&
+        evalAttendance.json.data?.records?.length >= 2 &&
+        evalAttendance.json.data?.alerts?.length >= 1,
+      'Evaluator tracks student attendance breakdown, session records, and <75% alerts'
+    );
+
+    const scopedEvalEmail = 'scoped.eval@gitam.edu';
+    await createAndActivate('Scoped GITAM Evaluator', scopedEvalEmail, 'EvaluatorPass@2026', 'ROLE_EVALUATOR', {
+      assignedCollege: 'GITAM University'
+    });
+    const scopedEvalLogin = await apiReq('POST', '/auth/login', {
+      email: scopedEvalEmail,
+      password: 'EvaluatorPass@2026',
+      expectedRole: 'ROLE_EVALUATOR'
+    });
+    const scopedEvalToken = scopedEvalLogin.json.data?.token;
+    const scopedEvalAtt = await apiReq('GET', '/evaluator/attendance', null, scopedEvalToken);
+    check(
+      scopedEvalAtt.status === 200 &&
+        scopedEvalAtt.json.data?.assignedCollege === 'GITAM University' &&
+        scopedEvalAtt.json.data?.students?.length === 0,
+      'College-scoped evaluator sees only students from their assigned college'
+    );
+    const outOfScopeDossier = await apiReq('GET', `/evaluator/enrollments/${enrollmentId}/details`, null, scopedEvalToken);
+    check(outOfScopeDossier.status === 403, 'College-scoped evaluator blocked from inspecting another college student (403)');
+
     const remarkCreate = await apiReq('POST', '/evaluator/remarks', {
       enrollmentId,
       recommendation: 'EXCEPTIONAL_DISTINCTION',

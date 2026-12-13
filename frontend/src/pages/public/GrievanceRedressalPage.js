@@ -13,6 +13,7 @@ import {
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
+import { hyphenateCode } from '../../utils/formatters';
 
 const GrievanceRedressalPage = () => {
   const { isAuthenticated, user } = useAuth();
@@ -154,11 +155,11 @@ const GrievanceRedressalPage = () => {
                 <div className="bg-[#06182b] p-4 rounded-xl text-xs max-w-md mx-auto text-left space-y-2 border border-white/10 text-slate-200">
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-400 font-semibold">Category:</span>
-                    <span className="text-white">{submittedTicket.category}</span>
+                    <span className="text-white">{hyphenateCode(submittedTicket.category)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-400 font-semibold">Status:</span>
-                    <span className="text-emerald-300 font-bold">{submittedTicket.status}</span>
+                    <span className="text-emerald-300 font-bold">{hyphenateCode(submittedTicket.status)}</span>
                   </div>
                   <div className="flex justify-between gap-2">
                     <span className="text-slate-400 font-semibold">Registered Email:</span>
@@ -313,12 +314,12 @@ const GrievanceRedressalPage = () => {
                               : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                           }`}
                         >
-                          {t.status}
+                          {hyphenateCode(t.status)}
                         </span>
                       </div>
                       <p className="text-slate-300">{t.description}</p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
-                        <span>Category: <strong className="text-slate-200">{t.category}</strong></span>
+                        <span>Category: <strong className="text-slate-200">{hyphenateCode(t.category)}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{t.requesterEmail || user?.email}</strong></span>
                       </div>
                       {t.adminResponse && (

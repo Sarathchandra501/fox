@@ -37,9 +37,26 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     if (wheelCards.length === 0 || services.length === 0) return;
 
     let rafId = 0;
+    let inView = false;
+    let initialized = false;
     const sortable = Array.from({ length: WHEEL_COUNT }, (_, i) => ({ idx: i, z: 0 }));
 
+    const visObserver = typeof IntersectionObserver !== 'undefined' && stageRef.current
+      ? new IntersectionObserver(
+          (entries) => {
+            inView = entries[0]?.isIntersecting ?? true;
+          },
+          { threshold: 0.02 }
+        )
+      : null;
+    if (visObserver && stageRef.current) visObserver.observe(stageRef.current);
+
     const tick = () => {
+      if (initialized && ((visObserver && !inView) || document.hidden)) {
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+      initialized = true;
       if (!draggingRef.current) {
         if (targetRotRef.current !== null) {
           // Smooth exponential ease directly to clicked target angle (no overshoot/flicker)
@@ -114,7 +131,10 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     };
 
     rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      if (visObserver) visObserver.disconnect();
+    };
   }, [wheelCards.length, services.length]);
 
   const handlePointerDown = (e) => {

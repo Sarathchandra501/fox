@@ -13,6 +13,28 @@ const readStoredUser = () => {
   }
 };
 
+const buildUserProfile = (profile = {}) => ({
+  id: profile.id,
+  name: profile.name,
+  email: profile.email || profile.username,
+  role: profile.role,
+  status: profile.status || 'ACTIVE',
+  roleTitle: profile.roleTitle,
+  department: profile.department,
+  responsibilities: profile.responsibilities || [],
+  permissions: profile.permissions || [],
+  organizationOrCollege: profile.organizationOrCollege,
+  assignedCollege: profile.assignedCollege || profile.organizationOrCollege || '',
+  mustChangePassword: Boolean(profile.mustChangePassword),
+  enrollmentNumber: profile.enrollmentNumber,
+  designation: profile.designation,
+  qualification: profile.qualification,
+  departmentName: profile.departmentName,
+  experienceYears: profile.experienceYears,
+  bio: profile.bio,
+  assignedCourseIds: profile.assignedCourseIds || []
+});
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(readStoredUser);
   const [token, setToken] = useState(() => localStorage.getItem('digifox_token') || null);
@@ -46,25 +68,7 @@ export const AuthProvider = ({ children }) => {
           const res = await api.get('/auth/me');
           const profile = res.data?.data;
           if (active && profile && profile.email) {
-            const refreshedUser = {
-              id: profile.id,
-              name: profile.name,
-              email: profile.email || profile.username,
-              role: profile.role,
-              status: profile.status,
-              roleTitle: profile.roleTitle,
-              department: profile.department,
-              responsibilities: profile.responsibilities || [],
-              permissions: profile.permissions || [],
-              organizationOrCollege: profile.organizationOrCollege,
-              enrollmentNumber: profile.enrollmentNumber,
-              designation: profile.designation,
-              qualification: profile.qualification,
-              departmentName: profile.departmentName,
-              experienceYears: profile.experienceYears,
-              bio: profile.bio,
-              assignedCourseIds: profile.assignedCourseIds || []
-            };
+            const refreshedUser = buildUserProfile(profile);
             setUser((prev) => ({ ...(prev || {}), ...refreshedUser }));
             localStorage.setItem('digifox_user', JSON.stringify({ ...(readStoredUser() || {}), ...refreshedUser }));
           }
@@ -88,44 +92,24 @@ export const AuthProvider = ({ children }) => {
     };
   }, [token, logout]);
 
+  const completeSession = useCallback((authData) => {
+    if (!authData || !authData.token) {
+      return { success: false, message: 'Unexpected authentication response from server.' };
+    }
+    const userProfile = buildUserProfile(authData);
+    api.defaults.headers.common['Authorization'] = `Bearer ${authData.token}`;
+    localStorage.setItem('digifox_token', authData.token);
+    localStorage.setItem('digifox_user', JSON.stringify(userProfile));
+    setToken(authData.token);
+    setUser(userProfile);
+    return { success: true, role: authData.role };
+  }, []);
+
   const login = async (email, password, expectedRole = '') => {
     try {
       const payload = expectedRole ? { email, password, expectedRole } : { email, password };
       const response = await api.post('/auth/login', payload);
-      const authData = response.data?.data;
-
-      if (!authData || !authData.token) {
-        return { success: false, message: 'Unexpected authentication response from server.' };
-      }
-
-      const userProfile = {
-        id: authData.id,
-        name: authData.name,
-        email: authData.email,
-        role: authData.role,
-        status: authData.status || 'ACTIVE',
-        roleTitle: authData.roleTitle,
-        department: authData.department,
-        responsibilities: authData.responsibilities || [],
-        permissions: authData.permissions || [],
-        organizationOrCollege: authData.organizationOrCollege,
-        enrollmentNumber: authData.enrollmentNumber,
-        designation: authData.designation,
-        qualification: authData.qualification,
-        departmentName: authData.departmentName,
-        experienceYears: authData.experienceYears,
-        bio: authData.bio,
-        assignedCourseIds: authData.assignedCourseIds || []
-      };
-
-      api.defaults.headers.common['Authorization'] = `Bearer ${authData.token}`;
-      localStorage.setItem('digifox_token', authData.token);
-      localStorage.setItem('digifox_user', JSON.stringify(userProfile));
-
-      setToken(authData.token);
-      setUser(userProfile);
-
-      return { success: true, role: authData.role };
+      return completeSession(response.data?.data);
     } catch (error) {
       if (!error.response) {
         return {
@@ -159,11 +143,13 @@ export const AuthProvider = ({ children }) => {
     token,
     loading,
     login,
+    completeSession,
     logout,
     updateUserProfile,
     featureLock,
     setFeatureLock,
     isAuthenticated: Boolean(token && user),
+    mustChangePassword: Boolean(user?.mustChangePassword),
     isAdmin: user?.role === 'ROLE_ADMIN',
     isTeacher: user?.role === 'ROLE_TEACHER',
     isStudent: user?.role === 'ROLE_STUDENT',

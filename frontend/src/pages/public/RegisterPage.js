@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ShieldCheck,
@@ -26,6 +26,8 @@ import {
   BookOpen
 } from 'lucide-react';
 import api from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { hyphenateCode } from '../../utils/formatters';
 import { DEFAULT_COURSES, dedupeCourses } from '../../data/catalogData';
 import OtpCodeInput from '../../components/common/OtpCodeInput';
 import { readPendingEnrollCourse } from '../../components/common/CourseRegistrationModal';
@@ -78,6 +80,8 @@ const getPasswordStrength = (pwd) => {
 
 const RegisterPage = () => {
   const location = useLocation();
+  const navigate = useNavigate();
+  const { completeSession, login } = useAuth();
   const pendingEnrollCourse = useMemo(
     () =>
       location.state?.enrollCourseId
@@ -120,6 +124,8 @@ const RegisterPage = () => {
   const [smtpNotice, setSmtpNotice] = useState('');
   const [error, setError] = useState('');
   const [registrationRef, setRegistrationRef] = useState('');
+  const [verifiedAuthData, setVerifiedAuthData] = useState(null);
+  const [enteringPortal, setEnteringPortal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [verifyingOtp, setVerifyingOtp] = useState(false);
   const [resendingOtp, setResendingOtp] = useState(false);
@@ -147,7 +153,42 @@ const RegisterPage = () => {
     const timer = setInterval(() => {
       setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
-    return () => clearInterval(timer);
+    const handleEnterDashboard = async () => {
+    setError('');
+    setEnteringPortal(true);
+    const navState = pendingEnrollCourse?.id
+      ? { openCourseRegistrationId: pendingEnrollCourse.id }
+      : undefined;
+
+    if (verifiedAuthData?.token) {
+      const sess = completeSession(verifiedAuthData);
+      if (sess.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    if (formData.email && formData.passwordHash) {
+      const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
+      if (loginRes.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    setEnteringPortal(false);
+    navigate('/login', {
+      state: {
+        verifiedEmail: formData.email.trim(),
+        role: selectedRole,
+        ...(pendingEnrollCourse
+          ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+          : {})
+      }
+    });
+  };
+
+  return () => clearInterval(timer);
   }, [resendCooldown]);
 
   const passwordStrength = useMemo(
@@ -255,11 +296,12 @@ const RegisterPage = () => {
 
     setVerifyingOtp(true);
     try {
-      await api.post('/auth/verify-otp', {
+      const verifyRes = await api.post('/auth/verify-otp', {
         email: formData.email.trim(),
         otp: cleanOtp
       });
       const refNumber = `DFX-REG-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+      setVerifiedAuthData(verifyRes.data?.data || null);
       setRegistrationRef(refNumber);
       setStep('VERIFIED');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -286,6 +328,41 @@ const RegisterPage = () => {
     } finally {
       setResendingOtp(false);
     }
+  };
+
+  const handleEnterDashboard = async () => {
+    setError('');
+    setEnteringPortal(true);
+    const navState = pendingEnrollCourse?.id
+      ? { openCourseRegistrationId: pendingEnrollCourse.id }
+      : undefined;
+
+    if (verifiedAuthData?.token) {
+      const sess = completeSession(verifiedAuthData);
+      if (sess.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    if (formData.email && formData.passwordHash) {
+      const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
+      if (loginRes.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    setEnteringPortal(false);
+    navigate('/login', {
+      state: {
+        verifiedEmail: formData.email.trim(),
+        role: selectedRole,
+        ...(pendingEnrollCourse
+          ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+          : {})
+      }
+    });
   };
 
   return (
@@ -340,7 +417,7 @@ const RegisterPage = () => {
                 </div>
               </div>
               <span className="px-3 py-1 rounded-full bg-white/10 border border-white/15 font-mono text-xs font-bold text-[#e0a648]">
-                {selectedRole}
+                {hyphenateCode(selectedRole)}
               </span>
             </div>
 
@@ -474,7 +551,7 @@ const RegisterPage = () => {
                 <div>
                   <span className="text-slate-400 block text-xs">Assigned Role</span>
                   <strong className="font-mono text-[#e0a648] print:text-[#0a3d62]">
-                    {activeRoleMeta.label} ({selectedRole})
+                    {activeRoleMeta.label} ({hyphenateCode(selectedRole)})
                   </strong>
                 </div>
                 <div>
@@ -505,26 +582,42 @@ const RegisterPage = () => {
               </div>
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 print:hidden">
-                <Link
-                  to="/login"
-                  state={{
-                    verifiedEmail: formData.email.trim(),
-                    role: selectedRole,
-                    ...(pendingEnrollCourse
-                      ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
-                      : {})
-                  }}
-                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow"
+                <button
+                  type="button"
+                  disabled={enteringPortal}
+                  onClick={handleEnterDashboard}
+                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 transition shadow disabled:opacity-60"
                 >
-                  <span>{pendingEnrollCourse ? 'Sign In & Complete Course Registration' : 'Sign In Now'}</span>
+                  <span>
+                    {enteringPortal
+                      ? 'Opening Workspace...'
+                      : pendingEnrollCourse
+                      ? 'Continue & Complete Course Registration'
+                      : 'Open My Student Dashboard'}
+                  </span>
                   <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  to="/internships"
-                  className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-sm font-semibold inline-flex items-center justify-center transition"
-                >
-                  Browse Courses
-                </Link>
+                </button>
+                <div className="flex items-center gap-2.5">
+                  <Link
+                    to="/login"
+                    state={{
+                      verifiedEmail: formData.email.trim(),
+                      role: selectedRole,
+                      ...(pendingEnrollCourse
+                        ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+                        : {})
+                    }}
+                    className="h-11 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 text-xs font-semibold inline-flex items-center justify-center transition"
+                  >
+                    Sign In Manually
+                  </Link>
+                  <Link
+                    to="/internships"
+                    className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-sm font-semibold inline-flex items-center justify-center transition"
+                  >
+                    Browse Courses
+                  </Link>
+                </div>
               </div>
             </div>
           </motion.div>
@@ -640,7 +733,42 @@ const RegisterPage = () => {
                       {REGISTRATION_ROLES.map((roleOpt) => {
                         const IconComp = roleOpt.icon;
                         const active = selectedRole === roleOpt.code;
-                        return (
+                        const handleEnterDashboard = async () => {
+    setError('');
+    setEnteringPortal(true);
+    const navState = pendingEnrollCourse?.id
+      ? { openCourseRegistrationId: pendingEnrollCourse.id }
+      : undefined;
+
+    if (verifiedAuthData?.token) {
+      const sess = completeSession(verifiedAuthData);
+      if (sess.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    if (formData.email && formData.passwordHash) {
+      const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
+      if (loginRes.success) {
+        navigate('/student/dashboard', { replace: true, state: navState });
+        return;
+      }
+    }
+
+    setEnteringPortal(false);
+    navigate('/login', {
+      state: {
+        verifiedEmail: formData.email.trim(),
+        role: selectedRole,
+        ...(pendingEnrollCourse
+          ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+          : {})
+      }
+    });
+  };
+
+  return (
                           <button
                             key={roleOpt.code}
                             type="button"

@@ -230,6 +230,20 @@ const LandingPage = () => {
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [enquiryService, setEnquiryService] = useState('');
   const [overviewCourse, setOverviewCourse] = useState(null);
+  const [heroFoxReady, setHeroFoxReady] = useState(() => !window.__DIGIFOX_INTRO_ACTIVE__);
+
+  useEffect(() => {
+    // Warm up lazy 3D hero stage chunk early so dock handoff has zero Suspense flash
+    import('../../components/common/Digifox3DStage').catch(() => {});
+    if (heroFoxReady) return undefined;
+    const onDocked = () => setHeroFoxReady(true);
+    window.addEventListener('digifox-intro-docked', onDocked);
+    const safetyTimer = setTimeout(() => setHeroFoxReady(true), 4500);
+    return () => {
+      window.removeEventListener('digifox-intro-docked', onDocked);
+      clearTimeout(safetyTimer);
+    };
+  }, [heroFoxReady]);
 
   useEffect(() => {
     let active = true;
@@ -384,7 +398,12 @@ const LandingPage = () => {
               transition={{ duration: 0.6, delay: 0.1, ease: MOTION_EASE }}
             >
               <div className="relative bg-transparent">
-                <div className="relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent">
+                <div
+                  id="hero-digifox-stage"
+                  className={`relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent transition-opacity duration-200 ${
+                    heroFoxReady ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
                   <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
                     <Digifox3DStage activeField={activeField.id} />
                   </Suspense>

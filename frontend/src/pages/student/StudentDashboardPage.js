@@ -38,6 +38,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import { hyphenateCode } from '../../utils/formatters';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import CourseRegistrationModal, {
   readPendingEnrollCourse,
@@ -819,7 +820,7 @@ const StudentDashboardPage = () => {
                   )}
                 </div>
                 <div className="text-[11px] text-slate-400 truncate">
-                  Status: <span className="text-white font-semibold">{selectedEnrollment ? selectedEnrollment.status : 'NOT ENROLLED'}</span>
+                  Status: <span className="text-white font-semibold">{selectedEnrollment ? hyphenateCode(selectedEnrollment.status) : 'NOT ENROLLED'}</span>
                 </div>
               </div>
             </div>
@@ -906,7 +907,7 @@ const StudentDashboardPage = () => {
                                   : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                               }`}
                             >
-                              {log.approvalStatus}
+                              {hyphenateCode(log.approvalStatus)}
                             </span>
                             {log.mentorFeedback && (
                               <p className="text-[11px] text-slate-300 italic">"{log.mentorFeedback}"</p>
@@ -1453,7 +1454,7 @@ const StudentDashboardPage = () => {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <strong className="text-white">{rem.internshipTitle}</strong>
                           <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 font-mono text-[10px] font-bold">
-                            {rem.recommendation}
+                            {hyphenateCode(rem.recommendation)}
                           </span>
                         </div>
                         <p className="text-slate-200 leading-relaxed">{rem.remarkText}</p>
@@ -1602,13 +1603,13 @@ const StudentDashboardPage = () => {
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             g.status === 'RESOLVED' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30' : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
                           }`}>
-                            {g.status}
+                            {hyphenateCode(g.status)}
                           </span>
                         </div>
                       </div>
                       <p className="text-slate-300 leading-relaxed">{g.description}</p>
                       <div className="text-[11px] text-slate-400 flex flex-wrap justify-between gap-2">
-                        <span>Category: <strong className="text-slate-200">{g.category}</strong></span>
+                        <span>Category: <strong className="text-slate-200">{hyphenateCode(g.category)}</strong></span>
                         <span>Registered Email: <strong className="text-slate-200">{g.requesterEmail || user?.email}</strong></span>
                       </div>
                       {g.adminResponse && (

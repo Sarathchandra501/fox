@@ -904,14 +904,18 @@ async function sendProvisionedCredentialsEmail({
   otp = '',
   expiresInMinutes = 10,
   organizationOrCollege = '',
-  assignedCourseTitles = []
+  assignedCourseTitles = [],
+  requirePasswordChange = false
 }) {
   const roleLabel = formatRoleDisplay(role);
   const displayName = name || 'Portal Member';
   const org = organizationOrCollege || 'DIGIFOX NEO TECHNOLOGIES';
   const portalUrl = (process.env.DIGIFOX_PORTAL_URL || 'http://localhost:5173/login').trim();
+  const isEvaluator = role === 'ROLE_EVALUATOR';
   const coursesList = Array.isArray(assignedCourseTitles) && assignedCourseTitles.length > 0
     ? assignedCourseTitles.join(', ')
+    : isEvaluator
+    ? `College Scope: ${org}`
     : 'To be assigned by Corporate Admin';
 
   const otpSection = otp
@@ -942,16 +946,20 @@ async function sendProvisionedCredentialsEmail({
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0f172a;">${escapeHtml(roleLabel)}</td>
       </tr>
       <tr>
-        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Organization</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Institution / College</td>
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155;">${escapeHtml(org)}</td>
       </tr>
       <tr>
-        <td style="padding:12px 18px;font-size:12px;color:#64748b;">Assigned Courses</td>
+        <td style="padding:12px 18px;font-size:12px;color:#64748b;">Scope / Courses</td>
         <td style="padding:12px 18px;font-size:13px;color:#334155;">${escapeHtml(coursesList)}</td>
       </tr>
     </table>
     <p style="margin:0;color:#475569;font-size:13px;">
-      For security, please change your password after your first sign-in using the Forgot Password recovery flow or profile settings.
+      ${
+        requirePasswordChange
+          ? '<strong>Security Requirement:</strong> After your first sign-in with this temporary random password, you will be required to set your own permanent password before accessing your portal responsibilities.'
+          : 'For security, please change your password after your first sign-in using the Forgot Password recovery flow or profile settings.'
+      }
     </p>
   `;
 

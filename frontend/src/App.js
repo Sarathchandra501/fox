@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import FoxIntroOverlay from './components/common/FoxIntroOverlay';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
 const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
@@ -157,18 +158,32 @@ function AnimatedRoutes() {
 function AppShell() {
   const { featureLock } = useAuth();
   const isIsolatedModule = Boolean(featureLock);
+  const [introComplete, setIntroComplete] = React.useState(false);
+  const [revealShell, setRevealShell] = React.useState(false);
 
   return (
     <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-      <Suspense fallback={null}>
-        <Ambient3DBackground />
-      </Suspense>
-      {!isIsolatedModule && <Navbar />}
-      <main className="flex-grow relative z-10">
-        <AnimatedRoutes />
-      </main>
-      {!isIsolatedModule && <Footer />}
-      {!isIsolatedModule && <CookieConsentBanner />}
+      <FoxIntroOverlay
+        onRevealStart={() => setRevealShell(true)}
+        onComplete={() => setIntroComplete(true)}
+      />
+      {introComplete && (
+        <Suspense fallback={null}>
+          <Ambient3DBackground />
+        </Suspense>
+      )}
+      <div
+        className={`flex flex-col min-h-screen transition-opacity duration-500 ${
+          revealShell ? 'opacity-100' : 'opacity-0 pointer-events-none'
+        }`}
+      >
+        {!isIsolatedModule && <Navbar />}
+        <main className="flex-grow relative z-10">
+          <AnimatedRoutes />
+        </main>
+        {!isIsolatedModule && <Footer />}
+        {!isIsolatedModule && <CookieConsentBanner />}
+      </div>
     </div>
   );
 }

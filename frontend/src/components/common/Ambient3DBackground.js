@@ -56,7 +56,7 @@ const Ambient3DBackground = () => {
     }
 
     const isMobile = window.innerWidth < 768;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -105,9 +105,9 @@ const Ambient3DBackground = () => {
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
-    // 1. Responsive Interactive Wave Particle Field
-    const cols = isMobile ? 30 : 48;
-    const rows = isMobile ? 20 : 28;
+    // 1. Responsive Interactive Wave Particle Field (tuned vertex count for 60fps UI scrolling)
+    const cols = isMobile ? 16 : 24;
+    const rows = isMobile ? 10 : 14;
     const waveCount = cols * rows;
     const wavePositions = new Float32Array(waveCount * 3);
     const waveColors = new Float32Array(waveCount * 3);
@@ -327,22 +327,35 @@ const Ambient3DBackground = () => {
 
     let elapsedTime = 0;
     let lastTimestamp = performance.now();
+    let lastRenderTimestamp = 0;
     let frameId = 0;
 
     const animate = (now = performance.now()) => {
       frameId = requestAnimationFrame(animate);
-      const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
-      lastTimestamp = now;
-
-      if (document.body.dataset.modalOpen === 'true') {
+      if (document.hidden || document.body.dataset.modalOpen === 'true') {
+        lastTimestamp = now;
         return;
       }
+
+      const route = routeRef.current;
+      const isDashboard =
+        route.startsWith('/student') ||
+        route.startsWith('/teacher') ||
+        route.startsWith('/evaluator') ||
+        route.startsWith('/admin');
+      // Throttle background shader cadence on data-heavy dashboards so tables/modals stay 60fps
+      if (isDashboard && now - lastRenderTimestamp < 32) {
+        return;
+      }
+      lastRenderTimestamp = now;
+
+      const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
+      lastTimestamp = now;
 
       if (!reducedMotion) {
         elapsedTime += dt;
       }
       const t = elapsedTime;
-      const route = routeRef.current;
 
       const ptrLerp = 1 - Math.exp(-4.8 * dt);
       const scrollLerp = 1 - Math.exp(-5.0 * dt);

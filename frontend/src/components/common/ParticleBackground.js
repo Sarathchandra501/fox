@@ -15,7 +15,7 @@ const ParticleBackground = ({ className = '' }) => {
         value: 'transparent',
       },
     },
-    fpsLimit: 60,
+    fpsLimit: 36,
     interactivity: {
       detectsOn: 'window',
       events: {
@@ -61,7 +61,7 @@ const ParticleBackground = ({ className = '' }) => {
           width: 900,
           height: 900,
         },
-        value: 45,
+        value: 26,
       },
       opacity: {
         value: { min: 0.2, max: 0.65 },
@@ -73,7 +73,7 @@ const ParticleBackground = ({ className = '' }) => {
         value: { min: 1, max: 2.8 },
       },
     },
-    detectRetina: true,
+    detectRetina: false,
   }), []);
 
   return (

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { hyphenateCode } from '../../utils/formatters';
 import {
   ShieldCheck,
   KeyRound,
@@ -46,10 +47,10 @@ const RoleProfileBanner = ({
                 {displayTitle}
               </span>
               <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/[0.06] border border-white/10 text-slate-200">
-                {user?.role || roleCode}
+                {hyphenateCode(user?.role || roleCode)}
               </span>
               <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 uppercase">
-                {user?.status || 'ACTIVE'}
+                {hyphenateCode(user?.status || 'ACTIVE')}
               </span>
             </div>
             <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -110,7 +111,7 @@ const RoleProfileBanner = ({
                   key={perm}
                   className="px-2 py-1 rounded bg-[#071c30]/90 border border-white/10 font-mono text-[10px] font-bold text-slate-200 shadow-sm"
                 >
-                  {perm}
+                  {hyphenateCode(perm)}
                 </span>
               ))}
             </div>

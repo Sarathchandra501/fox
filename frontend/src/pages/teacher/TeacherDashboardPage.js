@@ -30,6 +30,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
+import { hyphenateCode } from '../../utils/formatters';
 
 const TeacherDashboardPage = () => {
   const { user, setFeatureLock } = useAuth();
@@ -1149,7 +1150,7 @@ const TeacherDashboardPage = () => {
                         ? 'bg-red-500/20 text-red-300'
                         : 'bg-amber-500/20 text-amber-300'
                     }`}>
-                      {log.approvalStatus}
+                      {hyphenateCode(log.approvalStatus)}
                     </span>
                   </div>
 

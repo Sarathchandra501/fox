@@ -89,8 +89,8 @@ const HowWeWork3DCarousel = ({
       const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 100);
       camera.position.set(0, 0.2, 6.2);
 
-      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance', stencil: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer.setSize(width, height);
       renderer.setClearColor(0x000000, 0);
       host.innerHTML = '';
@@ -140,7 +140,20 @@ const HowWeWork3DCarousel = ({
       group.add(points);
 
       let currentSpin = 0;
+      let inView = false;
+      const visObserver = typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              inView = entries[0]?.isIntersecting ?? true;
+            },
+            { threshold: 0.02 }
+          )
+        : null;
+      if (visObserver) visObserver.observe(host);
+
       const animate = () => {
+        frameId = window.requestAnimationFrame(animate);
+        if ((visObserver && !inView) || document.hidden) return;
         currentSpin += (targetSpinRef.current - currentSpin) * 0.08;
         const pxNorm = (smoothX.get() - 50) / 50;
         const pyNorm = (smoothY.get() - 50) / 50;
@@ -149,7 +162,6 @@ const HowWeWork3DCarousel = ({
         coreMesh.rotation.x += 0.0025;
         outerRing.rotation.z -= 0.0018;
         renderer.render(scene, camera);
-        frameId = window.requestAnimationFrame(animate);
       };
       frameId = window.requestAnimationFrame(animate);
 
@@ -167,6 +179,7 @@ const HowWeWork3DCarousel = ({
 
       return () => {
         window.cancelAnimationFrame(frameId);
+        if (visObserver) visObserver.disconnect();
         if (resizeObserver) resizeObserver.disconnect();
         ringGeo.dispose();
         ringMat.dispose();

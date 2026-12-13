@@ -11,11 +11,14 @@ import {
   Trash2,
   School,
   GitCommit,
-  X
+  X,
+  CalendarCheck,
+  AlertTriangle
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import { hyphenateCode } from '../../utils/formatters';
 
 const EvaluatorDashboardPage = () => {
   const { user, setFeatureLock } = useAuth();
@@ -24,6 +27,29 @@ const EvaluatorDashboardPage = () => {
   const [courses, setCourses] = useState([]);
   const [mous, setMous] = useState([]);
   const [remarksList, setRemarksList] = useState([]);
+  const [attendanceData, setAttendanceData] = useState({
+    assignedCollege: 'All Partner Colleges',
+    summary: {
+      totalStudents: 0,
+      totalSessions: 0,
+      presentCount: 0,
+      lateCount: 0,
+      excusedCount: 0,
+      absentCount: 0,
+      averageAttendancePercentage: 100,
+      compliantCount: 0,
+      belowThresholdCount: 0
+    },
+    students: [],
+    records: [],
+    alerts: []
+  });
+  const [attendanceFilters, setAttendanceFilters] = useState({
+    search: '',
+    courseId: 'ALL',
+    compliance: 'ALL',
+    date: ''
+  });
   const [searchFilter, setSearchFilter] = useState('');
 
   // Drill-down dossier + Remark CRUD state
@@ -42,17 +68,25 @@ const EvaluatorDashboardPage = () => {
   }, [selectedDossier, setFeatureLock]);
 
   const loadEvaluatorData = useCallback(async () => {
-    const [sumRes, catRes, mouRes, remRes] = await Promise.allSettled([
+    const attParams = new URLSearchParams();
+    if (attendanceFilters.courseId !== 'ALL') attParams.set('courseId', attendanceFilters.courseId);
+    if (attendanceFilters.compliance !== 'ALL') attParams.set('compliance', attendanceFilters.compliance);
+    if (attendanceFilters.date) attParams.set('date', attendanceFilters.date);
+    if (attendanceFilters.search.trim()) attParams.set('search', attendanceFilters.search.trim());
+
+    const [sumRes, catRes, mouRes, remRes, attRes] = await Promise.allSettled([
       api.get('/evaluator/summary'),
       api.get('/internships/catalog'),
       api.get('/partnerships/mous'),
-      api.get('/evaluator/remarks')
+      api.get('/evaluator/remarks'),
+      api.get(`/evaluator/attendance${attParams.toString() ? `?${attParams.toString()}` : ''}`)
     ]);
 
     if (sumRes.status === 'fulfilled') {
       setAuditData(sumRes.value.data.data);
     } else {
       setAuditData({
+        assignedCollege: 'All Partner Colleges',
         totalRegisteredStudents: 0,
         activeInternshipsCount: 0,
         totalCompletedInternships: 0,
@@ -66,7 +100,10 @@ const EvaluatorDashboardPage = () => {
     if (catRes.status === 'fulfilled') setCourses(catRes.value.data?.data || []);
     if (mouRes.status === 'fulfilled') setMous(mouRes.value.data?.data || []);
     if (remRes.status === 'fulfilled') setRemarksList(remRes.value.data?.data || []);
-  }, []);
+    if (attRes.status === 'fulfilled' && attRes.value.data?.data) {
+      setAttendanceData(attRes.value.data.data);
+    }
+  }, [attendanceFilters]);
 
   useEffect(() => {
     loadEvaluatorData();
@@ -159,10 +196,13 @@ const EvaluatorDashboardPage = () => {
               <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Evaluation & Institutional Audit Console
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold font-heading">
-              Internship Audit & Academic Evaluation Console
+              Internship Audit &amp; Academic Evaluation Console
             </h1>
             <p className="text-xs text-slate-300">
-              Authorized Reviewer: {user?.name || 'Academic Evaluator'} • DIGIFOX NEO TECHNOLOGIES
+              Authorized Reviewer: {user?.name || 'Academic Evaluator'} • Assigned College:{' '}
+              <strong className="text-[#e0a648]">
+                {auditData?.assignedCollege || user?.assignedCollege || user?.organizationOrCollege || 'All Partner Colleges'}
+              </strong>
             </p>
           </div>
 
@@ -267,6 +307,7 @@ const EvaluatorDashboardPage = () => {
         <div className="inline-flex flex-wrap p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1 overflow-x-auto max-w-full print:hidden">
           {[
             { id: 'roster', label: `Audit Roster & Remarks (${filteredRecords.length})` },
+            { id: 'attendance', label: `College Student Attendance (${attendanceData.students.length})` },
             { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
             { id: 'mous', label: `Institutional MOUs (${mous.length})` }
           ].map((tab) => {
@@ -369,7 +410,7 @@ const EvaluatorDashboardPage = () => {
                             <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
                               item.status === 'COMPLETED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-200'
                             }`}>
-                              {item.status}
+                              {hyphenateCode(item.status)}
                             </span>
                           </td>
                           <td className="py-4 px-6 text-right print:hidden">
@@ -413,7 +454,7 @@ const EvaluatorDashboardPage = () => {
                         {selectedDossier.enrollment.user?.name} — {selectedDossier.enrollment.internship?.title}
                       </h3>
                       <p className="text-xs text-slate-300">
-                        {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {selectedDossier.enrollment.status}
+                        {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {hyphenateCode(selectedDossier.enrollment.status)} • Attendance: {selectedDossier.enrollment.attendancePercentage ?? 100}%
                       </p>
                     </div>
                     <button
@@ -444,7 +485,7 @@ const EvaluatorDashboardPage = () => {
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                 l.approvalStatus === 'APPROVED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'
                               }`}>
-                                {l.approvalStatus}
+                                {hyphenateCode(l.approvalStatus)}
                               </span>
                             </div>
                             <p className="text-slate-300">{l.taskDescription}</p>
@@ -455,6 +496,34 @@ const EvaluatorDashboardPage = () => {
                             )}
                           </div>
                         ))}
+                      </div>
+                    )}
+
+                    {(selectedDossier.attendanceRecords || []).length > 0 && (
+                      <div className="pt-3 border-t border-white/10 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                          Attendance Sessions ({selectedDossier.attendanceRecords.length})
+                        </h4>
+                        <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+                          {selectedDossier.attendanceRecords.map((a) => (
+                            <div key={a.id} className="p-2.5 rounded-lg bg-[#041221]/75 border border-white/10 text-xs flex items-center justify-between gap-2">
+                              <div>
+                                <strong className="text-white">{a.date}</strong>
+                                <span className="text-slate-400 ml-2">{a.courseTitle}</span>
+                                {a.remarks && <div className="text-[11px] text-slate-400">{a.remarks}</div>}
+                              </div>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                a.status === 'PRESENT'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : a.status === 'ABSENT'
+                                  ? 'bg-red-500/20 text-red-300'
+                                  : 'bg-amber-500/20 text-amber-200'
+                              }`}>
+                                {hyphenateCode(a.status)}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -514,7 +583,7 @@ const EvaluatorDashboardPage = () => {
                         {selectedDossier.remarks.map((r) => (
                           <div key={r.id} className="bg-white/5 p-3 rounded-lg border border-white/10 text-xs space-y-1">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="font-mono text-[10px] font-bold text-[#e0a648]">{r.recommendation}</span>
+                              <span className="font-mono text-[10px] font-bold text-[#e0a648]">{hyphenateCode(r.recommendation)}</span>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
@@ -568,7 +637,7 @@ const EvaluatorDashboardPage = () => {
                         </button>
                       </div>
                       <span className="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[#e0a648]">
-                        {r.recommendation}
+                        {hyphenateCode(r.recommendation)}
                       </span>
                       <p className="text-slate-300">{r.remarkText}</p>
                     </div>
@@ -579,7 +648,232 @@ const EvaluatorDashboardPage = () => {
           </div>
         )}
 
-        {/* TAB 2: COURSES & INTERCONNECTIONS AUDIT (READ) */}
+        {/* TAB 2: COLLEGE STUDENT ATTENDANCE TRACKING */}
+        {activeTab === 'attendance' && (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-[#071c30]/80 p-5 rounded-xl border border-white/15">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assigned College</span>
+                <strong className="text-sm font-extrabold text-[#e0a648] mt-1 block truncate">
+                  {attendanceData.assignedCollege || 'All Partner Colleges'}
+                </strong>
+                <span className="text-[10px] text-slate-400">{attendanceData.summary.totalStudents} tracked enrollments</span>
+              </div>
+              <div className="bg-[#071c30]/80 p-5 rounded-xl border border-white/15">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Avg Attendance</span>
+                <strong className={`text-2xl font-extrabold mt-1 block ${
+                  attendanceData.summary.averageAttendancePercentage >= 75 ? 'text-emerald-400' : 'text-red-400'
+                }`}>
+                  {attendanceData.summary.averageAttendancePercentage}%
+                </strong>
+                <span className="text-[10px] text-slate-400">{attendanceData.summary.totalSessions} marked sessions</span>
+              </div>
+              <div className="bg-[#071c30]/80 p-5 rounded-xl border border-white/15">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">75%+ Compliant</span>
+                <strong className="text-2xl font-extrabold text-emerald-400 mt-1 block">
+                  {attendanceData.summary.compliantCount}
+                </strong>
+                <span className="text-[10px] text-slate-400">Eligible for credit sign-off</span>
+              </div>
+              <div className="bg-[#071c30]/80 p-5 rounded-xl border border-white/15">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Below 75% Alert</span>
+                <strong className={`text-2xl font-extrabold mt-1 block ${
+                  attendanceData.summary.belowThresholdCount > 0 ? 'text-red-400' : 'text-emerald-400'
+                }`}>
+                  {attendanceData.summary.belowThresholdCount}
+                </strong>
+                <span className="text-[10px] text-slate-400">Requires college follow-up</span>
+              </div>
+            </div>
+
+            {attendanceData.alerts.length > 0 && (
+              <div className="bg-red-500/10 border border-red-400/35 rounded-2xl p-5 space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-red-200 uppercase tracking-wider">
+                  <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                  <span>Low Attendance Alerts (&lt;75%) for {attendanceData.assignedCollege} ({attendanceData.alerts.length})</span>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {attendanceData.alerts.map((al) => (
+                    <div key={al.id} className="p-3.5 rounded-xl bg-[#041221]/80 border border-red-400/25 text-xs space-y-1">
+                      <div className="flex items-center justify-between">
+                        <strong className="text-white">{al.studentName}</strong>
+                        <span className="font-mono font-bold text-red-300">{al.attendancePercentage}%</span>
+                      </div>
+                      <div className="text-[11px] text-slate-300">{al.courseTitle}</div>
+                      <p className="text-[11px] text-slate-400">{al.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-[#071c30]/80 p-4 rounded-xl border border-white/15 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs print:hidden">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search student, USN, course..."
+                  value={attendanceFilters.search}
+                  onChange={(e) => setAttendanceFilters((prev) => ({ ...prev, search: e.target.value }))}
+                  className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white placeholder-slate-400"
+                />
+              </div>
+              <select
+                value={attendanceFilters.courseId}
+                onChange={(e) => setAttendanceFilters((prev) => ({ ...prev, courseId: e.target.value }))}
+                className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+              >
+                <option className="bg-[#061e33]" value="ALL">All Course Tracks</option>
+                {courses.map((c) => (
+                  <option className="bg-[#061e33]" key={c.id} value={String(c.id)}>{c.title}</option>
+                ))}
+              </select>
+              <select
+                value={attendanceFilters.compliance}
+                onChange={(e) => setAttendanceFilters((prev) => ({ ...prev, compliance: e.target.value }))}
+                className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+              >
+                <option className="bg-[#061e33]" value="ALL">All Compliance Levels</option>
+                <option className="bg-[#061e33]" value="COMPLIANT">Compliant (75%+)</option>
+                <option className="bg-[#061e33]" value="LOW">Below Threshold (&lt;75%)</option>
+              </select>
+              <div className="flex items-center gap-2">
+                <input
+                  type="date"
+                  value={attendanceFilters.date}
+                  onChange={(e) => setAttendanceFilters((prev) => ({ ...prev, date: e.target.value }))}
+                  className="flex-1 px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                />
+                {attendanceFilters.date && (
+                  <button
+                    type="button"
+                    onClick={() => setAttendanceFilters((prev) => ({ ...prev, date: '' }))}
+                    className="px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs text-slate-200"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 shadow-xl overflow-hidden">
+              <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <CalendarCheck className="w-5 h-5 text-[#e0a648]" />
+                  <div>
+                    <h2 className="text-base font-bold text-white">Student Attendance Compliance Ledger</h2>
+                    <p className="text-xs text-slate-400">
+                      Scoped to {attendanceData.assignedCollege} — Present / Late / Excused / Absent breakdown
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead className="bg-[#041221]/80 text-slate-300 uppercase border-b border-white/10 font-bold">
+                    <tr>
+                      <th className="py-3.5 px-5">Student &amp; USN</th>
+                      <th className="py-3.5 px-5">College</th>
+                      <th className="py-3.5 px-5">Course</th>
+                      <th className="py-3.5 px-5">Sessions (P / L / E / A)</th>
+                      <th className="py-3.5 px-5">Attendance %</th>
+                      <th className="py-3.5 px-5">Last Marked</th>
+                      <th className="py-3.5 px-5 text-right print:hidden">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/10">
+                    {attendanceData.students.length === 0 ? (
+                      <tr>
+                        <td colSpan="7" className="py-10 text-center text-slate-400">
+                          No student attendance records match the current college and filter criteria.
+                        </td>
+                      </tr>
+                    ) : (
+                      attendanceData.students.map((st) => (
+                        <tr key={st.enrollmentId} className="hover:bg-white/5">
+                          <td className="py-3.5 px-5">
+                            <div className="font-bold text-white">{st.studentName}</div>
+                            <div className="text-[11px] text-slate-400 font-mono">
+                              {st.enrollmentNumber || st.studentEmail}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-5 text-slate-300">{st.college}</td>
+                          <td className="py-3.5 px-5 text-slate-200 font-semibold">{st.courseTitle}</td>
+                          <td className="py-3.5 px-5 font-mono text-slate-300">
+                            <span className="text-emerald-300">{st.presentCount}P</span> /{' '}
+                            <span className="text-amber-200">{st.lateCount}L</span> /{' '}
+                            <span className="text-sky-300">{st.excusedCount}E</span> /{' '}
+                            <span className="text-red-300">{st.absentCount}A</span>
+                          </td>
+                          <td className="py-3.5 px-5">
+                            <span className={`px-2 py-0.5 rounded font-mono text-[11px] font-bold ${
+                              st.belowThreshold
+                                ? 'bg-red-500/20 text-red-300 border border-red-400/35'
+                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                            }`}>
+                              {st.attendancePercentage}%
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-5 text-slate-300">
+                            {st.lastMarkedDate ? (
+                              <span>
+                                {st.lastMarkedDate} ({hyphenateCode(st.lastStatus)})
+                              </span>
+                            ) : (
+                              <span className="text-slate-500">Not marked yet</span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-5 text-right print:hidden">
+                            <button
+                              type="button"
+                              onClick={() => openStudentDossier(st.enrollmentId)}
+                              className="px-3 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-bold text-[11px]"
+                            >
+                              Inspect
+                            </button>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {attendanceData.records.length > 0 && (
+              <div className="bg-[#071c30]/80 rounded-2xl border border-white/15 p-5 space-y-3">
+                <h3 className="text-sm font-bold text-white">
+                  Marked Session History ({attendanceData.records.length})
+                </h3>
+                <div className="divide-y divide-white/10 max-h-72 overflow-y-auto rounded-xl border border-white/10 bg-[#041221]/70">
+                  {attendanceData.records.map((rec) => (
+                    <div key={rec.id} className="p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <strong className="text-white">{rec.targetName}</strong>
+                        <span className="text-slate-400 ml-2">{rec.courseTitle}</span>
+                        {rec.remarks && <div className="text-[11px] text-slate-400 mt-0.5">{rec.remarks}</div>}
+                      </div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-[11px] text-slate-300">{rec.date}</span>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          rec.status === 'PRESENT'
+                            ? 'bg-emerald-500/20 text-emerald-300'
+                            : rec.status === 'ABSENT'
+                            ? 'bg-red-500/20 text-red-300'
+                            : 'bg-amber-500/20 text-amber-200'
+                        }`}>
+                          {hyphenateCode(rec.status)}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: COURSES & INTERCONNECTIONS AUDIT (READ) */}
         {activeTab === 'courses' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {courses.map((c) => (
