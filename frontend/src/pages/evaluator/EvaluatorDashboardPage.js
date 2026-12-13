@@ -149,7 +149,7 @@ const EvaluatorDashboardPage = () => {
     }) || [];
 
   return (
-    <div className="min-h-screen bg-transparent py-10 text-slate-100">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Official Evaluator Header */}
@@ -263,31 +263,34 @@ const EvaluatorDashboardPage = () => {
           </div>
         </div>
 
-        {/* Evaluator Workspace Tabs */}
-        <div className="flex border-b border-white/15 gap-4 sm:gap-6 overflow-x-auto whitespace-nowrap print:hidden">
+        {/* Evaluator Workspace Pill Tabs */}
+        <div className="inline-flex flex-wrap p-1.5 rounded-2xl bg-[#071c30]/85 backdrop-blur-xl border border-white/10 gap-1 overflow-x-auto max-w-full print:hidden">
           {[
             { id: 'roster', label: `Audit Roster & Remarks (${filteredRecords.length})` },
             { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
             { id: 'mous', label: `Institutional MOUs (${mous.length})` }
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`relative pb-3 text-xs font-bold uppercase tracking-wider transition shrink-0 ${
-                activeTab === tab.id ? 'text-[#e0a648]' : 'text-slate-400 hover:text-white'
-              }`}
-            >
-              {tab.label}
-              {activeTab === tab.id && (
-                <motion.span
-                  layoutId="evaluator-tab-underline"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute left-0 right-0 bottom-0 h-0.5 bg-[#C68A2B]"
-                />
-              )}
-            </button>
-          ))}
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`relative px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                  active ? 'text-slate-950' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="evaluator-tab-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow"
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* TAB 1: AUDIT ROSTER & EVALUATOR REMARKS CRUD */}

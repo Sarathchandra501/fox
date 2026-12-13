@@ -437,11 +437,38 @@ async function run() {
     }, adminToken);
     check(issueCert.status === 200 && Boolean(issueCert.json.data?.certificateId), 'Admin issued SHA-256 certificate');
     const certId = issueCert.json.data.certificateId;
+    const certNumericId = issueCert.json.data.id;
+
+    const certPdfRes = await fetch(`${BASE_URL}/certificates/${certNumericId}/pdf`, {
+      headers: { Authorization: `Bearer ${stuToken}` }
+    });
+    const certPdfBytes = Buffer.from(await certPdfRes.arrayBuffer());
+    check(
+      certPdfRes.status === 200 &&
+      certPdfRes.headers.get('content-type') === 'application/pdf' &&
+      certPdfBytes.subarray(0, 4).toString('utf8') === '%PDF',
+      'Student downloaded valid PDF certificate with corporate banner'
+    );
+
+    const revokeCert = await apiReq('PATCH', `/admin/certificates/${certNumericId}/revoke`, {}, adminToken);
+    check(revokeCert.status === 200 && revokeCert.json.data?.isRevoked === true, 'Admin revoked certificate via /admin/certificates/:id/revoke');
+    const reinstateCert = await apiReq('PATCH', `/admin/certificates/${certNumericId}/revoke`, {}, adminToken);
+    check(reinstateCert.status === 200 && reinstateCert.json.data?.isRevoked === false, 'Admin reinstated certificate');
 
     const resolveGriev = await apiReq('PATCH', `/grievances/admin/${grievanceId}/resolve`, {
       adminResponse: 'Staging credentials provisioned.'
     }, adminToken);
     check(resolveGriev.status === 200 && resolveGriev.json.data.status === 'RESOLVED', 'Admin resolved grievance ticket');
+
+    const teacherDelStu = await apiReq('DELETE', `/teacher/students/${stuId}`, null, teacherToken);
+    check(teacherDelStu.status === 200 && teacherDelStu.json.data?.canRestore === true, 'Teacher deleted student account with undo archive');
+    const teacherUndoStu = await apiReq('POST', `/teacher/students/${stuId}/restore`, {}, teacherToken);
+    check(teacherUndoStu.status === 200 && teacherUndoStu.json.data?.email === stuEmail, 'Teacher restored deleted student via undo');
+
+    const adminDelTeacher = await apiReq('DELETE', `/admin/users/${teacherId}`, null, adminToken);
+    check(adminDelTeacher.status === 200 && adminDelTeacher.json.data?.canRestore === true, 'Admin deleted teacher account with undo archive');
+    const adminUndoTeacher = await apiReq('POST', `/admin/users/${teacherId}/restore`, {}, adminToken);
+    check(adminUndoTeacher.status === 200 && adminUndoTeacher.json.data?.email === teacherEmail, 'Admin restored deleted teacher via undo');
 
     console.log('\n[Phase 3: Process Restart & SQLite Persistence Verification]');
     await stopBackend(server1);

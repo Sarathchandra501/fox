@@ -12,6 +12,7 @@ const os = require('os');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { hashPassword, verifyPassword } = require('./db');
+const { generateCertificatePdfBuffer } = require('./certificatePdf');
 const {
   SMTP_CONFIG,
   verifySmtpConnection,
@@ -637,6 +638,7 @@ let evaluatorRemarks = loadSqliteCollection('evaluatorRemarks', []);
 let serviceEnquiries = loadSqliteCollection('serviceEnquiries', []);
 let attendanceRecords = loadSqliteCollection('attendanceRecords', []);
 let attendanceAlerts = loadSqliteCollection('attendanceAlerts', []);
+let deletedUsersArchive = loadSqliteCollection('deletedUsersArchive', []);
 let exams = loadSqliteCollection('exams', []);
 let courseNotes = loadSqliteCollection('courseNotes', []);
 let auditLogs = loadSqliteCollection('auditLogs', [
@@ -763,6 +765,7 @@ function persistAllCollections() {
   saveSqliteCollection('courseVideos', courseVideos);
   saveSqliteCollection('attendanceRecords', attendanceRecords);
   saveSqliteCollection('attendanceAlerts', attendanceAlerts);
+  saveSqliteCollection('deletedUsersArchive', deletedUsersArchive);
   saveSqliteCollection('exams', exams);
   saveSqliteCollection('courseNotes', courseNotes);
 }
@@ -806,6 +809,61 @@ function recordAudit(action, actor, details, req = null) {
     auditLogs.length = 250;
   }
   saveSqliteCollection('auditLogs', auditLogs);
+}
+
+function issueCertificateForEnrollment(enrollment, actorUser, req = null, options = {}) {
+  if (!enrollment) return null;
+  if (!options.forceNew) {
+    const existing = certificates.find(c => c.enrollmentId === enrollment.id && !c.isRevoked);
+    if (existing) {
+      enrollment.status = 'COMPLETED';
+      enrollment.certificateId = existing.certificateId;
+      return existing;
+    }
+  }
+
+  const certId = `DFX-2026-CERT-${1000 + certificates.length + 1}`;
+  const issueDate = new Date().toISOString().split('T')[0];
+  const projectTitle = String(
+    options.projectTitle || enrollment.internship?.title || 'Enterprise Full Stack Architecture'
+  ).trim();
+  const approvedHours = dailyLogs
+    .filter((l) => l.enrollmentId === enrollment.id && l.approvalStatus === 'APPROVED')
+    .reduce((sum, l) => sum + (l.hoursLogged || 0), 0);
+  const rawHash = `${certId}:${enrollment.user?.email || 'student'}:${issueDate}:${projectTitle}`;
+  const sha256 = crypto.createHash('sha256').update(rawHash).digest('hex');
+
+  const newCert = {
+    id: certificates.length + 1,
+    enrollmentId: enrollment.id,
+    certificateId: certId,
+    uniqueHash: sha256,
+    studentName: enrollment.user?.name || 'Student Intern',
+    collegeOrOrganization: enrollment.user?.organizationOrCollege || 'Engineering Cohort',
+    internshipTitle: enrollment.internship?.title || 'Enterprise Software Engineering',
+    technologyDomain: enrollment.internship?.technology || 'Full Stack',
+    duration: enrollment.internship?.duration || '16 Weeks',
+    startDate: enrollment.startDate,
+    completionDate: issueDate,
+    totalHoursCompleted: approvedHours,
+    gradeOrEvaluation: options.grade || 'Distinction (A+)',
+    projectTitle,
+    issueDate,
+    isRevoked: false,
+    authorizedSignatory: 'Leadership & Technical Mentors, DIGIFOX NEO TECHNOLOGIES',
+    corporatePartnerReg: 'UDYAM-KR-03-0189421',
+    corporatePartnerCin: 'UDYAM-KR-03-0189421'
+  };
+
+  certificates.push(newCert);
+  enrollment.status = 'COMPLETED';
+  enrollment.endDate = issueDate;
+  enrollment.certificateId = certId;
+  saveSqliteCollection('certificates', certificates);
+  saveSqliteCollection('enrollments', enrollments);
+  recordAudit('CERTIFICATE_ISSUED', actorUser || { name: 'System', role: 'ROLE_ADMIN' }, `Issued ${certId} for enrollment #${enrollment.id}`, req);
+  void sendCertificateIssuedEmail(newCert, enrollment.user?.email);
+  return newCert;
 }
 
 function enrichCourse(course) {
@@ -1634,6 +1692,13 @@ const server = http.createServer((req, res) => {
       } else {
         enrollment.completedModuleIds = [...currentList, moduleId];
       }
+      const liveCourse = internships.find(c => c.id === enrollment.internship?.id);
+      const totalMods = (liveCourse?.modules || enrollment.internship?.modules || []).length;
+      if (totalMods > 0 && enrollment.completedModuleIds.length >= totalMods) {
+        issueCertificateForEnrollment(enrollment, currentUser, req);
+      } else {
+        saveSqliteCollection('enrollments', enrollments);
+      }
       return sendJson(req, res, 200, true, 'Course module completion updated', enrollment);
     }
 
@@ -2380,6 +2445,68 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, `Student profile updated for ${targetUser.name}`, sanitizeUser(targetUser));
     }
 
+    if (/^\/api\/v1\/teacher\/students\/\d+$/.test(pathname) && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const targetId = parseInt(pathname.split('/').pop(), 10);
+      const idx = users.findIndex(u => u.id === targetId && u.role === 'ROLE_STUDENT');
+      if (idx === -1) {
+        return sendJson(req, res, 404, false, 'Student account not found.');
+      }
+      if (currentUser.role === 'ROLE_TEACHER') {
+        const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+        const hasStudent = enrollments.some(
+          e => e.user?.id === targetId && (assignedIds.length === 0 || assignedIds.includes(e.internship?.id))
+        );
+        if (!hasStudent) {
+          return sendJson(req, res, 403, false, 'Access denied: Student is not enrolled in your assigned courses.');
+        }
+      }
+
+      const [removed] = users.splice(idx, 1);
+      deletedUsersArchive = deletedUsersArchive.filter(entry => entry.deletedUser?.id !== removed.id);
+      deletedUsersArchive.unshift({
+        deletedUser: removed,
+        deletedById: currentUser.id,
+        deletedByRole: currentUser.role,
+        deletedAt: new Date().toISOString()
+      });
+      if (deletedUsersArchive.length > 100) deletedUsersArchive.length = 100;
+      persistCustomUsers(users);
+      saveSqliteCollection('deletedUsersArchive', deletedUsersArchive);
+      recordAudit('STUDENT_DELETED_BY_TEACHER', currentUser, `Deleted student ${removed.email}`, req);
+      return sendJson(req, res, 200, true, `Student ${removed.email} removed`, {
+        id: removed.id,
+        email: removed.email,
+        name: removed.name,
+        role: removed.role,
+        canRestore: true
+      });
+    }
+
+    if (/^\/api\/v1\/teacher\/students\/\d+\/restore$/.test(pathname) && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const archIdx = deletedUsersArchive.findIndex(
+        entry => entry.deletedUser?.id === targetId && entry.deletedUser?.role === 'ROLE_STUDENT'
+      );
+      if (archIdx === -1) {
+        return sendJson(req, res, 404, false, 'No archived deleted student found to restore.');
+      }
+      const [restoredEntry] = deletedUsersArchive.splice(archIdx, 1);
+      if (!users.some(u => u.id === restoredEntry.deletedUser.id)) {
+        users.push(restoredEntry.deletedUser);
+      }
+      persistCustomUsers(users);
+      saveSqliteCollection('deletedUsersArchive', deletedUsersArchive);
+      recordAudit('STUDENT_RESTORED', currentUser, `Restored student ${restoredEntry.deletedUser.email}`, req);
+      return sendJson(req, res, 200, true, `Student ${restoredEntry.deletedUser.email} restored`, sanitizeUser(restoredEntry.deletedUser));
+    }
+
     if (/^\/api\/v1\/teacher\/enrollments\/\d+\/progress$/.test(pathname) && req.method === 'PATCH') {
       const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
       if (!currentUser) return;
@@ -2411,6 +2538,9 @@ const server = http.createServer((req, res) => {
       const totalMods = (course?.modules || []).length;
       if (totalMods > 0 && (enr.completedModuleIds || []).length >= totalMods && enr.status !== 'COMPLETED') {
         enr.status = 'COMPLETED';
+      }
+      if (enr.status === 'COMPLETED') {
+        issueCertificateForEnrollment(enr, currentUser, req);
       }
 
       saveSqliteCollection('enrollments', enrollments);
@@ -3637,9 +3767,44 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 404, false, 'User account not found.');
       }
       const [removed] = users.splice(idx, 1);
+      deletedUsersArchive = deletedUsersArchive.filter(entry => entry.deletedUser?.id !== removed.id);
+      deletedUsersArchive.unshift({
+        deletedUser: removed,
+        deletedById: currentUser.id,
+        deletedByRole: currentUser.role,
+        deletedAt: new Date().toISOString()
+      });
+      if (deletedUsersArchive.length > 100) deletedUsersArchive.length = 100;
       persistCustomUsers(users);
+      saveSqliteCollection('deletedUsersArchive', deletedUsersArchive);
       recordAudit('USER_DELETED', currentUser, `Deleted ${removed.email}`, req);
-      return sendJson(req, res, 200, true, `User #${targetId} deleted`);
+      return sendJson(req, res, 200, true, `User #${targetId} deleted`, {
+        id: removed.id,
+        email: removed.email,
+        name: removed.name,
+        role: removed.role,
+        canRestore: true
+      });
+    }
+
+    if (/^\/api\/v1\/admin\/users\/\d+\/restore$/.test(pathname) && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const archIdx = deletedUsersArchive.findIndex(entry => entry.deletedUser?.id === targetId);
+      if (archIdx === -1) {
+        return sendJson(req, res, 404, false, 'Deleted user record not found in undo archive.');
+      }
+      const [restoredEntry] = deletedUsersArchive.splice(archIdx, 1);
+      if (!users.some(u => u.id === restoredEntry.deletedUser.id)) {
+        users.push(restoredEntry.deletedUser);
+      }
+      persistCustomUsers(users);
+      saveSqliteCollection('deletedUsersArchive', deletedUsersArchive);
+      recordAudit('USER_RESTORED', currentUser, `Restored ${restoredEntry.deletedUser.email}`, req);
+      return sendJson(req, res, 200, true, `Account ${restoredEntry.deletedUser.email} restored`, sanitizeUser(restoredEntry.deletedUser));
     }
 
     if (pathname === '/api/v1/admin/logs/all' && req.method === 'GET') {
@@ -3721,6 +3886,56 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, 'Issued certificates retrieved', certificates);
     }
 
+    if (/^\/api\/v1\/certificates\/\d+\/pdf$/.test(pathname) && req.method === 'GET') {
+      const tokenOverride = parsedUrl.query?.token ? String(parsedUrl.query.token) : null;
+      const currentUser = getCurrentUser(req, tokenOverride);
+      if (!currentUser) {
+        return sendJson(req, res, 401, false, 'Authentication required to download certificate PDF.');
+      }
+      const certIdNum = parseInt(pathname.match(/^\/api\/v1\/certificates\/(\d+)\/pdf$/)[1], 10);
+      const cert = certificates.find(c => c.id === certIdNum);
+      if (!cert) {
+        return sendJson(req, res, 404, false, 'Certificate record not found.');
+      }
+      const enr = enrollments.find(e => e.id === cert.enrollmentId);
+      if (currentUser.role === 'ROLE_STUDENT' && enr?.user?.id !== currentUser.id) {
+        return sendJson(req, res, 403, false, 'Access denied: Cannot download another student’s certificate.');
+      }
+      if (currentUser.role === 'ROLE_TEACHER' && enr && !canManageCourse(currentUser, enr.internship?.id)) {
+        return sendJson(req, res, 403, false, 'Access denied for this course certificate.');
+      }
+      const pdfBuffer = await generateCertificatePdfBuffer(cert);
+      const safeFile = `${(cert.certificateId || `DFX-CERT-${cert.id}`).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      res.writeHead(200, {
+        ...getCorsHeaders(req),
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${safeFile}"`,
+        'Content-Length': pdfBuffer.length,
+        'Cache-Control': 'private, no-store'
+      });
+      res.end(pdfBuffer);
+      return;
+    }
+
+    if (/^\/api\/v1\/certificates\/verify\/[^/]+\/pdf$/.test(pathname) && req.method === 'GET') {
+      const hash = pathname.split('/')[5];
+      const cert = certificates.find(c => c.uniqueHash === hash && !c.isRevoked);
+      if (!cert) {
+        return sendJson(req, res, 404, false, 'Verified active certificate not found.');
+      }
+      const pdfBuffer = await generateCertificatePdfBuffer(cert);
+      const safeFile = `${(cert.certificateId || `DFX-CERT-${cert.id}`).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      res.writeHead(200, {
+        ...getCorsHeaders(req),
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${safeFile}"`,
+        'Content-Length': pdfBuffer.length,
+        'Cache-Control': 'private, no-store'
+      });
+      res.end(pdfBuffer);
+      return;
+    }
+
     if (pathname.startsWith('/api/v1/certificates/admin/issue/') && req.method === 'POST') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
@@ -3730,46 +3945,19 @@ const server = http.createServer((req, res) => {
       if (!enrollment) {
         return sendJson(req, res, 404, false, `Enrollment #${enrollmentId} not found. Student must enroll first.`);
       }
-      const certId = `DFX-2026-CERT-${1000 + certificates.length + 1}`;
-      const issueDate = new Date().toISOString().split('T')[0];
-      const projectTitle = (parsedBody.projectTitle || 'Enterprise Full Stack Architecture').trim();
-      const approvedHours = dailyLogs
-        .filter((l) => l.enrollmentId === enrollmentId && l.approvalStatus === 'APPROVED')
-        .reduce((sum, l) => sum + (l.hoursLogged || 0), 0);
-      const rawHash = `${certId}:${enrollment.user?.email}:${issueDate}:${projectTitle}`;
-      const sha256 = crypto.createHash('sha256').update(rawHash).digest('hex');
-
-      const newCert = {
-        id: certificates.length + 1,
-        enrollmentId,
-        certificateId: certId,
-        uniqueHash: sha256,
-        studentName: enrollment.user?.name || 'Student Intern',
-        collegeOrOrganization: enrollment.user?.organizationOrCollege || 'Engineering College',
-        internshipTitle: enrollment.internship?.title || 'Enterprise Software Engineering',
-        technologyDomain: enrollment.internship?.technology || 'Full Stack',
-        duration: enrollment.internship?.duration || '16 Weeks',
-        startDate: enrollment.startDate,
-        completionDate: issueDate,
-        totalHoursCompleted: approvedHours,
-        gradeOrEvaluation: parsedBody.grade || 'Distinction (A+)',
-        projectTitle,
-        issueDate,
-        isRevoked: false,
-        authorizedSignatory: 'Leadership & Technical Mentors, DIGIFOX NEO TECHNOLOGIES',
-        corporatePartnerReg: 'UDYAM-KR-03-0189421',
-        corporatePartnerCin: 'UDYAM-KR-03-0189421'
-      };
-      certificates.push(newCert);
-      enrollment.status = 'COMPLETED';
-      enrollment.endDate = issueDate;
-      enrollment.certificateId = certId;
-      recordAudit('CERTIFICATE_ISSUED', currentUser, `Issued ${certId} for enrollment #${enrollmentId}`, req);
-      void sendCertificateIssuedEmail(newCert, enrollment.user?.email);
-      return sendJson(req, res, 200, true, 'Certificate issued and published to verifiable ledger', newCert);
+      const newCert = issueCertificateForEnrollment(enrollment, currentUser, req, {
+        projectTitle: parsedBody.projectTitle,
+        grade: parsedBody.grade,
+        forceNew: true
+      });
+      return sendJson(req, res, 200, true, 'Certificate issued and emailed as downloadable PDF', newCert);
     }
 
-    if (pathname.startsWith('/api/v1/certificates/admin/') && pathname.endsWith('/revoke') && req.method === 'PATCH') {
+    if (
+      (pathname.startsWith('/api/v1/admin/certificates/') || pathname.startsWith('/api/v1/certificates/admin/')) &&
+      pathname.endsWith('/revoke') &&
+      req.method === 'PATCH'
+    ) {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
 
@@ -3780,6 +3968,7 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 404, false, 'Certificate record not found.');
       }
       cert.isRevoked = !cert.isRevoked;
+      saveSqliteCollection('certificates', certificates);
       recordAudit(
         cert.isRevoked ? 'CERTIFICATE_REVOKED' : 'CERTIFICATE_REINSTATED',
         currentUser,

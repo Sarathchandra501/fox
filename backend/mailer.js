@@ -199,6 +199,7 @@ async function dispatchServiceEnquiryEmail({ db, enquiry }) {
 const fs = require('fs');
 const path = require('path');
 const nodemailer = require('nodemailer');
+const { generateCertificatePdfBuffer } = require('./certificatePdf');
 
 function loadEnvFiles() {
   [path.join(__dirname, '.env'), path.join(__dirname, '..', '.env')].forEach((envPath) => {
@@ -275,7 +276,7 @@ async function verifySmtpConnection() {
   }
 }
 
-async function sendMailSafe({ to, replyTo, subject, html, text }) {
+async function sendMailSafe({ to, replyTo, subject, html, text, attachments }) {
   if (!transporter) {
     return { sent: false, error: 'SMTP_USER / SMTP_PASS not configured in backend/.env' };
   }
@@ -286,7 +287,8 @@ async function sendMailSafe({ to, replyTo, subject, html, text }) {
       ...(replyTo ? { replyTo } : {}),
       subject,
       text,
-      html
+      html,
+      ...(Array.isArray(attachments) && attachments.length > 0 ? { attachments } : {})
     });
     console.log(`[SMTP] Email delivered (${info.messageId}) -> ${to || SMTP_NOTIFY_TO} | "${subject}"`);
     return { sent: true, messageId: info.messageId };
@@ -411,11 +413,82 @@ async function sendGrievanceResolutionEmail(ticket, recipientEmail) {
 
 async function sendCertificateIssuedEmail(cert, studentEmail) {
   if (!studentEmail) return { sent: false };
+
+  let attachments = [];
+  try {
+    const pdfBuffer = await generateCertificatePdfBuffer(cert);
+    if (pdfBuffer && pdfBuffer.length > 0) {
+      attachments = [
+        {
+          filename: `${(cert.certificateId || 'DIGIFOX-Certificate').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`,
+          content: pdfBuffer,
+          contentType: 'application/pdf'
+        }
+      ];
+    }
+  } catch (err) {
+    console.warn(`[CERTIFICATE PDF] Could not generate PDF attachment for ${cert.certificateId}: ${err.message}`);
+  }
+
+  const bodyHtml = `
+    <p style="margin:0 0 14px;color:#0f172a;font-size:15px;line-height:1.6;">
+      Dear <strong>${escapeHtml(cert.studentName || 'Learner')}</strong>,
+    </p>
+    <p style="margin:0 0 16px;color:#334155;font-size:14px;line-height:1.65;">
+      Congratulations on completing <strong>${escapeHtml(cert.internshipTitle || 'your technical program')}</strong> with DIGIFOX NEO TECHNOLOGIES. We are pleased to attach your official, downloadable <strong>PDF Certificate of Completion</strong> directly to this email.
+    </p>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;margin-bottom:18px;">
+      <tr>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;width:170px;">Certificate ID</td>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#061e33;font-family:monospace;">${escapeHtml(cert.certificateId)}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Program &amp; Domain</td>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#0f172a;">${escapeHtml(cert.internshipTitle)} (${escapeHtml(cert.technologyDomain || 'Engineering')})</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Performance Grade</td>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#9a6b20;">${escapeHtml(cert.gradeOrEvaluation || 'Distinction (A+)')}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Completion Date</td>
+        <td style="padding:10px 16px;border-bottom:1px solid #e2e8f0;font-size:13px;color:#334155;">${escapeHtml(cert.completionDate || cert.issueDate)}</td>
+      </tr>
+      <tr>
+        <td style="padding:10px 16px;font-size:12px;color:#64748b;">Verification Hash</td>
+        <td style="padding:10px 16px;font-size:11px;color:#475569;font-family:monospace;word-break:break-all;">${escapeHtml(cert.uniqueHash)}</td>
+      </tr>
+    </table>
+    <p style="margin:0;color:#475569;font-size:13px;line-height:1.6;">
+      You can also download this certificate anytime from the <strong>Certificates &amp; Remarks</strong> section of your Student Portal. Wishing you continued success ahead!
+    </p>
+  `;
+
+  const html = buildExclusiveEmailShell({
+    preheader: `Congratulations ${cert.studentName}! Your official PDF certificate (${cert.certificateId}) is attached.`,
+    eyebrow: 'DIGIFOX NEO TECHNOLOGIES • OFFICIAL COMPLETION CREDENTIAL',
+    title: 'Certificate of Completion',
+    subtitle: `${cert.internshipTitle} • ${cert.duration || 'Cohort Program'}`,
+    badgeText: 'CERTIFIED',
+    bodyHtml
+  });
+
+  const text =
+    `Dear ${cert.studentName},\n\n` +
+    `Congratulations on completing ${cert.internshipTitle} with DIGIFOX NEO TECHNOLOGIES!\n` +
+    `Your downloadable PDF Certificate of Completion is attached to this email.\n\n` +
+    `Certificate ID: ${cert.certificateId}\n` +
+    `Grade: ${cert.gradeOrEvaluation}\n` +
+    `Completion Date: ${cert.completionDate || cert.issueDate}\n` +
+    `SHA-256 Verification Hash: ${cert.uniqueHash}\n\n` +
+    `Warm regards,\nDIGIFOX NEO TECHNOLOGIES`;
+
   return sendMailSafe({
     to: studentEmail,
-    subject: `Internship Certificate Issued (${cert.certificateId}) — DIGIFOX NEO TECHNOLOGIES`,
-    text: `Congratulations ${cert.studentName}!\n\nYour certificate (${cert.certificateId}) for ${cert.internshipTitle} has been published.\nSHA-256 Hash: ${cert.uniqueHash}`,
-    html: `<p>Congratulations <strong>${escapeHtml(cert.studentName)}</strong>,</p><p>Your verifiable internship certificate for <strong>${escapeHtml(cert.internshipTitle)}</strong> has been issued.</p><p><strong>Certificate ID:</strong> ${escapeHtml(cert.certificateId)}<br/><strong>Grade:</strong> ${escapeHtml(cert.gradeOrEvaluation)}<br/><strong>SHA-256 Hash:</strong> <code>${escapeHtml(cert.uniqueHash)}</code></p>`
+    subject: `Congratulations! Your Certificate of Completion (${cert.certificateId}) — DIGIFOX NEO TECHNOLOGIES`,
+    text,
+    html,
+    attachments
   });
 }
 

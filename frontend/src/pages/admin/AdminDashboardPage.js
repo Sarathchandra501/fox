@@ -32,7 +32,8 @@ import {
   Upload,
   PlayCircle,
   Link as LinkIcon,
-  CalendarCheck
+  CalendarCheck,
+  RotateCcw
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -199,10 +200,13 @@ const AdminDashboardPage = () => {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [attendanceRecords, setAttendanceRecords] = useState([]);
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [attendanceLedgerDateOnly, setAttendanceLedgerDateOnly] = useState(true);
   const [attendanceRoleFilter, setAttendanceRoleFilter] = useState('ALL');
   const [attendanceCourseByUser, setAttendanceCourseByUser] = useState({});
   const [attendanceRemarksByUser, setAttendanceRemarksByUser] = useState({});
   const [markingAttendanceKey, setMarkingAttendanceKey] = useState(null);
+  const [lastDeletedUser, setLastDeletedUser] = useState(null);
+  const [undoingDelete, setUndoingDelete] = useState(false);
   const [videoForm, setVideoForm] = useState({
     title: '',
     description: '',
@@ -576,6 +580,12 @@ const AdminDashboardPage = () => {
     setStatusMessage('');
     try {
       await api.delete(`/admin/users/${targetUser.id}`);
+      setLastDeletedUser({
+        id: targetUser.id,
+        email: targetUser.email,
+        name: targetUser.name,
+        role: targetUser.role
+      });
       setStatusMessage(`Account ${targetUser.email} removed.`);
       if (profileModalData?.profile?.id === targetUser.id) {
         setProfileModalData(null);
@@ -583,6 +593,22 @@ const AdminDashboardPage = () => {
       await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to delete account.');
+    }
+  };
+
+  const handleUndoDeleteUser = async () => {
+    if (!lastDeletedUser?.id) return;
+    setUndoingDelete(true);
+    setErrorMessage('');
+    try {
+      await api.post(`/admin/users/${lastDeletedUser.id}/restore`);
+      setStatusMessage(`Restored ${lastDeletedUser.role === 'ROLE_TEACHER' ? 'Teacher' : 'Student'} account ${lastDeletedUser.email}.`);
+      setLastDeletedUser(null);
+      await refreshAdminWorkspace();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to undo account deletion.');
+    } finally {
+      setUndoingDelete(false);
     }
   };
 
@@ -972,7 +998,7 @@ const AdminDashboardPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Executive Header */}
@@ -999,7 +1025,7 @@ const AdminDashboardPage = () => {
                   resetUserForm();
                   setActiveTab('users');
                 }}
-                className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shadow"
+                className="btn-sheen h-10 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shadow"
               >
                 <UserPlus className="w-3.5 h-3.5" /> Add Teacher / Faculty
               </button>
@@ -1017,7 +1043,7 @@ const AdminDashboardPage = () => {
                 type="button"
                 onClick={checkSmtpHealth}
                 disabled={smtpChecking}
-                className={`px-3 py-2 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
+                className={`h-10 px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 transition ${
                   smtpStatus?.ok
                     ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
                     : 'bg-amber-500/15 border-amber-400/35 text-amber-200'
@@ -1029,7 +1055,7 @@ const AdminDashboardPage = () => {
               <button
                 type="button"
                 onClick={() => refreshAdminWorkspace()}
-                className="px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition"
+                className="h-10 px-3.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5 transition"
               >
                 <RefreshCw className="w-3.5 h-3.5 text-[#e0a648]" /> Sync
               </button>
@@ -1090,7 +1116,28 @@ const AdminDashboardPage = () => {
               <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>{statusMessage}</span>
             </div>
-            <button type="button" onClick={() => setStatusMessage('')} className="font-bold hover:underline">Dismiss</button>
+            {lastDeletedUser ? (
+              <button
+                type="button"
+                disabled={undoingDelete}
+                onClick={handleUndoDeleteUser}
+                className="px-3 py-1 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center gap-1.5 transition shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {undoingDelete ? 'Restoring...' : 'Undo'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusMessage('');
+                  setLastDeletedUser(null);
+                }}
+                className="font-bold hover:underline shrink-0"
+              >
+                Dismiss
+              </button>
+            )}
           </div>
         )}
 
@@ -2589,7 +2636,7 @@ const AdminDashboardPage = () => {
                   <select
                     value={attendanceRoleFilter}
                     onChange={(e) => setAttendanceRoleFilter(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                    className="h-9 px-3 rounded-lg bg-[#041221] border border-white/15 text-white"
                   >
                     <option value="ALL">All Teachers &amp; Students</option>
                     <option value="ROLE_TEACHER">Teachers Only</option>
@@ -2599,104 +2646,176 @@ const AdminDashboardPage = () => {
                     type="date"
                     value={attendanceDate}
                     onChange={(e) => setAttendanceDate(e.target.value)}
-                    className="px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
+                    className="h-9 px-3 rounded-lg bg-[#041221] border border-white/15 text-white"
                   />
                 </div>
               </div>
 
-              <div className="space-y-3">
-                {usersList
-                  .filter((u) => ['ROLE_TEACHER', 'ROLE_STUDENT'].includes(u.role))
-                  .filter((u) => attendanceRoleFilter === 'ALL' || u.role === attendanceRoleFilter)
-                  .map((u) => (
-                    <div key={u.id} className="bg-[#041221]/80 rounded-xl border border-white/10 p-4 flex flex-col xl:flex-row xl:items-center justify-between gap-3 text-xs">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <strong className="text-sm text-white">{u.name}</strong>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${u.role === 'ROLE_TEACHER' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
-                            {u.role === 'ROLE_TEACHER' ? 'TEACHER' : 'STUDENT'}
-                          </span>
+              <div className="overflow-x-auto pb-1">
+                <div className="min-w-[860px] space-y-2.5">
+                  <div className="grid grid-cols-[minmax(220px,1.2fr)_minmax(180px,1fr)_minmax(145px,0.85fr)_auto] items-center gap-3 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <span>Faculty / Student</span>
+                    <span>Cohort / Duty</span>
+                    <span>Remarks</span>
+                    <span className="text-right">Status</span>
+                  </div>
+                  {usersList
+                    .filter((u) => ['ROLE_TEACHER', 'ROLE_STUDENT'].includes(u.role))
+                    .filter((u) => attendanceRoleFilter === 'ALL' || u.role === attendanceRoleFilter)
+                    .map((u) => {
+                      const dayRecord = attendanceRecords.find(
+                        (a) => a.targetUserId === u.id && a.date === attendanceDate
+                      );
+                      return (
+                      <div
+                        key={u.id}
+                        className="bg-[#041221]/80 rounded-xl border border-white/10 px-4 py-3 grid grid-cols-[minmax(220px,1.2fr)_minmax(180px,1fr)_minmax(145px,0.85fr)_auto] items-center gap-3 text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <strong className="text-sm text-white truncate">{u.name}</strong>
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${u.role === 'ROLE_TEACHER' ? 'bg-sky-500/20 text-sky-300' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                              {u.role === 'ROLE_TEACHER' ? 'TEACHER' : 'STUDENT'}
+                            </span>
+                            {dayRecord && (
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                dayRecord.status === 'PRESENT'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : dayRecord.status === 'ABSENT'
+                                  ? 'bg-red-500/20 text-red-300'
+                                  : dayRecord.status === 'LATE'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-sky-500/20 text-sky-300'
+                              }`}>
+                                {dayRecord.status}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-slate-400 truncate mt-0.5">{u.email} • {u.organizationOrCollege || 'DIGIFOX'}</div>
                         </div>
-                        <div className="text-slate-400">{u.email} • {u.organizationOrCollege || 'DIGIFOX'}</div>
-                      </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <select
-                          value={attendanceCourseByUser[u.id] || ''}
-                          onChange={(e) => setAttendanceCourseByUser({ ...attendanceCourseByUser, [u.id]: e.target.value })}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-white"
-                        >
-                          <option value="">{u.role === 'ROLE_TEACHER' ? 'General Faculty Duty' : 'General Cohort'}</option>
-                          {courses.map((c) => (
-                            <option key={c.id} value={c.id}>{c.title}</option>
-                          ))}
-                        </select>
-                        <input
-                          type="text"
-                          placeholder="Remarks..."
-                          value={attendanceRemarksByUser[u.id] || ''}
-                          onChange={(e) => setAttendanceRemarksByUser({ ...attendanceRemarksByUser, [u.id]: e.target.value })}
-                          className="px-2.5 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-white placeholder-slate-400"
-                        />
-                        {['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            disabled={markingAttendanceKey === `${u.id}-${st}`}
-                            onClick={() => handleMarkAdminAttendance(u, st)}
-                            className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold transition ${
-                              st === 'PRESENT'
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                : st === 'ABSENT'
-                                ? 'bg-red-600/85 hover:bg-red-700 text-white'
-                                : st === 'LATE'
-                                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-                                : 'bg-sky-600 hover:bg-sky-700 text-white'
-                            }`}
+
+                        <div className="min-w-0">
+                          <select
+                            value={attendanceCourseByUser[u.id] || ''}
+                            onChange={(e) => setAttendanceCourseByUser({ ...attendanceCourseByUser, [u.id]: e.target.value })}
+                            className="w-full h-9 px-2.5 rounded-lg bg-[#071c30] border border-white/15 text-white text-xs truncate"
                           >
-                            {st}
-                          </button>
-                        ))}
+                            <option value="">{u.role === 'ROLE_TEACHER' ? 'General Faculty Duty' : 'General Cohort'}</option>
+                            {courses.map((c) => (
+                              <option key={c.id} value={c.id}>{c.title}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="min-w-0">
+                          <input
+                            type="text"
+                            placeholder="Remarks..."
+                            value={attendanceRemarksByUser[u.id] || ''}
+                            onChange={(e) => setAttendanceRemarksByUser({ ...attendanceRemarksByUser, [u.id]: e.target.value })}
+                            className="w-full h-9 px-2.5 rounded-lg bg-[#071c30] border border-white/15 text-white text-xs placeholder-slate-400"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5 flex-nowrap shrink-0">
+                          {['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              disabled={markingAttendanceKey === `${u.id}-${st}`}
+                              onClick={() => handleMarkAdminAttendance(u, st)}
+                              className={`h-9 px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                                st === 'PRESENT'
+                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                  : st === 'ABSENT'
+                                  ? 'bg-red-600/85 hover:bg-red-700 text-white'
+                                  : st === 'LATE'
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                                  : 'bg-sky-600 hover:bg-sky-700 text-white'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );})}
+                </div>
               </div>
             </div>
 
-            <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">
-              <div className="px-5 py-3.5 border-b border-white/10 text-xs font-bold uppercase tracking-wider text-slate-300">
-                Attendance Ledger ({attendanceRecords.length})
-              </div>
-              {attendanceRecords.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">No attendance records marked yet.</div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#041221]/80 text-slate-400 uppercase border-b border-white/10">
-                      <tr>
-                        <th className="py-3 px-5">Date</th>
-                        <th className="py-3 px-5">Person</th>
-                        <th className="py-3 px-5">Role</th>
-                        <th className="py-3 px-5">Course / Context</th>
-                        <th className="py-3 px-5">Status</th>
-                        <th className="py-3 px-5">Marked By</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/10">
-                      {attendanceRecords.slice(0, 40).map((a) => (
-                        <tr key={a.id}>
-                          <td className="py-2.5 px-5 font-mono text-slate-300">{a.date}</td>
-                          <td className="py-2.5 px-5 font-semibold text-white">{a.targetName}</td>
-                          <td className="py-2.5 px-5 text-slate-300">{a.targetRole}</td>
-                          <td className="py-2.5 px-5 text-slate-300">{a.courseTitle}</td>
-                          <td className="py-2.5 px-5 font-bold text-[#e0a648]">{a.status}</td>
-                          <td className="py-2.5 px-5 text-slate-400">{a.markedByName}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            {(() => {
+              const filteredLedger = attendanceRecords
+                .filter((a) => !attendanceLedgerDateOnly || a.date === attendanceDate)
+                .filter((a) => attendanceRoleFilter === 'ALL' || a.targetRole === attendanceRoleFilter);
+              return (
+                <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      Attendance Ledger {attendanceLedgerDateOnly ? `for ${attendanceDate}` : '(All Dates)'} ({filteredLedger.length})
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAttendanceLedgerDateOnly(true)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+                          attendanceLedgerDateOnly
+                            ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        Selected Date ({attendanceDate})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttendanceLedgerDateOnly(false)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+                          !attendanceLedgerDateOnly
+                            ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        All Dates
+                      </button>
+                    </div>
+                  </div>
+                  {filteredLedger.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-400">
+                      {attendanceLedgerDateOnly
+                        ? `No attendance records marked for ${attendanceDate}.`
+                        : 'No attendance records marked yet.'}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#041221]/80 text-slate-400 uppercase border-b border-white/10">
+                          <tr>
+                            <th className="py-3 px-5">Date</th>
+                            <th className="py-3 px-5">Person</th>
+                            <th className="py-3 px-5">Role</th>
+                            <th className="py-3 px-5">Course / Context</th>
+                            <th className="py-3 px-5">Status</th>
+                            <th className="py-3 px-5">Marked By</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {filteredLedger.slice(0, 60).map((a) => (
+                            <tr key={a.id}>
+                              <td className="py-2.5 px-5 font-mono text-slate-300">{a.date}</td>
+                              <td className="py-2.5 px-5 font-semibold text-white">{a.targetName}</td>
+                              <td className="py-2.5 px-5 text-slate-300">{a.targetRole}</td>
+                              <td className="py-2.5 px-5 text-slate-300">{a.courseTitle}</td>
+                              <td className="py-2.5 px-5 font-bold text-[#e0a648]">{a.status}</td>
+                              <td className="py-2.5 px-5 text-slate-400">{a.markedByName}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
+              );
+            })()}
           </div>
         )}
 

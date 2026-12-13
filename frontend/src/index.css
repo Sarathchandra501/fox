@@ -37,6 +37,65 @@
   }
 }
 
+@layer components {
+  /* Standardized Portal Typography, Form Controls & Button Hierarchy */
+  .portal-workspace {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .portal-workspace h1 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  @media (min-width: 640px) {
+    .portal-workspace h1 {
+      font-size: 1.875rem;
+    }
+  }
+
+  .portal-workspace h2 {
+    font-size: 1rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  .portal-workspace h3 {
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    font-weight: 700;
+  }
+
+  .portal-workspace input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .portal-workspace select {
+    font-size: 0.8125rem;
+    min-height: 2.375rem;
+  }
+
+  .portal-workspace textarea {
+    font-size: 0.8125rem;
+  }
+
+  .portal-workspace table th {
+    font-size: 0.6875rem;
+    letter-spacing: 0.05em;
+  }
+
+  .portal-workspace table td {
+    font-size: 0.75rem;
+  }
+
+  .portal-workspace button:not([aria-label='Close modal']):not(.portal-icon-btn),
+  .portal-workspace a[class*='px-'] {
+    font-size: 0.75rem;
+    line-height: 1rem;
+    min-height: 2.25rem;
+  }
+}
+
 /* Tactile button sheen effect */
 .btn-sheen {
   position: relative;

@@ -30,6 +30,7 @@
   "author": "DIGIFOX NEO TECHNOLOGIES",
   "license": "Proprietary",
   "dependencies": {
-    "nodemailer": "^10.6.6"
+    "nodemailer": "^10.6.6",
+    "pdfkit": "^0.21.0"
   }
 }

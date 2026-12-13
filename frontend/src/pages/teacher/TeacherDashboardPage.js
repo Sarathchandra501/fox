@@ -23,7 +23,8 @@ import {
   Download,
   Save,
   Bell,
-  AlertTriangle
+  AlertTriangle,
+  RotateCcw
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -117,9 +118,12 @@ const TeacherDashboardPage = () => {
 
   // Attendance Marking state
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [attendanceLedgerDateOnly, setAttendanceLedgerDateOnly] = useState(true);
   const [attendanceRemarks, setAttendanceRemarks] = useState({});
   const [markingAttendanceId, setMarkingAttendanceId] = useState(null);
   const [sendingAlertId, setSendingAlertId] = useState(null);
+  const [lastDeletedStudent, setLastDeletedStudent] = useState(null);
+  const [undoingStudentDelete, setUndoingStudentDelete] = useState(false);
 
   const activeFeatureLock = videoCourse
     ? 'Manage Videos'
@@ -534,6 +538,43 @@ const TeacherDashboardPage = () => {
     }
   };
 
+  const handleDeleteStudent = async (studentUser) => {
+    if (!studentUser?.id) return;
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      await api.delete(`/teacher/students/${studentUser.id}`);
+      setLastDeletedStudent({
+        id: studentUser.id,
+        name: studentUser.name,
+        email: studentUser.email
+      });
+      setStatusMessage(`Student account ${studentUser.email} removed.`);
+      if (studentProfileData?.profile?.id === studentUser.id) {
+        setStudentProfileData(null);
+      }
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to remove student account.');
+    }
+  };
+
+  const handleUndoDeleteStudent = async () => {
+    if (!lastDeletedStudent?.id) return;
+    setUndoingStudentDelete(true);
+    setErrorMessage('');
+    try {
+      await api.post(`/teacher/students/${lastDeletedStudent.id}/restore`);
+      setStatusMessage(`Restored student account ${lastDeletedStudent.email}.`);
+      setLastDeletedStudent(null);
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to undo student account deletion.');
+    } finally {
+      setUndoingStudentDelete(false);
+    }
+  };
+
   const profile = dashboardData?.profile || user || {};
   const assignedCourses = dashboardData?.assignedCourses || [];
   const cohortEnrollments = dashboardData?.enrollments || [];
@@ -546,7 +587,7 @@ const TeacherDashboardPage = () => {
   const pendingLogs = cohortLogs.filter((l) => l.approvalStatus === 'PENDING');
 
   return (
-    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         {/* Faculty Header Card */}
@@ -612,9 +653,30 @@ const TeacherDashboardPage = () => {
         />
 
         {statusMessage && (
-          <div className="bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 px-4 py-3 rounded-xl text-xs font-medium flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>{statusMessage}</span>
+          <div className="bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 px-4 py-3 rounded-xl text-xs font-medium flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+              <span>{statusMessage}</span>
+            </div>
+            {lastDeletedStudent ? (
+              <button
+                type="button"
+                disabled={undoingStudentDelete}
+                onClick={handleUndoDeleteStudent}
+                className="px-3 py-1 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center gap-1.5 transition shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                {undoingStudentDelete ? 'Restoring...' : 'Undo'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setStatusMessage('')}
+                className="font-bold hover:underline shrink-0"
+              >
+                Dismiss
+              </button>
+            )}
           </div>
         )}
         {errorMessage && (
@@ -772,15 +834,26 @@ const TeacherDashboardPage = () => {
                             </span>
                           </td>
                           <td className="py-3.5 px-5 text-right">
-                            <button
-                              type="button"
-                              disabled={profileLoading}
-                              onClick={() => handleViewStudentProfile(enr.user?.id)}
-                              className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#163858] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-[#e0a648]" />
-                              View Profile
-                            </button>
+                            <div className="inline-flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={profileLoading}
+                                onClick={() => handleViewStudentProfile(enr.user?.id)}
+                                className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#163858] border border-white/15 text-xs font-semibold text-white inline-flex items-center gap-1.5"
+                              >
+                                <Eye className="w-3.5 h-3.5 text-[#e0a648]" />
+                                View Profile
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteStudent(enr.user)}
+                                className="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/30 border border-red-400/30 text-xs font-semibold text-red-300 inline-flex items-center gap-1"
+                                title="Remove Student Account"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                Remove
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );
@@ -866,67 +939,97 @@ const TeacherDashboardPage = () => {
               {cohortEnrollments.length === 0 ? (
                 <div className="text-xs text-slate-400 py-6 text-center">No enrolled students available for attendance marking.</div>
               ) : (
-                <div className="space-y-3">
-                  {cohortEnrollments.map((enr) => {
-                    const attPct = Number(enr.attendancePercentage ?? 100);
-                    const isLow = attPct < 75;
-                    return (
-                    <div key={enr.id} className={`bg-[#041221]/80 rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${isLow ? 'border-red-400/35' : 'border-white/10'}`}>
-                      <div>
-                        <div className="font-bold text-sm text-white flex flex-wrap items-center gap-2">
-                          <span>{enr.user?.name}</span>
-                          <span className="text-xs font-normal text-slate-400">({enr.user?.email})</span>
+                <div className="overflow-x-auto pb-1">
+                  <div className="min-w-[820px] space-y-2.5">
+                    <div className="grid grid-cols-[minmax(240px,1.35fr)_minmax(170px,0.9fr)_auto] items-center gap-3 px-4 py-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      <span>Student &amp; Cohort</span>
+                      <span>Remarks</span>
+                      <span className="text-right">Mark Status</span>
+                    </div>
+                    {cohortEnrollments.map((enr) => {
+                      const attPct = Number(enr.attendancePercentage ?? 100);
+                      const isLow = attPct < 75;
+                      const dayRecord = attendanceLedger.find(
+                        (a) => a.targetUserId === enr.user?.id && a.courseId === enr.internship?.id && a.date === attendanceDate
+                      );
+                      return (
+                      <div
+                        key={enr.id}
+                        className={`bg-[#041221]/80 rounded-xl border px-4 py-3 grid grid-cols-[minmax(240px,1.35fr)_minmax(170px,0.9fr)_auto] items-center gap-3 ${isLow ? 'border-red-400/35' : 'border-white/10'}`}
+                      >
+                        <div className="min-w-0">
+                          <div className="font-bold text-sm text-white flex items-center gap-2 min-w-0">
+                            <span className="truncate">{enr.user?.name}</span>
+                            <span className="text-xs font-normal text-slate-400 truncate">({enr.user?.email})</span>
+                            {dayRecord && (
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                                dayRecord.status === 'PRESENT'
+                                  ? 'bg-emerald-500/20 text-emerald-300'
+                                  : dayRecord.status === 'ABSENT'
+                                  ? 'bg-red-500/20 text-red-300'
+                                  : dayRecord.status === 'LATE'
+                                  ? 'bg-amber-500/20 text-amber-300'
+                                  : 'bg-sky-500/20 text-sky-300'
+                              }`}>
+                                {dayRecord.status}
+                              </span>
+                            )}
+                            {isLow && (
+                              <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold shrink-0">
+                                &lt;75%
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-slate-300 truncate mt-0.5">
+                            {enr.internship?.title} • Attendance:{' '}
+                            <strong className={isLow ? 'text-red-300' : 'text-[#e0a648]'}>{attPct}%</strong>
+                          </div>
+                        </div>
+
+                        <div className="min-w-0">
+                          <input
+                            type="text"
+                            placeholder="Remarks (optional)..."
+                            value={attendanceRemarks[enr.id] || ''}
+                            onChange={(e) => setAttendanceRemarks({ ...attendanceRemarks, [enr.id]: e.target.value })}
+                            className="w-full h-9 px-3 rounded-lg bg-[#071c30] border border-white/15 text-xs text-white placeholder-slate-400"
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5 flex-nowrap shrink-0">
+                          {['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((st) => (
+                            <button
+                              key={st}
+                              type="button"
+                              disabled={markingAttendanceId === `${enr.id}-${st}`}
+                              onClick={() => handleMarkAttendance(enr, st)}
+                              className={`h-9 px-2.5 rounded-lg text-[11px] font-bold whitespace-nowrap transition ${
+                                st === 'PRESENT'
+                                  ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                  : st === 'ABSENT'
+                                  ? 'bg-red-600/85 hover:bg-red-700 text-white'
+                                  : st === 'LATE'
+                                  ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
+                                  : 'bg-sky-600 hover:bg-sky-700 text-white'
+                              }`}
+                            >
+                              {st}
+                            </button>
+                          ))}
                           {isLow && (
-                            <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">
-                              &lt;75% Warning
-                            </span>
+                            <button
+                              type="button"
+                              disabled={sendingAlertId === String(enr.id)}
+                              onClick={() => handleSendAttendanceAlert(enr)}
+                              className="h-9 px-2.5 rounded-lg bg-amber-500/20 border border-amber-400/40 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold whitespace-nowrap inline-flex items-center gap-1"
+                            >
+                              <Bell className="w-3 h-3" /> Alert
+                            </button>
                           )}
                         </div>
-                        <div className="text-xs text-slate-300">
-                          {enr.internship?.title} • Current Attendance:{' '}
-                          <strong className={isLow ? 'text-red-300' : 'text-[#e0a648]'}>{attPct}%</strong>
-                        </div>
                       </div>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <input
-                          type="text"
-                          placeholder="Remarks (optional)..."
-                          value={attendanceRemarks[enr.id] || ''}
-                          onChange={(e) => setAttendanceRemarks({ ...attendanceRemarks, [enr.id]: e.target.value })}
-                          className="px-3 py-1.5 rounded-lg bg-[#071c30] border border-white/15 text-xs text-white placeholder-slate-400"
-                        />
-                        {['PRESENT', 'LATE', 'ABSENT', 'EXCUSED'].map((st) => (
-                          <button
-                            key={st}
-                            type="button"
-                            disabled={markingAttendanceId === `${enr.id}-${st}`}
-                            onClick={() => handleMarkAttendance(enr, st)}
-                            className={`px-3 py-1.5 rounded-lg text-[11px] font-bold transition ${
-                              st === 'PRESENT'
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                                : st === 'ABSENT'
-                                ? 'bg-red-600/85 hover:bg-red-700 text-white'
-                                : st === 'LATE'
-                                ? 'bg-amber-500 hover:bg-amber-600 text-slate-950'
-                                : 'bg-sky-600 hover:bg-sky-700 text-white'
-                            }`}
-                          >
-                            {st}
-                          </button>
-                        ))}
-                        {isLow && (
-                          <button
-                            type="button"
-                            disabled={sendingAlertId === String(enr.id)}
-                            onClick={() => handleSendAttendanceAlert(enr)}
-                            className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1"
-                          >
-                            <Bell className="w-3 h-3" /> Alert
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );})}
+                    );})}
+                  </div>
                 </div>
               )}
             </div>
@@ -951,37 +1054,76 @@ const TeacherDashboardPage = () => {
               </div>
             )}
 
-            {attendanceLedger.length > 0 && (
-              <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-white/10 text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Recent Student Attendance Ledger ({attendanceLedger.length})
+            {(() => {
+              const filteredTeacherLedger = attendanceLedgerDateOnly
+                ? attendanceLedger.filter((a) => a.date === attendanceDate)
+                : attendanceLedger;
+              return (
+                <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">
+                  <div className="px-5 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                    <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                      Student Attendance Ledger {attendanceLedgerDateOnly ? `for ${attendanceDate}` : '(All Dates)'} ({filteredTeacherLedger.length})
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setAttendanceLedgerDateOnly(true)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+                          attendanceLedgerDateOnly
+                            ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        Selected Date ({attendanceDate})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAttendanceLedgerDateOnly(false)}
+                        className={`px-3 py-1 rounded-lg text-xs font-bold border transition ${
+                          !attendanceLedgerDateOnly
+                            ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
+                            : 'bg-white/5 border-white/15 text-slate-300 hover:text-white'
+                        }`}
+                      >
+                        All Dates
+                      </button>
+                    </div>
+                  </div>
+                  {filteredTeacherLedger.length === 0 ? (
+                    <div className="p-8 text-center text-xs text-slate-400">
+                      {attendanceLedgerDateOnly
+                        ? `No attendance marks recorded for ${attendanceDate}.`
+                        : 'No student attendance marks recorded yet.'}
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#041221]/80 text-slate-400 uppercase border-b border-white/10">
+                          <tr>
+                            <th className="py-3 px-5">Date</th>
+                            <th className="py-3 px-5">Student</th>
+                            <th className="py-3 px-5">Course</th>
+                            <th className="py-3 px-5">Status</th>
+                            <th className="py-3 px-5">Marked By</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {filteredTeacherLedger.slice(0, 40).map((a) => (
+                            <tr key={a.id}>
+                              <td className="py-2.5 px-5 font-mono text-slate-300">{a.date}</td>
+                              <td className="py-2.5 px-5 font-semibold text-white">{a.targetName}</td>
+                              <td className="py-2.5 px-5 text-slate-300">{a.courseTitle}</td>
+                              <td className="py-2.5 px-5 font-bold text-[#e0a648]">{a.status}</td>
+                              <td className="py-2.5 px-5 text-slate-400">{a.markedByName}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead className="bg-[#041221]/80 text-slate-400 uppercase border-b border-white/10">
-                      <tr>
-                        <th className="py-3 px-5">Date</th>
-                        <th className="py-3 px-5">Student</th>
-                        <th className="py-3 px-5">Course</th>
-                        <th className="py-3 px-5">Status</th>
-                        <th className="py-3 px-5">Marked By</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-white/10">
-                      {attendanceLedger.slice(0, 25).map((a) => (
-                        <tr key={a.id}>
-                          <td className="py-2.5 px-5 font-mono text-slate-300">{a.date}</td>
-                          <td className="py-2.5 px-5 font-semibold text-white">{a.targetName}</td>
-                          <td className="py-2.5 px-5 text-slate-300">{a.courseTitle}</td>
-                          <td className="py-2.5 px-5 font-bold text-[#e0a648]">{a.status}</td>
-                          <td className="py-2.5 px-5 text-slate-400">{a.markedByName}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         )}
 
