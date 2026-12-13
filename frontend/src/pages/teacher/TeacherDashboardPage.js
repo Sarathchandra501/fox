@@ -21,7 +21,9 @@ import {
   Calendar,
   FileText,
   Download,
-  Save
+  Save,
+  Bell,
+  AlertTriangle
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -117,6 +119,7 @@ const TeacherDashboardPage = () => {
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [attendanceRemarks, setAttendanceRemarks] = useState({});
   const [markingAttendanceId, setMarkingAttendanceId] = useState(null);
+  const [sendingAlertId, setSendingAlertId] = useState(null);
 
   const activeFeatureLock = videoCourse
     ? 'Manage Videos'
@@ -236,9 +239,7 @@ const TeacherDashboardPage = () => {
         fd.append('durationLabel', videoForm.durationLabel);
         fd.append('moduleId', videoForm.moduleId);
         fd.append('video', videoFile);
-        await api.post(`/admin/internships/${videoCourse.id}/videos/upload`, fd, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        await api.post(`/admin/internships/${videoCourse.id}/videos/upload`, fd);
         setStatusMessage(`Video "${videoForm.title}" uploaded.`);
       } else {
         await api.post(`/admin/internships/${videoCourse.id}/videos`, videoForm);
@@ -442,16 +443,19 @@ const TeacherDashboardPage = () => {
       if (editingNoteId) {
         await api.put(`/teacher/notes/${editingNoteId}`, noteForm);
         setStatusMessage(`Note "${noteForm.title}" updated.`);
-      } else if (noteMode === 'FILE' && noteFile) {
+      } else if (noteMode === 'FILE') {
+        if (!noteFile) {
+          setErrorMessage('Please select a document file to upload.');
+          setSavingNote(false);
+          return;
+        }
         const fd = new FormData();
         fd.append('courseId', String(targetCourseId));
         fd.append('title', noteForm.title);
         fd.append('category', noteForm.category);
         fd.append('content', noteForm.content);
         fd.append('file', noteFile);
-        await api.post('/teacher/notes/upload', fd, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        await api.post('/teacher/notes/upload', fd);
         setStatusMessage(`Document "${noteForm.title}" shared.`);
       } else {
         await api.post('/teacher/notes', { ...noteForm, courseId: Number(targetCourseId) });
@@ -511,11 +515,32 @@ const TeacherDashboardPage = () => {
     }
   };
 
+  const handleSendAttendanceAlert = async (enrollment = null) => {
+    const key = enrollment ? String(enrollment.id) : 'ALL';
+    setSendingAlertId(key);
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const payload = enrollment
+        ? { targetUserId: enrollment.user?.id, courseId: enrollment.internship?.id }
+        : { sendToAllLowAttendance: true };
+      const res = await api.post('/teacher/attendance/alert', payload);
+      setStatusMessage(res.data?.message || 'Low-attendance alert dispatched.');
+      await loadTeacherDashboard();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to dispatch low-attendance alert.');
+    } finally {
+      setSendingAlertId(null);
+    }
+  };
+
   const profile = dashboardData?.profile || user || {};
   const assignedCourses = dashboardData?.assignedCourses || [];
   const cohortEnrollments = dashboardData?.enrollments || [];
   const cohortLogs = dashboardData?.logs || [];
   const attendanceLedger = dashboardData?.attendance || [];
+  const attendanceAlerts = dashboardData?.attendanceAlerts || [];
+  const lowAttendanceEnrollments = cohortEnrollments.filter((e) => Number(e.attendancePercentage ?? 100) < 75);
   const scheduledExams = dashboardData?.exams || [];
   const sharedNotes = dashboardData?.notes || [];
   const pendingLogs = cohortLogs.filter((l) => l.approvalStatus === 'PENDING');
@@ -605,7 +630,7 @@ const TeacherDashboardPage = () => {
             {[
               { id: 'courses', label: `Assigned Courses (${assignedCourses.length})`, icon: BookOpen },
               { id: 'students', label: `Students & Progress (${cohortEnrollments.length})`, icon: Users },
-              { id: 'attendance', label: `Attendance (${attendanceLedger.length})`, icon: CalendarCheck },
+              { id: 'attendance', label: `Attendance${lowAttendanceEnrollments.length > 0 ? ` (${lowAttendanceEnrollments.length} Alert${lowAttendanceEnrollments.length > 1 ? 's' : ''})` : ` (${attendanceLedger.length})`}`, icon: CalendarCheck },
               { id: 'exams', label: `Exams (${scheduledExams.length})`, icon: Calendar },
               { id: 'notes', label: `Notes & Docs (${sharedNotes.length})`, icon: FileText },
               { id: 'logs', label: `Log Verification (${pendingLogs.length})`, icon: Clock }
@@ -731,7 +756,16 @@ const TeacherDashboardPage = () => {
                               <div className="h-full bg-[#C68A2B]" style={{ width: `${pct}%` }} />
                             </div>
                           </td>
-                          <td className="py-3.5 px-5 font-mono font-bold text-[#e0a648]">{enr.attendancePercentage ?? 100}%</td>
+                          <td className="py-3.5 px-5 font-mono font-bold">
+                            <span className={Number(enr.attendancePercentage ?? 100) < 75 ? 'text-red-300' : 'text-[#e0a648]'}>
+                              {enr.attendancePercentage ?? 100}%
+                            </span>
+                            {Number(enr.attendancePercentage ?? 100) < 75 && (
+                              <span className="ml-2 px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">
+                                &lt;75% Alert
+                              </span>
+                            )}
+                          </td>
                           <td className="py-3.5 px-5">
                             <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
                               {enr.status}
@@ -758,9 +792,57 @@ const TeacherDashboardPage = () => {
           </div>
         )}
 
-        {/* TAB 3: MARK STUDENT ATTENDANCE */}
+        {/* TAB 3: MARK STUDENT ATTENDANCE & <75% ALERTS */}
         {activeTab === 'attendance' && (
           <div className="space-y-6">
+            {lowAttendanceEnrollments.length > 0 && (
+              <div className="bg-red-500/10 backdrop-blur-xl rounded-2xl border border-red-400/35 p-5 space-y-3 shadow-lg">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <AlertTriangle className="w-5 h-5 text-red-300 shrink-0 mt-0.5" />
+                    <div>
+                      <h3 className="text-sm font-bold text-red-200">
+                        Low Attendance Alert: {lowAttendanceEnrollments.length} Student{lowAttendanceEnrollments.length > 1 ? 's' : ''} Below 75% Threshold
+                      </h3>
+                      <p className="text-xs text-red-200/80">
+                        Notify flagged students directly in their Student Portal and via registered email alert.
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={sendingAlertId === 'ALL'}
+                    onClick={() => handleSendAttendanceAlert(null)}
+                    className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition"
+                  >
+                    <Bell className="w-3.5 h-3.5" />
+                    {sendingAlertId === 'ALL' ? 'Sending...' : 'Alert All (<75%)'}
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
+                  {lowAttendanceEnrollments.map((enr) => (
+                    <div key={enr.id} className="bg-[#041221]/85 rounded-xl border border-red-400/25 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div className="font-bold text-white">{enr.user?.name}</div>
+                        <div className="text-red-300 font-semibold">
+                          {enr.internship?.title} • {enr.attendancePercentage ?? 0}%
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={sendingAlertId === String(enr.id)}
+                        onClick={() => handleSendAttendanceAlert(enr)}
+                        className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold inline-flex items-center gap-1"
+                      >
+                        <Bell className="w-3 h-3" />
+                        {sendingAlertId === String(enr.id) ? 'Sending...' : 'Send Alert'}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
@@ -785,11 +867,25 @@ const TeacherDashboardPage = () => {
                 <div className="text-xs text-slate-400 py-6 text-center">No enrolled students available for attendance marking.</div>
               ) : (
                 <div className="space-y-3">
-                  {cohortEnrollments.map((enr) => (
-                    <div key={enr.id} className="bg-[#041221]/80 rounded-xl border border-white/10 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  {cohortEnrollments.map((enr) => {
+                    const attPct = Number(enr.attendancePercentage ?? 100);
+                    const isLow = attPct < 75;
+                    return (
+                    <div key={enr.id} className={`bg-[#041221]/80 rounded-xl border p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 ${isLow ? 'border-red-400/35' : 'border-white/10'}`}>
                       <div>
-                        <div className="font-bold text-sm text-white">{enr.user?.name} <span className="text-xs font-normal text-slate-400">({enr.user?.email})</span></div>
-                        <div className="text-xs text-slate-300">{enr.internship?.title} • Current Attendance: <strong className="text-[#e0a648]">{enr.attendancePercentage ?? 100}%</strong></div>
+                        <div className="font-bold text-sm text-white flex flex-wrap items-center gap-2">
+                          <span>{enr.user?.name}</span>
+                          <span className="text-xs font-normal text-slate-400">({enr.user?.email})</span>
+                          {isLow && (
+                            <span className="px-2 py-0.5 rounded bg-red-500/20 text-red-300 text-[10px] font-bold">
+                              &lt;75% Warning
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-slate-300">
+                          {enr.internship?.title} • Current Attendance:{' '}
+                          <strong className={isLow ? 'text-red-300' : 'text-[#e0a648]'}>{attPct}%</strong>
+                        </div>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
                         <input
@@ -818,12 +914,42 @@ const TeacherDashboardPage = () => {
                             {st}
                           </button>
                         ))}
+                        {isLow && (
+                          <button
+                            type="button"
+                            disabled={sendingAlertId === String(enr.id)}
+                            onClick={() => handleSendAttendanceAlert(enr)}
+                            className="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 hover:bg-amber-500/30 text-amber-200 text-[11px] font-bold inline-flex items-center gap-1"
+                          >
+                            <Bell className="w-3 h-3" /> Alert
+                          </button>
+                        )}
                       </div>
                     </div>
-                  ))}
+                  );})}
                 </div>
               )}
             </div>
+
+            {attendanceAlerts.length > 0 && (
+              <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 p-5 space-y-2.5">
+                <div className="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                  <Bell className="w-3.5 h-3.5" /> Dispatched &lt;75% Attendance Alerts ({attendanceAlerts.length})
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                  {attendanceAlerts.slice(0, 10).map((al) => (
+                    <div key={al.id} className="bg-[#041221]/80 p-3 rounded-xl border border-white/10 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-white">{al.studentName}</strong>
+                        <span className="text-red-300 font-mono font-bold">{al.attendancePercentage}%</span>
+                      </div>
+                      <div className="text-[11px] text-slate-400">{al.courseTitle} • {new Date(al.createdAt).toLocaleDateString()}</div>
+                      <p className="text-slate-300">{al.message}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {attendanceLedger.length > 0 && (
               <div className="bg-[#071c30]/85 rounded-2xl border border-white/15 overflow-hidden">

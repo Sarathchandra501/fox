@@ -1,4 +1,4 @@
-import React, { useEffect, lazy, Suspense } from 'react';
+import React, { useEffect, lazy, Suspense, Component } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
@@ -173,16 +173,63 @@ function AppShell() {
   );
 }
 
+class PortalErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error.' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen bg-[#041221] text-slate-100 flex items-center justify-center p-4">
+          <div className="max-w-md w-full bg-[#071c30] border border-white/15 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
+            <h2 className="text-lg font-bold text-white">Portal View Interrupted</h2>
+            <p className="text-xs text-slate-300">{this.state.message}</p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition"
+              >
+                Reload Workspace
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  localStorage.removeItem('digifox_token');
+                  localStorage.removeItem('digifox_user');
+                  window.location.href = '/login';
+                }}
+                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
+              >
+                Sign In Again
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <AuthProvider>
-        <Router>
-          <ScrollManager />
-          <ScrollProgressBar />
-          <AppShell />
-        </Router>
-      </AuthProvider>
+      <PortalErrorBoundary>
+        <AuthProvider>
+          <Router>
+            <ScrollManager />
+            <ScrollProgressBar />
+            <AppShell />
+          </Router>
+        </AuthProvider>
+      </PortalErrorBoundary>
     </MotionConfig>
   );
 }

@@ -13,12 +13,19 @@ const api = axios.create({
   },
 });
 
-// Request interceptor to attach JWT Authorization header
+// Request interceptor to attach JWT Authorization header and let browser set FormData boundaries
 api.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('digifox_token');
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
+    }
+    if (config.data instanceof FormData && config.headers) {
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else {
+        delete config.headers['Content-Type'];
+      }
     }
     return config;
   },

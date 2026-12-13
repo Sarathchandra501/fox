@@ -636,6 +636,7 @@ let collegeMous = loadSqliteCollection('collegeMous', []);
 let evaluatorRemarks = loadSqliteCollection('evaluatorRemarks', []);
 let serviceEnquiries = loadSqliteCollection('serviceEnquiries', []);
 let attendanceRecords = loadSqliteCollection('attendanceRecords', []);
+let attendanceAlerts = loadSqliteCollection('attendanceAlerts', []);
 let exams = loadSqliteCollection('exams', []);
 let courseNotes = loadSqliteCollection('courseNotes', []);
 let auditLogs = loadSqliteCollection('auditLogs', [
@@ -761,6 +762,7 @@ function persistAllCollections() {
   saveSqliteCollection('auditLogs', auditLogs);
   saveSqliteCollection('courseVideos', courseVideos);
   saveSqliteCollection('attendanceRecords', attendanceRecords);
+  saveSqliteCollection('attendanceAlerts', attendanceAlerts);
   saveSqliteCollection('exams', exams);
   saveSqliteCollection('courseNotes', courseNotes);
 }
@@ -966,7 +968,10 @@ const server = http.createServer((req, res) => {
   }
 
   const parsedUrl = url.parse(req.url, true);
-  const pathname = parsedUrl.pathname;
+  const rawPathname = parsedUrl.pathname || '/';
+  const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
+  const reqContentType = String(req.headers['content-type'] || '').toLowerCase();
+  const isMultipartRequest = reqContentType.includes('multipart/form-data');
   const isVideoUploadRoute =
     req.method === 'POST' &&
     pathname.startsWith('/api/v1/admin/internships/') &&
@@ -995,6 +1000,8 @@ const server = http.createServer((req, res) => {
         false,
         isVideoUploadRoute
           ? 'Video upload exceeds maximum 250 MB size limit.'
+          : isNoteUploadRoute
+          ? 'Document upload exceeds maximum 25 MB size limit.'
           : 'Request payload exceeds maximum 1 MB limit.'
       );
       req.destroy();
@@ -1007,7 +1014,7 @@ const server = http.createServer((req, res) => {
     if (aborted) return;
     const rawBuffer = chunks.length > 0 ? Buffer.concat(chunks) : Buffer.alloc(0);
     let parsedBody = {};
-    if (rawBuffer.length > 0 && !isVideoUploadRoute) {
+    if (rawBuffer.length > 0 && !isVideoUploadRoute && !isNoteUploadRoute && !isMultipartRequest) {
       const raw = rawBuffer.toString('utf8').trim();
       if (raw) {
         try {
@@ -1834,6 +1841,58 @@ const server = http.createServer((req, res) => {
       return sendJson(req, res, 200, true, 'Course notes and documents retrieved', list);
     }
 
+    if (pathname === '/api/v1/student/attendance' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_STUDENT', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const myRecords = attendanceRecords
+        .filter(a => a.targetUserId === currentUser.id)
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.id || 0) - (a.id || 0));
+
+      const presentCount = myRecords.filter(r => r.status === 'PRESENT').length;
+      const lateCount = myRecords.filter(r => r.status === 'LATE').length;
+      const excusedCount = myRecords.filter(r => r.status === 'EXCUSED').length;
+      const absentCount = myRecords.filter(r => r.status === 'ABSENT').length;
+      const totalSessions = myRecords.length;
+
+      const myEnrollments = enrollments.filter(e => e.user?.id === currentUser.id);
+      const courseBreakdown = myEnrollments.map(e => {
+        const courseRecords = myRecords.filter(r => r.courseId === e.internship?.id);
+        const pct = Number(e.attendancePercentage ?? 100);
+        return {
+          enrollmentId: e.id,
+          courseId: e.internship?.id,
+          courseTitle: e.internship?.title || 'Course Track',
+          attendancePercentage: pct,
+          belowThreshold: pct < 75,
+          sessionsMarked: courseRecords.length
+        };
+      });
+
+      const overallPercentage = totalSessions > 0
+        ? parseFloat((((presentCount + lateCount + excusedCount) / totalSessions) * 100).toFixed(2))
+        : (myEnrollments[0]?.attendancePercentage ?? 100);
+
+      const myAlerts = attendanceAlerts
+        .filter(al => al.targetUserId === currentUser.id)
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+
+      return sendJson(req, res, 200, true, 'Student attendance ledger retrieved', {
+        records: myRecords,
+        alerts: myAlerts,
+        courseBreakdown,
+        summary: {
+          totalSessions,
+          presentCount,
+          lateCount,
+          excusedCount,
+          absentCount,
+          attendancePercentage: overallPercentage,
+          belowThreshold: overallPercentage < 75 || courseBreakdown.some(c => c.belowThreshold)
+        }
+      });
+    }
+
     if (/^\/api\/v1\/notes\/\d+\/download$/.test(pathname) && req.method === 'GET') {
       const tokenOverride = parsedUrl.query?.token ? String(parsedUrl.query.token) : null;
       const currentUser = getCurrentUser(req, tokenOverride);
@@ -2043,6 +2102,7 @@ const server = http.createServer((req, res) => {
         logs: cohortLogs,
         remarks: evaluatorRemarks.filter(r => cohortEnrollmentIds.has(r.enrollmentId)),
         attendance: attendanceRecords.filter(a => a.targetRole === 'ROLE_STUDENT' && (!a.courseId || courseIdSet.has(a.courseId))),
+        attendanceAlerts: attendanceAlerts.filter(al => !al.courseId || courseIdSet.has(al.courseId)),
         exams: exams.filter(ex => courseIdSet.has(ex.courseId)),
         notes: courseNotes.filter(n => courseIdSet.has(n.courseId))
       });
@@ -2158,6 +2218,86 @@ const server = http.createServer((req, res) => {
       if (courseId) recalculateEnrollmentAttendance(targetUserId, courseId);
       recordAudit('STUDENT_ATTENDANCE_MARKED', currentUser, `${student.email} -> ${status} (${date})`, req);
       return sendJson(req, res, 200, true, `Marked ${student.name} as ${status} for ${date}`, record);
+    }
+
+    if (pathname === '/api/v1/teacher/attendance/alert' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const assignedIds = Array.isArray(currentUser.assignedCourseIds) ? currentUser.assignedCourseIds : [];
+      const customMessage = String(parsedBody.message || '').trim();
+      const sendToAll = Boolean(parsedBody.sendToAllLowAttendance);
+
+      let targets = [];
+      if (sendToAll) {
+        targets = enrollments.filter(e => {
+          const pct = Number(e.attendancePercentage ?? 100);
+          const inScope = currentUser.role === 'ROLE_ADMIN' || assignedIds.length === 0 || assignedIds.includes(e.internship?.id);
+          return inScope && pct < 75;
+        });
+      } else {
+        const targetUserId = parseInt(parsedBody.targetUserId, 10);
+        const courseId = parsedBody.courseId ? parseInt(parsedBody.courseId, 10) : null;
+        if (currentUser.role === 'ROLE_TEACHER' && courseId && !canManageCourse(currentUser, courseId)) {
+          return sendJson(req, res, 403, false, 'Access denied: You can only send alerts for your assigned courses.');
+        }
+        const matched = enrollments.find(
+          e => e.user?.id === targetUserId && (!courseId || e.internship?.id === courseId)
+        );
+        if (!matched) {
+          return sendJson(req, res, 404, false, 'Target student enrollment not found.');
+        }
+        targets = [matched];
+      }
+
+      if (targets.length === 0) {
+        return sendJson(req, res, 200, true, 'All students meet or exceed the 75% attendance threshold.', { sentCount: 0, alerts: [] });
+      }
+
+      const createdAlerts = [];
+      let emailsDispatched = 0;
+
+      for (const enr of targets) {
+        const pct = Number(enr.attendancePercentage ?? 0);
+        const courseTitle = enr.internship?.title || 'Assigned Course';
+        const alertText = customMessage || `Low Attendance Warning: Your attendance in ${courseTitle} is currently ${pct}%, which is below the 75% minimum threshold. Please attend upcoming sessions and submit required work logs.`;
+        const maxAlertId = attendanceAlerts.reduce((max, a) => Math.max(max, a.id || 0), 0);
+        const alertRecord = {
+          id: maxAlertId + 1,
+          targetUserId: enr.user?.id,
+          studentName: enr.user?.name || 'Student',
+          studentEmail: enr.user?.email || '',
+          courseId: enr.internship?.id || null,
+          courseTitle,
+          attendancePercentage: pct,
+          message: alertText,
+          sentById: currentUser.id,
+          sentByName: currentUser.name,
+          createdAt: new Date().toISOString()
+        };
+        attendanceAlerts.unshift(alertRecord);
+        createdAlerts.push(alertRecord);
+
+        if (enr.user?.email) {
+          sendMailSafe({
+            to: enr.user.email,
+            subject: `[DIGIFOX Attendance Alert] Below 75% Attendance in ${courseTitle} (${pct}%)`,
+            text: `Hello ${enr.user.name || 'Student'},\n\n${alertText}\n\nSent by Faculty: ${currentUser.name}\nDIGIFOX NEO TECHNOLOGIES`
+          }).catch(() => {});
+          emailsDispatched += 1;
+        }
+      }
+
+      saveSqliteCollection('attendanceAlerts', attendanceAlerts);
+      recordAudit('LOW_ATTENDANCE_ALERT_SENT', currentUser, `Sent ${createdAlerts.length} low-attendance alert(s)`, req);
+      return sendJson(
+        req,
+        res,
+        201,
+        true,
+        `Low attendance alert sent to ${createdAlerts.length} student(s) (emails dispatched: ${emailsDispatched}).`,
+        { sentCount: createdAlerts.length, alerts: createdAlerts }
+      );
     }
 
     if (pathname.startsWith('/api/v1/teacher/logs/') && req.method === 'PATCH') {

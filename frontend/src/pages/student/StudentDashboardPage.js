@@ -27,9 +27,12 @@ import {
   PlayCircle,
   Lock,
   Calendar,
+  CalendarCheck,
   FileText,
   Download,
-  ExternalLink
+  ExternalLink,
+  Bell,
+  AlertTriangle
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -45,6 +48,7 @@ import { useModalLock } from '../../components/common/useModalLock';
 
 const STUDENT_TABS = [
   { id: 'logbook', label: 'Daily Logbook', icon: BookOpen },
+  { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
   { id: 'courses', label: 'Tracks & Modules', icon: Layers },
   { id: 'videos', label: 'Course Videos', icon: Video },
   { id: 'exams_notes', label: 'Exams & Notes', icon: FileText },
@@ -67,6 +71,12 @@ const StudentDashboardPage = () => {
   const [myRemarks, setMyRemarks] = useState([]);
   const [myExams, setMyExams] = useState([]);
   const [myNotes, setMyNotes] = useState([]);
+  const [attendanceData, setAttendanceData] = useState({
+    records: [],
+    alerts: [],
+    courseBreakdown: [],
+    summary: { totalSessions: 0, presentCount: 0, lateCount: 0, excusedCount: 0, absentCount: 0, attendancePercentage: 100, belowThreshold: false }
+  });
 
   // Syllabus Preview & Course Registration Modal State
   const [syllabusProgram, setSyllabusProgram] = useState(null);
@@ -115,8 +125,6 @@ const StudentDashboardPage = () => {
   useEffect(() => {
     const activeModule = showLogModal
       ? 'Daily Log'
-      : showProfileModal
-      ? 'Edit Profile'
       : registrationCourse
       ? 'Course Registration'
       : syllabusProgram
@@ -124,7 +132,7 @@ const StudentDashboardPage = () => {
       : null;
     setFeatureLock(activeModule);
     return () => setFeatureLock(null);
-  }, [showLogModal, showProfileModal, registrationCourse, syllabusProgram, setFeatureLock]);
+  }, [showLogModal, registrationCourse, syllabusProgram, setFeatureLock]);
 
   const loadEnrollmentDetails = useCallback(async (enrollmentId) => {
     try {
@@ -141,14 +149,15 @@ const StudentDashboardPage = () => {
 
   const fetchStudentData = useCallback(async () => {
     try {
-      const [enrRes, catRes, grievRes, certRes, remRes, examRes, noteRes] = await Promise.allSettled([
+      const [enrRes, catRes, grievRes, certRes, remRes, examRes, noteRes, attRes] = await Promise.allSettled([
         api.get('/student/enrollments'),
         api.get('/internships/catalog'),
         api.get('/grievances/my-tickets'),
         api.get('/student/certificates'),
         api.get('/student/remarks'),
         api.get('/student/exams'),
-        api.get('/student/notes')
+        api.get('/student/notes'),
+        api.get('/student/attendance')
       ]);
 
       if (catRes.status === 'fulfilled') {
@@ -165,6 +174,9 @@ const StudentDashboardPage = () => {
       }
       if (noteRes.status === 'fulfilled') {
         setMyNotes(noteRes.value.data?.data || []);
+      }
+      if (attRes.status === 'fulfilled' && attRes.value.data?.data) {
+        setAttendanceData(attRes.value.data.data);
       }
       if (remRes.status === 'fulfilled') {
         setMyRemarks(remRes.value.data?.data || []);
@@ -504,6 +516,7 @@ const StudentDashboardPage = () => {
 
   const getTabBadge = (tabId) => {
     if (tabId === 'logbook') return logs.length;
+    if (tabId === 'attendance') return (attendanceData.records || []).length;
     if (tabId === 'courses') return enrollments.length;
     if (tabId === 'videos') return courseVideos.length;
     if (tabId === 'exams_notes') return myExams.length + myNotes.length;
@@ -609,6 +622,29 @@ const StudentDashboardPage = () => {
             'PROFILE_SELF_UPDATE'
           ]}
         />
+
+        {((attendanceData.alerts || []).length > 0 || (Boolean(selectedEnrollment) && attendancePct < 75)) && (
+          <div className="p-4 rounded-xl bg-red-500/15 border border-red-400/40 text-red-200 text-xs flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+            <div className="flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
+              <div>
+                <div className="font-bold text-red-100">
+                  Low Attendance Notice (&lt;75% Threshold)
+                </div>
+                <div className="text-red-200/90 mt-0.5">
+                  {attendanceData.alerts?.[0]?.message || `Your current attendance (${attendancePct}%) is below the 75% minimum requirement.`}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('attendance')}
+              className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold shrink-0 transition"
+            >
+              View Attendance Ledger
+            </button>
+          </div>
+        )}
 
         {warningMsg && (
           <div className="p-4 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs flex items-center justify-between gap-2 animate-fade-in">
@@ -1603,6 +1639,141 @@ const StudentDashboardPage = () => {
                   Save Profile Changes
                 </button>
               </form>
+            </div>
+          </div>
+        )}
+
+        {/* TAB: ATTENDANCE TRACKING & <75% ALERTS */}
+        {activeTab === 'attendance' && (
+          <div className="space-y-6 animate-fade-in">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                <div className="text-[11px] font-bold uppercase text-slate-400">Overall Rate</div>
+                <div className={`text-2xl font-extrabold mt-1 ${(attendanceData.summary?.attendancePercentage ?? attendancePct) < 75 ? 'text-red-300' : 'text-emerald-300'}`}>
+                  {attendanceData.summary?.totalSessions > 0 ? attendanceData.summary.attendancePercentage : attendancePct}%
+                </div>
+                <div className="text-[11px] text-slate-400 mt-1">Target: 75% minimum</div>
+              </div>
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                <div className="text-[11px] font-bold uppercase text-slate-400">Sessions Marked</div>
+                <div className="text-2xl font-extrabold text-white mt-1">{attendanceData.summary?.totalSessions || 0}</div>
+              </div>
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                <div className="text-[11px] font-bold uppercase text-slate-400">Present</div>
+                <div className="text-2xl font-extrabold text-emerald-300 mt-1">{attendanceData.summary?.presentCount || 0}</div>
+              </div>
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                <div className="text-[11px] font-bold uppercase text-slate-400">Late / Excused</div>
+                <div className="text-2xl font-extrabold text-amber-300 mt-1">
+                  {(attendanceData.summary?.lateCount || 0) + (attendanceData.summary?.excusedCount || 0)}
+                </div>
+              </div>
+              <div className="bg-[#071c30]/80 backdrop-blur-xl p-4 rounded-2xl border border-white/10">
+                <div className="text-[11px] font-bold uppercase text-slate-400">Absent</div>
+                <div className="text-2xl font-extrabold text-red-300 mt-1">{attendanceData.summary?.absentCount || 0}</div>
+              </div>
+            </div>
+
+            {(attendanceData.alerts || []).length > 0 && (
+              <div className="bg-red-500/10 backdrop-blur-xl rounded-2xl border border-red-400/35 p-5 space-y-3">
+                <h3 className="text-sm font-bold text-red-200 flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-red-300" />
+                  Faculty Attendance Alerts ({attendanceData.alerts.length})
+                </h3>
+                <div className="space-y-2.5 text-xs">
+                  {attendanceData.alerts.map((al) => (
+                    <div key={al.id} className="bg-[#041221]/85 p-3.5 rounded-xl border border-red-400/25 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong className="text-white">{al.courseTitle}</strong>
+                        <span className="text-red-300 font-mono font-bold">{al.attendancePercentage}% • {new Date(al.createdAt).toLocaleDateString()}</span>
+                      </div>
+                      <p className="text-slate-300">{al.message}</p>
+                      <div className="text-[11px] text-slate-400">Sent by Faculty: {al.sentByName}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(attendanceData.courseBreakdown || []).length > 0 && (
+              <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 space-y-3">
+                <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                  <CalendarCheck className="w-4 h-4 text-[#C68A2B]" /> Per-Course Attendance Standing
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  {attendanceData.courseBreakdown.map((cb) => (
+                    <div key={cb.enrollmentId} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-white">{cb.courseTitle}</strong>
+                        <span className={`font-mono font-bold ${cb.belowThreshold ? 'text-red-300' : 'text-emerald-300'}`}>
+                          {cb.attendancePercentage}%
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+                        <div
+                          className={`h-full rounded-full ${cb.belowThreshold ? 'bg-red-400' : 'bg-emerald-400'}`}
+                          style={{ width: `${Math.min(100, cb.attendancePercentage)}%` }}
+                        />
+                      </div>
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>{cb.sessionsMarked} session(s) marked</span>
+                        <span className={cb.belowThreshold ? 'text-red-300 font-semibold' : 'text-emerald-300 font-semibold'}>
+                          {cb.belowThreshold ? 'Below 75% Requirement' : 'Meets >=75% Standard'}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 overflow-hidden shadow-lg">
+              <div className="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-white">Session-by-Session Attendance Ledger</h3>
+                <span className="text-xs text-slate-400">{(attendanceData.records || []).length} record(s)</span>
+              </div>
+              {(attendanceData.records || []).length === 0 ? (
+                <div className="p-10 text-center text-xs text-slate-400">
+                  No daily attendance marks recorded by faculty yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-[#041221]/80 text-slate-300 uppercase border-b border-white/10 font-bold">
+                      <tr>
+                        <th className="py-3 px-5">Date</th>
+                        <th className="py-3 px-5">Course</th>
+                        <th className="py-3 px-5">Status</th>
+                        <th className="py-3 px-5">Remarks</th>
+                        <th className="py-3 px-5">Marked By</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/10">
+                      {attendanceData.records.map((rec) => (
+                        <tr key={rec.id} className="hover:bg-white/5">
+                          <td className="py-3 px-5 font-mono text-slate-200">{rec.date}</td>
+                          <td className="py-3 px-5 text-white font-semibold">{rec.courseTitle}</td>
+                          <td className="py-3 px-5">
+                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              rec.status === 'PRESENT'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : rec.status === 'ABSENT'
+                                ? 'bg-red-500/20 text-red-300'
+                                : rec.status === 'LATE'
+                                ? 'bg-amber-500/20 text-amber-300'
+                                : 'bg-sky-500/20 text-sky-300'
+                            }`}>
+                              {rec.status}
+                            </span>
+                          </td>
+                          <td className="py-3 px-5 text-slate-300">{rec.remarks || '—'}</td>
+                          <td className="py-3 px-5 text-slate-400">{rec.markedByName}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </div>
           </div>
         )}

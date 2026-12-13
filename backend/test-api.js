@@ -27,6 +27,7 @@ function spawnBackend() {
         ...process.env,
         PORT: String(TEST_PORT),
         DIGIFOX_DB_PATH: tempDbPath,
+        DIGIFOX_NOTE_UPLOAD_DIR: path.join(tempDir, 'notes'),
         DIGIFOX_ADMIN_PASSWORD: 'AdminTestPass@2026',
         JWT_SECRET: 'test-jwt-secret-key-for-ci',
         SMTP_USER: '',
@@ -341,6 +342,64 @@ async function run() {
 
     const teacherTickets = await apiReq('GET', '/grievances/my-tickets', null, teacherToken);
     check(teacherTickets.status === 200, 'Teacher can access /grievances/my-tickets');
+
+    // Teacher exam scheduling, note upload & <75% attendance alerts
+    const teacherExamCreate = await apiReq('POST', '/teacher/exams', {
+      courseId: 1,
+      title: 'Midterm Architecture Viva',
+      examType: 'Viva',
+      examDate: '2026-12-20',
+      startTime: '10:30',
+      durationMinutes: 45,
+      maxMarks: 100
+    }, teacherToken);
+    check(teacherExamCreate.status === 201 && Boolean(teacherExamCreate.json.data?.id), 'Teacher scheduled exam via /teacher/exams');
+    const examId = teacherExamCreate.json.data.id;
+
+    const teacherExamList = await apiReq('GET', '/teacher/exams', null, teacherToken);
+    check(teacherExamList.status === 200 && teacherExamList.json.data?.some(e => e.id === examId), 'Teacher retrieved scheduled exams list');
+
+    const noteFd = new FormData();
+    noteFd.append('courseId', '1');
+    noteFd.append('title', 'Architecture Cheat Sheet');
+    noteFd.append('category', 'Reference Doc');
+    noteFd.append('content', 'Key microservices patterns');
+    noteFd.append('file', new Blob(['Microservices patterns guide'], { type: 'text/plain' }), 'arch-guide.txt');
+    const noteUploadRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: noteFd
+    });
+    const noteUploadJson = await noteUploadRes.json();
+    check(noteUploadRes.status === 201 && Boolean(noteUploadJson.data?.fileName), 'Teacher uploaded multipart note file without invalid JSON error');
+
+    const teacherMarkAbsent = await apiReq('POST', '/teacher/attendance', {
+      targetUserId: stuId,
+      courseId: 1,
+      date: '2026-12-12',
+      status: 'ABSENT',
+      remarks: 'Missed live lab'
+    }, teacherToken);
+    check(teacherMarkAbsent.status === 200, 'Teacher marked student ABSENT (attendance drops below 75%)');
+
+    const teacherSendAlert = await apiReq('POST', '/teacher/attendance/alert', {
+      sendToAllLowAttendance: true
+    }, teacherToken);
+    check(teacherSendAlert.status === 201 && teacherSendAlert.json.data?.sentCount >= 1, 'Teacher dispatched <75% low attendance alert');
+
+    const stuAttCheck = await apiReq('GET', '/student/attendance', null, stuToken);
+    check(
+      stuAttCheck.status === 200 &&
+      stuAttCheck.json.data?.records?.length >= 2 &&
+      stuAttCheck.json.data?.alerts?.length >= 1,
+      'Student attendance tracking endpoint returns records and <75% alerts'
+    );
+
+    const stuExamCheck = await apiReq('GET', '/student/exams', null, stuToken);
+    check(stuExamCheck.status === 200 && stuExamCheck.json.data?.some(e => e.id === examId), 'Student can view scheduled exams');
+
+    const stuNoteCheck = await apiReq('GET', '/student/notes', null, stuToken);
+    check(stuNoteCheck.status === 200 && stuNoteCheck.json.data?.length >= 1, 'Student can view shared course notes');
 
     // Evaluator workflow
     const evalLogin = await apiReq('POST', '/auth/login', {
