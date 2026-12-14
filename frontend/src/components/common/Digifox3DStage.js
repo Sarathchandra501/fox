@@ -2,14 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
 
-const Digifox3DStage = ({ activeField = 'software' }) => {
+const Digifox3DStage = () => {
   const containerRef = useRef(null);
-  const fieldRef = useRef(activeField);
   const [webglReady, setWebglReady] = useState(true);
-
-  useEffect(() => {
-    fieldRef.current = activeField;
-  }, [activeField]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -298,14 +293,10 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
         elapsedTime += dt;
       }
       const t = elapsedTime;
-      const field = fieldRef.current;
 
       const rotLerp = 1 - Math.exp(-5.2 * dt);
       const lightLerp = 1 - Math.exp(-4.0 * dt);
       const slabLerp = 1 - Math.exp(-3.8 * dt);
-
-      const fieldAngleOffset =
-        field === 'software' ? 0 : field === 'growth' ? 0.6 : field === 'creative' ? -0.6 : 1.1;
 
       if (!isDragging) {
         const damping60 = Math.pow(0.93, dt * 60);
@@ -320,29 +311,24 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
       foxGroup.scale.setScalar(scalePulse);
 
       const targetRotY =
-        t * 0.26 + pointerX * 0.42 + dragRotY + fieldAngleOffset + Math.sin(t * 0.5) * 0.14;
+        t * 0.26 + pointerX * 0.42 + dragRotY + Math.sin(t * 0.5) * 0.14;
       const targetRotX = pointerY * 0.24 + dragRotX + Math.sin(t * 0.35) * 0.06;
 
       foxGroup.rotation.y = THREE.MathUtils.lerp(foxGroup.rotation.y, targetRotY, rotLerp);
       foxGroup.rotation.x = THREE.MathUtils.lerp(foxGroup.rotation.x, targetRotX, rotLerp);
       foxGroup.position.y = Math.sin(t * 1.2) * 0.12;
 
-      if (field === 'growth' || field === 'creative') {
-        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 66 + tapPulse * 18, lightLerp);
-        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 38 + tapPulse * 12, lightLerp);
-      } else {
-        goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 42 + tapPulse * 14, lightLerp);
-        cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 62 + tapPulse * 18, lightLerp);
-      }
+      goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 48 + tapPulse * 14, lightLerp);
+      cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 60 + tapPulse * 18, lightLerp);
 
       slabs.forEach((s) => {
-        const target = s.layout[field] || s.layout.software;
+        const target = s.layout.software;
         tempVec.copy(target);
         tempVec.y += Math.sin(t * 1.0 + s.phase) * 0.09;
         s.group.position.lerp(tempVec, slabLerp);
         s.group.rotation.y = THREE.MathUtils.lerp(
           s.group.rotation.y,
-          Math.sin(t * 0.4 + s.phase) * 0.32 + fieldAngleOffset * 0.4,
+          Math.sin(t * 0.4 + s.phase) * 0.32,
           slabLerp
         );
       });

@@ -233,16 +233,14 @@ const LandingPage = () => {
   const [heroFoxReady, setHeroFoxReady] = useState(() => !window.__DIGIFOX_INTRO_ACTIVE__);
 
   useEffect(() => {
-    // Warm up lazy 3D hero stage chunk early so reveal handoff has zero Suspense flash
+    // Warm up lazy 3D hero stage chunk early so dock handoff has zero Suspense flash
     import('../../components/common/Digifox3DStage').catch(() => {});
     if (heroFoxReady) return undefined;
-    const onRevealed = () => setHeroFoxReady(true);
-    window.addEventListener('digifox-intro-revealed', onRevealed);
-    window.addEventListener('digifox-intro-docked', onRevealed);
-    const safetyTimer = setTimeout(() => setHeroFoxReady(true), 2800);
+    const onDocked = () => setHeroFoxReady(true);
+    window.addEventListener('digifox-intro-docked', onDocked);
+    const safetyTimer = setTimeout(() => setHeroFoxReady(true), 4500);
     return () => {
-      window.removeEventListener('digifox-intro-revealed', onRevealed);
-      window.removeEventListener('digifox-intro-docked', onRevealed);
+      window.removeEventListener('digifox-intro-docked', onDocked);
       clearTimeout(safetyTimer);
     };
   }, [heroFoxReady]);
@@ -325,14 +323,14 @@ const LandingPage = () => {
             {/* Left 7 cols: Smooth Staggered Text Animations */}
             <motion.div
               className="lg:col-span-7 space-y-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={heroFoxReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
-              transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
             >
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={heroFoxReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-                transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.05, ease: MOTION_EASE }}
                 className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#e0a648]"
               >
                 <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" />
@@ -340,7 +338,7 @@ const LandingPage = () => {
               </motion.div>
 
               <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm">
-                <WhipAndSnapText trigger="load" delay={0.18}>
+                <WhipAndSnapText trigger="load" delay={0.08}>
                   Software built to last.{' '}
                   <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
                     Engineers
@@ -350,9 +348,9 @@ const LandingPage = () => {
               </h1>
 
               <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={heroFoxReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                transition={{ ...SPRING_ELASTIC, delay: 0.28 }}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
                 className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
               >
                 <p>
@@ -364,12 +362,7 @@ const LandingPage = () => {
               </motion.div>
 
               {/* Hero CTA Buttons */}
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={heroFoxReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-                transition={{ duration: 0.48, delay: 0.36, ease: MOTION_EASE }}
-                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1"
-              >
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <Link
                   to="/services"
                   className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-lg inline-flex items-center justify-center gap-2 active:scale-[0.98]"
@@ -394,15 +387,15 @@ const LandingPage = () => {
                 >
                   Enquire Now
                 </button>
-              </motion.div>
+              </div>
             </motion.div>
 
             {/* Right 5 cols: Unobstructed Transparent 3D Stage */}
             <motion.div
               className="lg:col-span-5 space-y-4 relative"
-              initial={{ opacity: 0, scale: 0.94 }}
-              animate={heroFoxReady ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.94 }}
-              transition={{ duration: 0.65, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, delay: 0.1, ease: MOTION_EASE }}
             >
               <div className="relative bg-transparent">
                 <div
@@ -412,7 +405,7 @@ const LandingPage = () => {
                   }`}
                 >
                   <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-                    <Digifox3DStage activeField={activeField.id} />
+                    <Digifox3DStage />
                   </Suspense>
                 </div>
 
