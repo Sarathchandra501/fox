@@ -583,7 +583,8 @@ const AdminDashboardPage = () => {
     setStatusMessage('');
     const cleanOtp = otpVerifyInput.replace(/\D/g, '');
     if (cleanOtp.length !== 6) {
-      setErrorMessage('Please enter the 6-digit verification OTP shared by the evaluator.');
+      const memberWord = otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator';
+      setErrorMessage(`Please enter the 6-digit verification OTP shared by the ${memberWord}.`);
       return;
     }
     setVerifyingEvaluatorOtp(true);
@@ -1907,7 +1908,7 @@ const AdminDashboardPage = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#e0a648] block">
-                        Verify Evaluator OTP &amp; Issue Credentials
+                        Verify {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'Teacher' : 'Evaluator'} OTP &amp; Issue Credentials
                       </span>
                       <strong className="text-white text-sm">{otpVerifyTarget.name}</strong>
                       <div className="text-[11px] text-slate-300 font-mono">{otpVerifyTarget.email}</div>
@@ -1924,7 +1925,7 @@ const AdminDashboardPage = () => {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-300">
-                    Ask the evaluator for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
+                    Ask the {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator'} for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
                   </p>
                   <div className="flex gap-2">
                     <input

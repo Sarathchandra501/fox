@@ -12,6 +12,7 @@ const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 const { hashPassword, verifyPassword } = require('./db');
 const { generateCertificatePdfBuffer } = require('./certificatePdf');
+const { parseStudentSpreadsheet, buildSampleStudentsXlsxBuffer } = require('./excelParser');
 const {
   SMTP_CONFIG,
   verifySmtpConnection,
@@ -194,18 +195,71 @@ const REGISTERED_USERS_FILE = path.join(os.tmpdir(), 'digifox-neo-registered-use
 const OTP_STORE_FILE = path.join(os.tmpdir(), 'digifox-neo-otp-store.json');
 const COURSE_VIDEOS_FILE = path.join(os.tmpdir(), 'digifox-neo-course-videos.json');
 const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.ogv', '.mov', '.m4v', '.mkv']);
-const ALLOWED_NOTE_EXTENSIONS = new Set(['.pdf', '.doc', '.docx', '.ppt', '.pptx', '.txt', '.md', '.csv', '.zip']);
+const BLOCKED_NOTE_EXTENSIONS = new Set([
+  '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.vbs', '.vbe', '.jse',
+  '.wsf', '.wsh', '.ps1', '.psm1', '.psd1', '.dll', '.sys', '.reg', '.hta',
+  '.jar', '.apk', '.dmg', '.pkg', '.deb', '.rpm', '.app', '.sh'
+]);
 const NOTE_MIME_BY_EXT = {
   '.pdf': 'application/pdf',
   '.doc': 'application/msword',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  '.docm': 'application/vnd.ms-word.document.macroEnabled.12',
+  '.dotx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+  '.odt': 'application/vnd.oasis.opendocument.text',
+  '.rtf': 'application/rtf',
+  '.pages': 'application/vnd.apple.pages',
   '.ppt': 'application/vnd.ms-powerpoint',
   '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  '.pptm': 'application/vnd.ms-powerpoint.presentation.macroEnabled.12',
+  '.pps': 'application/vnd.ms-powerpoint',
+  '.ppsx': 'application/vnd.openxmlformats-officedocument.presentationml.slideshow',
+  '.potx': 'application/vnd.openxmlformats-officedocument.presentationml.template',
+  '.odp': 'application/vnd.oasis.opendocument.presentation',
+  '.key': 'application/vnd.apple.keynote',
+  '.xls': 'application/vnd.ms-excel',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  '.xlsm': 'application/vnd.ms-excel.sheet.macroEnabled.12',
+  '.xlsb': 'application/vnd.ms-excel.sheet.binary.macroEnabled.12',
+  '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  '.numbers': 'application/vnd.apple.numbers',
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
   '.csv': 'text/csv; charset=utf-8',
-  '.zip': 'application/zip'
+  '.tsv': 'text/tab-separated-values; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.yaml': 'text/yaml; charset=utf-8',
+  '.yml': 'text/yaml; charset=utf-8',
+  '.sql': 'text/plain; charset=utf-8',
+  '.py': 'text/x-python; charset=utf-8',
+  '.java': 'text/x-java-source; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.ts': 'text/typescript; charset=utf-8',
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.epub': 'application/epub+zip',
+  '.zip': 'application/zip',
+  '.rar': 'application/vnd.rar',
+  '.7z': 'application/x-7z-compressed',
+  '.tar': 'application/x-tar',
+  '.gz': 'application/gzip',
+  '.tgz': 'application/gzip',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.gif': 'image/gif',
+  '.bmp': 'image/bmp'
 };
+function normalizeNoteCategory(rawCategory) {
+  const clean = String(rawCategory || 'Lecture Notes').trim();
+  const lower = clean.toLowerCase();
+  if (!clean) return 'Lecture Notes';
+  if (lower === 'slide deck' || lower === 'sliding deck') return 'PPT';
+  return clean;
+}
 const VIDEO_MIME_BY_EXT = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
@@ -1124,7 +1178,10 @@ let attendanceRecords = loadSqliteCollection('attendanceRecords', []);
 let attendanceAlerts = loadSqliteCollection('attendanceAlerts', []);
 let deletedUsersArchive = loadSqliteCollection('deletedUsersArchive', []);
 let exams = loadSqliteCollection('exams', []);
-let courseNotes = loadSqliteCollection('courseNotes', []);
+let courseNotes = loadSqliteCollection('courseNotes', []).map((n) => ({
+  ...n,
+  category: normalizeNoteCategory(n.category)
+}));
 let auditLogs = loadSqliteCollection('auditLogs', [
   {
     id: 1,
@@ -1534,8 +1591,8 @@ const server = http.createServer((req, res) => {
     pathname.startsWith('/api/v1/admin/internships/') &&
     pathname.endsWith('/videos/upload');
   const isNoteUploadRoute =
-    req.method === 'POST' &&
-    pathname === '/api/v1/teacher/notes/upload';
+    (req.method === 'POST' && (pathname === '/api/v1/teacher/notes/upload' || pathname === '/api/v1/evaluator/students/import')) ||
+    (req.method === 'PUT' && isMultipartRequest && /^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname));
   const effectiveMaxBytes = isVideoUploadRoute
     ? MAX_VIDEO_UPLOAD_BYTES
     : isNoteUploadRoute
@@ -2820,11 +2877,13 @@ const server = http.createServer((req, res) => {
       if (!fs.existsSync(filePath)) {
         return sendJson(req, res, 404, false, 'Stored document file is missing on server.');
       }
-      const safeName = (note.originalFileName || note.fileName).replace(/["\r\n]/g, '');
+      const rawOriginal = (note.originalFileName || note.fileName).replace(/[\r\n"]/g, '');
+      const asciiFallback = rawOriginal.replace(/[^\x20-\x7e]/g, '_');
       res.writeHead(200, {
         ...getCorsHeaders(req),
         'Content-Type': note.mimeType || 'application/octet-stream',
-        'Content-Disposition': `attachment; filename="${safeName}"`,
+        'Content-Disposition': `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(rawOriginal)}`,
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'private, no-store'
       });
       fs.createReadStream(filePath).pipe(res);
@@ -3007,7 +3066,8 @@ const server = http.createServer((req, res) => {
         });
 
       const scopedAlerts = attendanceAlerts.filter((al) => {
-        if (qCollege && !scopedStudentIds.has(al.studentId)) return false;
+        const sid = al.targetUserId ?? al.studentId;
+        if (qCollege && !scopedStudentIds.has(sid)) return false;
         if (qCourseId && al.courseId !== qCourseId) return false;
         return true;
       });
@@ -3037,6 +3097,235 @@ const server = http.createServer((req, res) => {
         records: scopedRecords,
         alerts: scopedAlerts
       });
+    }
+
+    if (pathname === '/api/v1/evaluator/students/template' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+      const assignedCollege = getEvaluatorAssignedCollege(currentUser) || currentUser.organizationOrCollege || 'Partner Engineering College';
+      const sampleCourseTitle = internships[0]?.title || 'Enterprise Full Stack Java & Cloud Development';
+      const xlsxBuffer = buildSampleStudentsXlsxBuffer(assignedCollege, sampleCourseTitle);
+      res.writeHead(200, {
+        ...getCorsHeaders(req),
+        'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'Content-Disposition': 'attachment; filename="digifox-college-students-template.xlsx"',
+        'Content-Length': xlsxBuffer.length,
+        'Cache-Control': 'private, no-store'
+      });
+      res.end(xlsxBuffer);
+      return;
+    }
+
+    if (pathname === '/api/v1/evaluator/students/import' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_EVALUATOR', 'ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const contentType = req.headers['content-type'] || '';
+      if (!contentType.includes('multipart/form-data')) {
+        return sendJson(req, res, 400, false, 'Multipart form data with an Excel (.xlsx / .csv) file is required.');
+      }
+
+      const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+      const uploadedFile = parsedForm?.files?.file || parsedForm?.files?.sheet;
+      if (!uploadedFile || !uploadedFile.buffer || uploadedFile.buffer.length === 0) {
+        return sendJson(req, res, 400, false, 'Please select a non-empty Excel (.xlsx / .csv) file to import.');
+      }
+
+      const ext = path.extname(uploadedFile.filename || '').toLowerCase();
+      if (!new Set(['.xlsx', '.xls', '.csv', '.tsv', '.xml']).has(ext)) {
+        return sendJson(req, res, 400, false, 'Unsupported spreadsheet format. Please upload .xlsx, .csv, .tsv, or XML .xls.');
+      }
+
+      let rows;
+      try {
+        rows = parseStudentSpreadsheet(uploadedFile.buffer, uploadedFile.filename);
+      } catch (parseErr) {
+        return sendJson(req, res, 400, false, parseErr.message || 'Unable to read spreadsheet contents.');
+      }
+
+      const evaluatorCollege = getEvaluatorAssignedCollege(currentUser);
+      const fallbackCourseId = parsedForm?.fields?.defaultCourseId
+        ? parseInt(parsedForm.fields.defaultCourseId, 10)
+        : null;
+      const sendWelcomeEmail = String(parsedForm?.fields?.sendWelcomeEmail || '').toLowerCase() === 'true';
+
+      const findCourseFromRow = (courseCell) => {
+        const raw = String(courseCell || '').trim();
+        if (raw) {
+          const num = parseInt(raw, 10);
+          if (!Number.isNaN(num) && String(num) === raw) {
+            const byId = internships.find((c) => c.id === num && c.isActive !== false);
+            if (byId) return byId;
+          }
+          const lower = raw.toLowerCase();
+          const byExact = internships.find(
+            (c) =>
+              c.isActive !== false &&
+              ((c.curriculumCode || '').toLowerCase() === lower || (c.title || '').toLowerCase() === lower)
+          );
+          if (byExact) return byExact;
+          const byPartial = internships.find(
+            (c) => c.isActive !== false && (c.title || '').toLowerCase().includes(lower)
+          );
+          if (byPartial) return byPartial;
+        }
+        return fallbackCourseId ? internships.find((c) => c.id === fallbackCourseId && c.isActive !== false) || null : null;
+      };
+
+      let maxUserId = users.reduce((max, u) => Math.max(max, u.id || 0), 0);
+      let maxEnrId = enrollments.reduce((max, e) => Math.max(max, e.id || 0), 0);
+      let createdStudentsCount = 0;
+      let existingMatchedCount = 0;
+      let enrolledCount = 0;
+      let skippedCount = 0;
+      let emailsDispatched = 0;
+      const importedStudents = [];
+      const rowErrors = [];
+
+      for (const row of rows) {
+        const name = String(row.name || '').trim();
+        const email = String(row.email || '').trim().toLowerCase();
+        if (name.length < 2 || !email.includes('@')) {
+          skippedCount += 1;
+          rowErrors.push(`Row ${row.rowNumber}: Valid Full Name and Email are required.`);
+          continue;
+        }
+
+        const rowCollege = String(row.college || '').trim();
+        if (evaluatorCollege && rowCollege && !matchesEvaluatorCollege(evaluatorCollege, rowCollege)) {
+          skippedCount += 1;
+          rowErrors.push(`Row ${row.rowNumber} (${email}): Student college "${rowCollege}" is outside your assigned college (${evaluatorCollege}).`);
+          continue;
+        }
+        const resolvedCollege = evaluatorCollege || rowCollege || 'Partner Engineering College';
+
+        let studentUser = users.find((u) => u.email.toLowerCase() === email);
+        let isNewUser = false;
+        let tempPassword = '';
+
+        if (studentUser) {
+          if (studentUser.role !== 'ROLE_STUDENT') {
+            skippedCount += 1;
+            rowErrors.push(`Row ${row.rowNumber} (${email}): Email belongs to a ${studentUser.role} account.`);
+            continue;
+          }
+          if (evaluatorCollege && !matchesEvaluatorCollege(evaluatorCollege, studentUser.organizationOrCollege)) {
+            skippedCount += 1;
+            rowErrors.push(`Row ${row.rowNumber} (${email}): Existing student belongs to ${studentUser.organizationOrCollege}, outside ${evaluatorCollege}.`);
+            continue;
+          }
+          existingMatchedCount += 1;
+        } else {
+          maxUserId += 1;
+          isNewUser = true;
+          tempPassword = generateStrongRandomPassword(12);
+          studentUser = {
+            id: maxUserId,
+            name,
+            email,
+            passwordHash: hashPassword(tempPassword),
+            role: 'ROLE_STUDENT',
+            status: 'ACTIVE',
+            emailVerified: true,
+            mustChangePassword: true,
+            verifiedAt: new Date().toISOString(),
+            phone: String(row.phone || '').trim(),
+            organizationOrCollege: resolvedCollege,
+            enrollmentNumber: String(row.enrollmentNumber || `STU-${maxUserId}`).trim().toUpperCase(),
+            departmentName: String(row.department || '').trim(),
+            importedByEvaluatorId: currentUser.id,
+            importedByEvaluatorEmail: currentUser.email
+          };
+          users.push(studentUser);
+          createdStudentsCount += 1;
+
+          if (sendWelcomeEmail) {
+            emailsDispatched += 1;
+            void sendProvisionedCredentialsEmail({
+              name: studentUser.name,
+              email: studentUser.email,
+              password: tempPassword,
+              role: 'ROLE_STUDENT',
+              organizationOrCollege: resolvedCollege,
+              requirePasswordChange: true
+            });
+          }
+        }
+
+        const targetCourse = findCourseFromRow(row.course);
+        let enrollmentStatus = isNewUser ? 'CREATED' : 'EXISTING';
+        if (targetCourse) {
+          const alreadyEnrolled = enrollments.some(
+            (e) => e.user?.id === studentUser.id && e.internship?.id === targetCourse.id
+          );
+          if (!alreadyEnrolled) {
+            maxEnrId += 1;
+            enrollments.unshift({
+              id: maxEnrId,
+              user: sanitizeUser(studentUser),
+              internship: targetCourse,
+              status: 'IN_PROGRESS',
+              completedModuleIds: [],
+              attendancePercentage: 100.0,
+              enrolledAt: new Date().toISOString(),
+              registrationDetails: {
+                fullName: studentUser.name,
+                phone: studentUser.phone || 'Not Provided',
+                collegeAndDepartment: `${resolvedCollege}${row.department ? ` — ${row.department}` : ''}`,
+                enrollmentNumber: studentUser.enrollmentNumber,
+                academicYear: row.academicYear || '3rd / Final Year',
+                priorSkillLevel: 'College Nominated',
+                technicalBackground: row.department || 'Engineering Cohort',
+                preferredSchedule: 'College Cohort Batch',
+                whyThisCourse: `Nominated and imported via College Evaluator Excel sheet (${uploadedFile.filename}).`,
+                confirmedAccuracy: true,
+                importedViaEvaluatorExcel: true
+              }
+            });
+            enrolledCount += 1;
+            enrollmentStatus = isNewUser ? 'CREATED_AND_ENROLLED' : 'ENROLLED';
+          }
+        }
+
+        importedStudents.push({
+          id: studentUser.id,
+          name: studentUser.name,
+          email: studentUser.email,
+          enrollmentNumber: studentUser.enrollmentNumber,
+          college: studentUser.organizationOrCollege,
+          courseTitle: targetCourse?.title || null,
+          importAction: enrollmentStatus
+        });
+      }
+
+      persistCustomUsers(users);
+      persistAllCollections();
+      recordAudit(
+        'EVALUATOR_STUDENTS_IMPORTED',
+        currentUser,
+        `Imported ${createdStudentsCount} new & ${enrolledCount} enrolled student(s) for ${evaluatorCollege || 'Partner College'} from ${uploadedFile.filename}`,
+        req
+      );
+
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        `Excel import complete: ${createdStudentsCount} new student(s) added, ${enrolledCount} enrolled into tracks${skippedCount > 0 ? `, ${skippedCount} row(s) skipped` : ''}.`,
+        {
+          assignedCollege: evaluatorCollege || 'All Partner Colleges',
+          fileName: uploadedFile.filename,
+          totalRows: rows.length,
+          createdStudentsCount,
+          existingMatchedCount,
+          enrolledCount,
+          skippedCount,
+          emailsDispatched,
+          importedStudents,
+          rowErrors
+        }
+      );
     }
 
     if (pathname.startsWith('/api/v1/evaluator/enrollments/') && pathname.endsWith('/details') && req.method === 'GET') {
@@ -3707,10 +3996,16 @@ const server = http.createServer((req, res) => {
       const course = internships.find(c => c.id === courseId);
       if (!course) return sendJson(req, res, 404, false, 'Course track not found.');
 
-      const originalFileName = uploadedFile.filename || 'document.pdf';
-      const ext = (path.extname(originalFileName) || '.pdf').toLowerCase();
-      if (!ALLOWED_NOTE_EXTENSIONS.has(ext)) {
-        return sendJson(req, res, 400, false, 'Unsupported file type. Allowed: PDF, DOC, DOCX, PPT, PPTX, TXT, MD, CSV, ZIP.');
+      const originalFileName = path.basename(uploadedFile.filename || 'document');
+      const ext = path.extname(originalFileName).toLowerCase();
+      if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
+        return sendJson(
+          req,
+          res,
+          400,
+          false,
+          'Executable or installer script files (.exe, .bat, .msi, .sh, .ps1, etc.) are blocked for security. Please upload PPT, Word, PDF, Excel, Images, Text, Archives, or other document formats.'
+        );
       }
 
       fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
@@ -3724,7 +4019,7 @@ const server = http.createServer((req, res) => {
         courseId,
         courseTitle: course.title,
         title: title || path.basename(originalFileName, ext).replace(/[-_]+/g, ' '),
-        category: String(parsedForm.fields.category || 'Lecture Notes').trim(),
+        category: normalizeNoteCategory(parsedForm.fields.category),
         content: String(parsedForm.fields.content || '').trim(),
         resourceUrl: null,
         sourceType: 'UPLOAD',
@@ -3764,7 +4059,7 @@ const server = http.createServer((req, res) => {
         courseId,
         courseTitle: course.title,
         title,
-        category: String(parsedBody.category || 'Lecture Notes').trim(),
+        category: normalizeNoteCategory(parsedBody.category),
         content,
         resourceUrl: resourceUrl || null,
         sourceType: resourceUrl ? 'LINK' : 'TEXT_NOTE',
@@ -3792,10 +4087,42 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 403, false, 'Access denied for this course note.');
       }
 
-      if (parsedBody.title && String(parsedBody.title).trim().length >= 2) note.title = String(parsedBody.title).trim();
-      if (parsedBody.category) note.category = String(parsedBody.category).trim();
-      if (parsedBody.content !== undefined) note.content = String(parsedBody.content || '').trim();
-      if (parsedBody.resourceUrl !== undefined) note.resourceUrl = String(parsedBody.resourceUrl || '').trim() || null;
+      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      if (contentType.includes('multipart/form-data')) {
+        const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+        const fields = parsedForm?.fields || {};
+        const uploadedFile = parsedForm?.files?.file || parsedForm?.files?.document;
+        if (fields.title && String(fields.title).trim().length >= 2) note.title = String(fields.title).trim();
+        if (fields.category) note.category = normalizeNoteCategory(fields.category);
+        if (fields.content !== undefined) note.content = String(fields.content || '').trim();
+        if (uploadedFile && uploadedFile.buffer && uploadedFile.buffer.length > 0) {
+          const originalFileName = path.basename(uploadedFile.filename || 'document');
+          const ext = path.extname(originalFileName).toLowerCase();
+          if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
+            return sendJson(req, res, 400, false, 'Executable or installer script files are blocked for security.');
+          }
+          if (note.fileName) {
+            try {
+              const oldPath = path.join(NOTE_UPLOAD_DIR, path.basename(note.fileName));
+              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            } catch (e) {}
+          }
+          fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
+          const safeBase = path.basename(originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'note';
+          const storedFileName = `note-${note.courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), uploadedFile.buffer);
+          note.sourceType = 'UPLOAD';
+          note.fileName = storedFileName;
+          note.originalFileName = originalFileName;
+          note.mimeType = NOTE_MIME_BY_EXT[ext] || uploadedFile.contentType || 'application/octet-stream';
+          note.fileSizeBytes = uploadedFile.buffer.length;
+        }
+      } else {
+        if (parsedBody.title && String(parsedBody.title).trim().length >= 2) note.title = String(parsedBody.title).trim();
+        if (parsedBody.category) note.category = normalizeNoteCategory(parsedBody.category);
+        if (parsedBody.content !== undefined) note.content = String(parsedBody.content || '').trim();
+        if (parsedBody.resourceUrl !== undefined) note.resourceUrl = String(parsedBody.resourceUrl || '').trim() || null;
+      }
       note.updatedAt = new Date().toISOString();
       saveSqliteCollection('courseNotes', courseNotes);
       recordAudit('COURSE_NOTE_UPDATED', currentUser, `Updated note #${noteId}`, req);
@@ -4648,6 +4975,10 @@ const server = http.createServer((req, res) => {
       targetUser.passwordUpdatedByUser = false;
       persistCustomUsers(users);
 
+      const assignedCourseTitles = (Array.isArray(targetUser.assignedCourseIds) ? targetUser.assignedCourseIds : [])
+        .map(cid => internships.find(c => c.id === cid)?.title)
+        .filter(Boolean);
+
       recordAudit('ADMIN_OTP_VERIFIED_CREDENTIALS_SENT', currentUser, `Verified OTP for ${targetUser.email} and issued temporary random credentials`, req);
       sendProvisionedCredentialsEmail({
         name: targetUser.name,
@@ -4655,6 +4986,7 @@ const server = http.createServer((req, res) => {
         password: tempPassword,
         role: targetUser.role,
         organizationOrCollege: targetUser.assignedCollege || targetUser.organizationOrCollege,
+        assignedCourseTitles,
         requirePasswordChange: true
       }).then(mailRes => {
         if (!mailRes.sent) {
