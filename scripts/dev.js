@@ -31,6 +31,33 @@ const isWin = process.platform === 'win32';
 const npmCmd = isWin ? 'npm.cmd' : 'npm';
 const mvnCmd = isWin ? 'mvn.cmd' : 'mvn';
 
+function releaseStalePort(port) {
+  try {
+    if (isWin) {
+      const out = execSync(
+        `powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort ${port} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess"`,
+        { stdio: ['ignore', 'pipe', 'ignore'] }
+      ).toString().trim();
+      const pids = out.split(/\r?\n/).map((s) => parseInt(s.trim(), 10)).filter((p) => p && p !== process.pid);
+      for (const pid of pids) {
+        try {
+          execSync(`taskkill /PID ${pid} /T /F`, { stdio: 'ignore' });
+          console.log(`${YELLOW}>> Released stale process (PID ${pid}) on port ${port}${RESET}`);
+        } catch (e) {}
+      }
+    } else {
+      const out = execSync(`lsof -ti :${port}`, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+      for (const pid of out.split(/\r?\n/).filter(Boolean)) {
+        try { execSync(`kill -9 ${pid}`, { stdio: 'ignore' }); } catch (e) {}
+      }
+    }
+  } catch (e) {}
+}
+
+releaseStalePort(8080);
+releaseStalePort(5173);
+releaseStalePort(5174);
+
 // STEP 1: Verify & Auto-Install Frontend Dependencies if missing
 const viteBin = path.join(FRONTEND_DIR, 'node_modules', '.bin', isWin ? 'vite.cmd' : 'vite');
 if (!fs.existsSync(viteBin)) {
@@ -78,7 +105,7 @@ if (hasMaven || forceJava) {
       });
 } else {
   console.log(`${GREEN}>> [1/2] Launching DIGIFOX REST API Engine on port 8080...${RESET}`);
-  backendProcess = spawn(process.execPath, ['dev-server.js'], {
+  backendProcess = spawn(process.execPath, ['--no-warnings=ExperimentalWarning', 'dev-server.js'], {
     cwd: BACKEND_DIR,
     env: { ...process.env, FORCE_COLOR: '1' }
   });

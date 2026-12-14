@@ -15,7 +15,7 @@ const ParticleBackground = ({ className = '' }) => {
         value: 'transparent',
       },
     },
-    fpsLimit: 36,
+    fpsLimit: 60,
     interactivity: {
       detectsOn: 'window',
       events: {
@@ -23,14 +23,21 @@ const ParticleBackground = ({ className = '' }) => {
           enable: true,
           mode: 'grab',
         },
+        onClick: {
+          enable: true,
+          mode: 'push',
+        },
       },
       modes: {
         grab: {
-          distance: 140,
+          distance: 160,
           links: {
-            opacity: 0.45,
+            opacity: 0.55,
             color: '#C68A2B',
           },
+        },
+        push: {
+          quantity: 3,
         },
       },
     },
@@ -61,7 +68,7 @@ const ParticleBackground = ({ className = '' }) => {
           width: 900,
           height: 900,
         },
-        value: 26,
+        value: 45,
       },
       opacity: {
         value: { min: 0.2, max: 0.65 },
@@ -73,7 +80,7 @@ const ParticleBackground = ({ className = '' }) => {
         value: { min: 1, max: 2.8 },
       },
     },
-    detectRetina: false,
+    detectRetina: true,
   }), []);
 
   return (

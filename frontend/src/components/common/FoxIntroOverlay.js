@@ -3,19 +3,32 @@ import * as THREE from 'three';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
 
-const SPIN_DURATION_MS = 1900;
-const DOCK_DURATION_MS = 1050;
-const HANDOFF_FADE_MS = 320;
-const REDUCED_DURATION_MS = 650;
-const INTRO_REVOLUTIONS = 1; // Crisp full 360 intro spin before launch
+const EMERGE_DURATION_MS = 1050;
+const LASER_DURATION_MS = 260;
+const SPLIT_DURATION_MS = 640;
+const REDUCED_DURATION_MS = 220;
+const SESSION_KEY = 'digifox_intro_seen';
 
 if (typeof window !== 'undefined') {
-  window.__DIGIFOX_INTRO_ACTIVE__ = true;
+  try {
+    window.__DIGIFOX_INTRO_ACTIVE__ = window.sessionStorage.getItem(SESSION_KEY) !== '1';
+  } catch {
+    window.__DIGIFOX_INTRO_ACTIVE__ = true;
+  }
 }
 
-function signalHeroFoxDocked() {
+function markIntroSeen() {
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(SESSION_KEY, '1');
+    } catch {}
+  }
+}
+
+function signalHeroReveal() {
   if (typeof window !== 'undefined') {
     window.__DIGIFOX_INTRO_ACTIVE__ = false;
+    window.dispatchEvent(new CustomEvent('digifox-intro-revealed'));
     window.dispatchEvent(new CustomEvent('digifox-intro-docked'));
   }
 }
@@ -24,72 +37,31 @@ function easeOutExpo(x) {
   return x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
 }
 
-function easeInOutSine(x) {
-  return -(Math.cos(Math.PI * x) - 1) / 2;
-}
-
-function easeInOutCubic(x) {
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+function easeOutQuart(x) {
+  return 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 4);
 }
 
 /**
- * Computes exact Three.js world-space coordinates and scale so the intro Fox
- * flies across the viewport and docks 1-to-1 into `#hero-digifox-stage` on the
- * Home page before handing off cleanly to the interactive hero Fox.
- */
-function computeHeroDockTarget(camera, camZ) {
-  const heroEl = document.getElementById('hero-digifox-stage');
-  if (!heroEl) return null;
-
-  const rect = heroEl.getBoundingClientRect();
-  const vw = window.innerWidth || 1024;
-  const vh = Math.max(window.innerHeight || 768, 1);
-
-  if (rect.width < 40 || rect.height < 40 || rect.bottom <= 0 || rect.top >= vh) {
-    return null;
-  }
-
-  const worldHeight = 2 * camZ * Math.tan((camera.fov * Math.PI) / 360);
-  const worldWidth = worldHeight * camera.aspect;
-
-  const targetScreenX = rect.left + rect.width * 0.5;
-  const targetScreenY = rect.top + rect.height * 0.52;
-
-  const dxNorm = (targetScreenX - vw * 0.5) / vw;
-  const dyNorm = -(targetScreenY - vh * 0.5) / vh;
-
-  // Match Digifox3DStage framing (camera z=7.4, fov=42deg)
-  const heroWorldHeight = 2 * 7.4 * Math.tan((21 * Math.PI) / 180);
-  const dockScale = (rect.height / vh) * (worldHeight / heroWorldHeight);
-
-  return {
-    x: dxNorm * worldWidth,
-    y: dyNorm * worldHeight,
-    scale: dockScale
-  };
-}
-
-/**
- * Full-viewport 3D DigiFox opening intro:
- * 1) Solid opaque midnight studio with smooth 360-degree showcase rotation.
- * 2) Sweeping 3D curved corkscrew flight with a luminous cyan/gold comet trail
- *    as the dark veil wipes open into the live Home page.
- * 3) Shockwave dock pulse directly onto `#hero-digifox-stage`, handing off cleanly
- *    into the interactive hero DigiFox with zero double-render.
+ * 1.85s Cinematic Split-Reveal Preloader:
+ * 1) DIGIFOX 3D core emerges from darkness with smooth rotation, accelerating
+ *    orbital rings, controlled cyan-orange energy trails, and animated loading bar.
+ * 2) Sharp diagonal energy slice splits the screen into opposing depth-shifted
+ *    halves to reveal the live landing page with staggered navbar/hero animations.
+ * Runs once per browser session and respects prefers-reduced-motion.
  */
 const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
   const [mounted, setMounted] = useState(true);
+  const [splitting, setSplitting] = useState(false);
   const [exiting, setExiting] = useState(false);
-  const [docking, setDocking] = useState(false);
-  const [canvasOpacity, setCanvasOpacity] = useState(1);
   const [webglReady, setWebglReady] = useState(true);
 
   const stageRef = useRef(null);
   const barFillRef = useRef(null);
+  const barGlowRef = useRef(null);
   const phaseLabelRef = useRef(null);
-  const flareRef = useRef(null);
+  const slashRef = useRef(null);
 
-  const exitingRef = useRef(false);
+  const completedRef = useRef(false);
   const revealTriggeredRef = useRef(false);
   const onRevealStartRef = useRef(onRevealStart);
   const onCompleteRef = useRef(onComplete);
@@ -99,24 +71,26 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
   const triggerReveal = useCallback(() => {
     if (revealTriggeredRef.current) return;
     revealTriggeredRef.current = true;
+    markIntroSeen();
+    signalHeroReveal();
     if (onRevealStartRef.current) onRevealStartRef.current();
   }, []);
 
   const finishImmediately = useCallback(() => {
-    if (exitingRef.current) return;
-    exitingRef.current = true;
+    if (completedRef.current) return;
+    completedRef.current = true;
     triggerReveal();
-    signalHeroFoxDocked();
+    setSplitting(true);
     setExiting(true);
-    setCanvasOpacity(0);
     setTimeout(() => {
       setMounted(false);
       if (onCompleteRef.current) onCompleteRef.current();
-    }, 460);
+    }, 320);
   }, [triggerReveal]);
 
   useEffect(() => {
     if (!mounted) return undefined;
+    markIntroSeen();
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -146,7 +120,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
 
     const watchdog = setTimeout(
       finishImmediately,
-      SPIN_DURATION_MS + DOCK_DURATION_MS + HANDOFF_FADE_MS + 1100
+      EMERGE_DURATION_MS + LASER_DURATION_MS + SPLIT_DURATION_MS + 650
     );
 
     let renderer;
@@ -159,10 +133,18 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       });
     } catch {
       setWebglReady(false);
-      const fallbackTimer = setTimeout(finishImmediately, SPIN_DURATION_MS);
+      const t1 = setTimeout(() => {
+        triggerReveal();
+        setSplitting(true);
+      }, EMERGE_DURATION_MS + LASER_DURATION_MS);
+      const t2 = setTimeout(
+        finishImmediately,
+        EMERGE_DURATION_MS + LASER_DURATION_MS + SPLIT_DURATION_MS
+      );
       return () => {
         clearTimeout(watchdog);
-        clearTimeout(fallbackTimer);
+        clearTimeout(t1);
+        clearTimeout(t2);
       };
     }
 
@@ -175,41 +157,44 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(initW, initH);
+    renderer.localClippingEnabled = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.3;
     renderer.domElement.style.background = 'transparent';
-    renderer.domElement.style.willChange = 'transform';
+    renderer.domElement.style.willChange = 'transform, opacity, filter';
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(40, initW / initH, 0.1, 100);
 
-    let targetCamZ = 7.6;
+    let targetCamZ = 7.4;
     const syncCameraFraming = () => {
       const { w, h } = getSize();
       const aspect = w / h;
-      const portraitBoost = aspect < 1.05 ? 1.08 / Math.max(aspect, 0.48) : 1;
-      targetCamZ = 7.6 * portraitBoost;
+      const portraitBoost = aspect < 1.05 ? 1.08 / Math.max(aspect, 0.5) : 1;
+      targetCamZ = 7.4 * portraitBoost;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
     syncCameraFraming();
-    camera.position.set(0, 0, targetCamZ + 2.0);
+    camera.position.set(0, 0, targetCamZ + 2.4);
     camera.lookAt(0, 0, 0);
 
-    scene.add(new THREE.AmbientLight(0xdbeafe, 0.95));
+    // Restrained GPU-accelerated studio lighting emerging from darkness
+    const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.08);
+    scene.add(ambientLight);
 
-    const cyanKey = new THREE.PointLight(0x38bdf8, 68, 28, 1.3);
-    cyanKey.position.set(4.5, 3.8, 5.6);
+    const cyanKey = new THREE.PointLight(0x38bdf8, 0, 26, 1.35);
+    cyanKey.position.set(4.4, 3.6, 5.4);
     scene.add(cyanKey);
 
-    const goldRim = new THREE.PointLight(0xf0b24d, 60, 28, 1.3);
-    goldRim.position.set(-4.6, -2.2, 4.8);
-    scene.add(goldRim);
+    const orangeRim = new THREE.PointLight(0xf97316, 0, 26, 1.35);
+    orangeRim.position.set(-4.6, -2.4, 4.8);
+    scene.add(orangeRim);
 
-    const topDir = new THREE.DirectionalLight(0xffffff, 1.78);
-    topDir.position.set(0.4, 6.8, 5.6);
+    const topDir = new THREE.DirectionalLight(0xffffff, 0.12);
+    topDir.position.set(0.4, 6.4, 5.2);
     scene.add(topDir);
 
     const geometries = [];
@@ -227,149 +212,224 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     const orbTex = createOrbTexture();
     if (orbTex) textures.push(orbTex);
 
-    const startPosY = 0.44;
-    const introBaseScale = 0.96;
-
+    const startPosY = 0.36;
     const rootGroup = new THREE.Group();
-    rootGroup.position.set(0, startPosY, 0);
+    rootGroup.position.set(0, startPosY, -1.6);
+    rootGroup.scale.setScalar(0.42);
     scene.add(rootGroup);
 
     const { foxGroup, cyanGlowMat, cyberEdgeMat } = createSculptedFoxCore(trackGeo, trackMat);
+    cyanGlowMat.emissiveIntensity = 0.08;
+    cyberEdgeMat.opacity = 0.12;
     rootGroup.add(foxGroup);
 
-    // Gyroscopic rings matching Digifox3DStage for exact visual continuity
-    const outerRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.08, 0.02, 10, 96)),
-      trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.76 }))
+    // Second sculpted Fox core (hidden until the diagonal slice, then clipped to opposing half)
+    const halfBMaterials = [];
+    const trackHalfBMat = (m) => {
+      materials.push(m);
+      halfBMaterials.push(m);
+      return m;
+    };
+    const {
+      foxGroup: foxHalfB,
+      cyanGlowMat: cyanGlowMatB,
+      cyberEdgeMat: cyberEdgeMatB
+    } = createSculptedFoxCore(trackGeo, trackHalfBMat);
+    foxHalfB.visible = false;
+    rootGroup.add(foxHalfB);
+
+    // Collect Half-A materials so both halves can receive opposing world-space clipping planes
+    const halfAMaterials = [];
+    foxGroup.traverse((obj) => {
+      if (obj.material) {
+        obj.material.side = THREE.DoubleSide;
+        if (!halfAMaterials.includes(obj.material)) halfAMaterials.push(obj.material);
+      }
+    });
+    halfBMaterials.forEach((m) => {
+      m.side = THREE.DoubleSide;
+    });
+
+    // Diagonal slice normal matching the top-right -> bottom-left screen diagonal
+    const sliceNormalA = new THREE.Vector3(-0.78, 0.62, 0).normalize();
+    const sliceNormalB = sliceNormalA.clone().negate();
+    const clipPlaneA = new THREE.Plane(sliceNormalA, 0);
+    const clipPlaneB = new THREE.Plane(sliceNormalB, 0);
+    const worldCenterA = new THREE.Vector3();
+    const worldCenterB = new THREE.Vector3();
+
+    // 2-ring gyroscopic system (Cyan & Orange-Gold)
+    const outerRingMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16 })
     );
-    outerRing.rotation.set(Math.PI * 0.36, Math.PI * 0.15, 0);
+    const outerRing = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(1.94, 0.022, 12, 108)),
+      outerRingMat
+    );
+    outerRing.rotation.set(Math.PI * 0.36, Math.PI * 0.16, 0);
     rootGroup.add(outerRing);
 
-    const goldRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.5, 0.018, 10, 96)),
-      trackMat(new THREE.MeshBasicMaterial({ color: 0xe0a648, transparent: true, opacity: 0.68 }))
+    const orangeRingMat = trackMat(
+      new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.14 })
     );
-    goldRing.rotation.set(-Math.PI * 0.34, -Math.PI * 0.24, 0);
-    rootGroup.add(goldRing);
+    const orangeRing = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(2.34, 0.02, 12, 108)),
+      orangeRingMat
+    );
+    orangeRing.rotation.set(-Math.PI * 0.34, -Math.PI * 0.24, 0);
+    rootGroup.add(orangeRing);
 
-    // Launch shockwave ring at center
-    const pulseRingMat = trackMat(
-      new THREE.MeshBasicMaterial({ color: 0xf0b24d, transparent: true, opacity: 0 })
-    );
-    const pulseRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(1.5, 1.68, 48)),
-      pulseRingMat
-    );
-    pulseRing.position.set(0, startPosY, 0.3);
-    scene.add(pulseRing);
+    // 3D WebGL Energy Laser Blade that sweeps diagonally through the Fox core
+    const laserGroup = new THREE.Group();
+    laserGroup.visible = false;
+    const laserAngle = Math.atan2(0.62, 0.78); // Matches diagonal cut plane
+    laserGroup.rotation.z = laserAngle;
+    scene.add(laserGroup);
 
-    // Docking arrival shockwave ring on the Hero pedestal
-    const dockRingMat = trackMat(
-      new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 })
+    const laserCoreMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
     );
-    const dockRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.95, 1.12, 48)),
-      dockRingMat
+    const laserCore = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(7.2, 0.045)),
+      laserCoreMat
     );
-    scene.add(dockRing);
+    laserGroup.add(laserCore);
 
+    const laserGlowMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    const laserGlow = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(7.6, 0.26)),
+      laserGlowMat
+    );
+    laserGroup.add(laserGlow);
+
+    const laserOrangeMat = trackMat(
+      new THREE.MeshBasicMaterial({
+        color: 0xf97316,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      })
+    );
+    const laserOrange = new THREE.Mesh(
+      trackGeo(new THREE.PlaneGeometry(7.8, 0.48)),
+      laserOrangeMat
+    );
+    laserGroup.add(laserOrange);
+
+    // Orbiting energy nodes
     const satellites = [];
-    const satGeo = trackGeo(new THREE.OctahedronGeometry(0.125, 0));
+    const satGeo = trackGeo(new THREE.OctahedronGeometry(0.115, 0));
     const satCyanMat = trackMat(
       new THREE.MeshStandardMaterial({
         color: 0x38bdf8,
         emissive: 0x0ea5e9,
-        emissiveIntensity: 1.5,
+        emissiveIntensity: 1.4,
         metalness: 0.3,
         roughness: 0.2
       })
     );
-    const satGoldMat = trackMat(
+    const satOrangeMat = trackMat(
       new THREE.MeshStandardMaterial({
-        color: 0xe0a648,
-        emissive: 0xb45309,
-        emissiveIntensity: 0.62,
-        metalness: 0.7,
-        roughness: 0.22
+        color: 0xf97316,
+        emissive: 0xea580c,
+        emissiveIntensity: 1.2,
+        metalness: 0.4,
+        roughness: 0.2
       })
     );
     for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(satGeo, i % 2 === 0 ? satCyanMat : satGoldMat);
+      const m = new THREE.Mesh(satGeo, i % 2 === 0 ? satCyanMat : satOrangeMat);
       rootGroup.add(m);
       satellites.push({
         mesh: m,
-        radius: 2.1 + (i % 2) * 0.42,
+        radius: 2.08 + (i % 2) * 0.4,
         phase: (i * Math.PI) / 2,
-        tilt: (i % 2 === 0 ? 1 : -1) * 0.55
+        tilt: (i % 2 === 0 ? 1 : -1) * 0.52
       });
     }
 
-    // Background stardust field
-    const pCount = 190;
-    const pPos = new Float32Array(pCount * 3);
-    const pCol = new Float32Array(pCount * 3);
-    const cCyan = new THREE.Color(0x38bdf8);
-    const cGold = new THREE.Color(0xf0b24d);
-    const cIce = new THREE.Color(0xe0f2fe);
-    for (let i = 0; i < pCount; i++) {
-      const angle = (i / pCount) * Math.PI * 6;
-      const dist = 2.0 + Math.random() * 6.5;
-      pPos[i * 3] = Math.cos(angle) * dist;
-      pPos[i * 3 + 1] = (Math.random() - 0.5) * 7.8;
-      pPos[i * 3 + 2] = Math.sin(angle) * dist - 1.2;
-      const c = i % 4 === 0 ? cGold : i % 5 === 0 ? cIce : cCyan;
-      pCol[i * 3] = c.r;
-      pCol[i * 3 + 1] = c.g;
-      pCol[i * 3 + 2] = c.b;
-    }
-    const pGeo = trackGeo(new THREE.BufferGeometry());
-    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-    const particlesMat = trackMat(
-      new THREE.PointsMaterial({
-        size: 0.12,
-        map: orbTex || undefined,
-        vertexColors: true,
-        transparent: true,
-        opacity: 0.88,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    const particles = new THREE.Points(pGeo, particlesMat);
-    scene.add(particles);
-
-    // Luminous comet trail particles streaking behind Fox during flight to Hero
-    const trailCount = 54;
+    // Controlled cyan-orange orbital energy trails
+    const trailCount = 72;
     const trailPos = new Float32Array(trailCount * 3);
     const trailCol = new Float32Array(trailCount * 3);
+    const cCyan = new THREE.Color(0x38bdf8);
+    const cOrange = new THREE.Color(0xf97316);
     for (let i = 0; i < trailCount; i++) {
-      trailPos[i * 3] = 0;
-      trailPos[i * 3 + 1] = startPosY;
-      trailPos[i * 3 + 2] = 0;
-      const mix = i % 2 === 0 ? cCyan : cGold;
-      const fade = 1 - i / trailCount;
-      trailCol[i * 3] = mix.r * fade;
-      trailCol[i * 3 + 1] = mix.g * fade;
-      trailCol[i * 3 + 2] = mix.b * fade;
+      const isCyanStream = i < trailCount / 2;
+      const streamIdx = i % (trailCount / 2);
+      const fade = 1 - streamIdx / (trailCount / 2);
+      const baseColor = isCyanStream ? cCyan : cOrange;
+      trailCol[i * 3] = baseColor.r * fade;
+      trailCol[i * 3 + 1] = baseColor.g * fade;
+      trailCol[i * 3 + 2] = baseColor.b * fade;
     }
     const trailGeo = trackGeo(new THREE.BufferGeometry());
-    const trailAttr = new THREE.BufferAttribute(trailPos, 3);
-    trailGeo.setAttribute('position', trailAttr);
+    const trailPosAttr = new THREE.BufferAttribute(trailPos, 3);
+    trailGeo.setAttribute('position', trailPosAttr);
     trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
     const trailMat = trackMat(
       new THREE.PointsMaterial({
-        size: 0.24,
+        size: 0.19,
         map: orbTex || undefined,
         vertexColors: true,
         transparent: true,
-        opacity: 0,
+        opacity: 0.85,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
     const trailPoints = new THREE.Points(trailGeo, trailMat);
-    scene.add(trailPoints);
+    rootGroup.add(trailPoints);
+
+    // Subtle deep-space dust
+    const dustCount = 96;
+    const dustPos = new Float32Array(dustCount * 3);
+    const dustCol = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      const a = (i / dustCount) * Math.PI * 6;
+      const d = 2.4 + (i % 7) * 0.75;
+      dustPos[i * 3] = Math.cos(a) * d;
+      dustPos[i * 3 + 1] = ((i % 11) - 5) * 0.65;
+      dustPos[i * 3 + 2] = Math.sin(a) * d - 1.5;
+      const c = i % 3 === 0 ? cOrange : cCyan;
+      dustCol[i * 3] = c.r;
+      dustCol[i * 3 + 1] = c.g;
+      dustCol[i * 3 + 2] = c.b;
+    }
+    const dustGeo = trackGeo(new THREE.BufferGeometry());
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+    const dustMat = trackMat(
+      new THREE.PointsMaterial({
+        size: 0.09,
+        map: orbTex || undefined,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    const dustField = new THREE.Points(dustGeo, dustMat);
+    scene.add(dustField);
 
     try {
       renderer.compile(scene, camera);
@@ -380,179 +440,208 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
 
     let frameId = 0;
     let firstFrameTime = null;
+    let laserStarted = false;
+    let splitStarted = false;
     let stageMark = 0;
-    let dockStarted = false;
-    let dockTarget = null;
-    let dockSignaled = false;
-    let handoffStarted = false;
 
     const animate = (now) => {
       if (firstFrameTime === null) firstFrameTime = now;
       const elapsed = now - firstFrameTime;
 
-      if (exitingRef.current) {
+      if (completedRef.current) {
         renderer.render(scene, camera);
-        frameId = requestAnimationFrame(animate);
         return;
       }
 
       if (phaseLabelRef.current) {
-        if (elapsed > SPIN_DURATION_MS - 260 && stageMark < 2) {
+        if (elapsed >= EMERGE_DURATION_MS + LASER_DURATION_MS && stageMark < 2) {
           stageMark = 2;
-          phaseLabelRef.current.textContent = 'LOCKED • LAUNCHING TO PORTAL';
-        } else if (elapsed > 380 && stageMark < 1) {
+          phaseLabelRef.current.textContent = 'PORTAL READY';
+        } else if (elapsed > 420 && stageMark < 1) {
           stageMark = 1;
-          phaseLabelRef.current.textContent = 'CALIBRATING 3D CORE';
+          phaseLabelRef.current.textContent = 'CHARGING ORBITAL RINGS';
         }
       }
 
-      // Phase 1: Showcase 360-degree intro spin
-      if (elapsed < SPIN_DURATION_MS) {
-        const camEase = easeOutExpo(Math.min(elapsed / 700, 1));
-        camera.position.z = targetCamZ + 2.0 - camEase * 2.0;
+      if (elapsed < EMERGE_DURATION_MS) {
+        const p = elapsed / EMERGE_DURATION_MS;
+        const emerge = easeOutExpo(Math.min(p * 1.15, 1));
+        const accel = Math.pow(p, 1.85);
 
-        const emerge = easeOutExpo(Math.min(elapsed / 520, 1));
-        rootGroup.position.set(0, startPosY, 0);
-        rootGroup.scale.setScalar(0.54 + emerge * (introBaseScale - 0.54));
+        // Emerge from darkness
+        camera.position.z = targetCamZ + 2.4 - emerge * 2.4;
+        rootGroup.position.set(0, startPosY, -1.6 + emerge * 1.6);
+        rootGroup.scale.setScalar(0.42 + emerge * 0.56);
 
-        const spinProgress = Math.min(elapsed / SPIN_DURATION_MS, 1);
-        const easedSpin = easeInOutSine(spinProgress);
-        foxGroup.rotation.y = easedSpin * (Math.PI * 2 * INTRO_REVOLUTIONS);
-        foxGroup.rotation.x = Math.sin(easedSpin * Math.PI * 2) * 0.16;
-        foxGroup.rotation.z = Math.sin(easedSpin * Math.PI) * 0.07;
+        ambientLight.intensity = 0.08 + emerge * 0.68;
+        cyanKey.intensity = emerge * 58;
+        orangeRim.intensity = emerge * 52;
+        topDir.intensity = 0.12 + emerge * 1.5;
+        cyanGlowMat.emissiveIntensity = 0.08 + emerge * 2.05;
+        cyberEdgeMat.opacity = 0.12 + emerge * 0.84;
 
-        const ignition = easeOutExpo(Math.min(elapsed / 550, 1));
-        cyanGlowMat.emissiveIntensity = 0.45 + ignition * 1.55;
-        cyberEdgeMat.opacity = 0.45 + ignition * 0.48;
+        // Smooth continuous Fox rotation
+        foxGroup.rotation.y = easeOutQuart(p) * Math.PI * 2;
+        foxGroup.rotation.x = Math.sin(p * Math.PI * 2) * 0.11;
+        foxGroup.rotation.z = Math.sin(p * Math.PI) * 0.04;
 
-        cyanKey.position.x = Math.cos(easedSpin * Math.PI * 2) * 4.8;
-        cyanKey.position.z = 4.2 + Math.sin(easedSpin * Math.PI * 2) * 2.4;
-        goldRim.position.x = -Math.cos(easedSpin * Math.PI * 2) * 4.8;
-
-        outerRing.rotation.z = easedSpin * Math.PI * 2.2;
-        goldRing.rotation.z = -easedSpin * Math.PI * 1.7;
-        particles.rotation.y = easedSpin * Math.PI * 0.9;
+        // Smooth multi-axis gyroscopic orbital ring precession
+        outerRingMat.opacity = 0.16 + emerge * 0.68;
+        orangeRingMat.opacity = 0.14 + emerge * 0.64;
+        outerRing.rotation.z = p * 1.6 + accel * Math.PI * 3.8;
+        outerRing.rotation.x = Math.PI * 0.36 + Math.sin(p * Math.PI * 2) * 0.14;
+        orangeRing.rotation.z = -(p * 1.3 + accel * Math.PI * 3.2);
+        orangeRing.rotation.y = -Math.PI * 0.24 + Math.cos(p * Math.PI * 2) * 0.16;
 
         satellites.forEach((sat) => {
-          const a = sat.phase + easedSpin * Math.PI * 2.6;
+          const a = sat.phase + p * 2.2 + accel * Math.PI * 4.2;
           sat.mesh.position.set(
             Math.cos(a) * sat.radius,
-            Math.sin(a * 1.15) * sat.tilt * 1.1,
+            Math.sin(a * 1.2) * sat.tilt,
             Math.sin(a) * sat.radius
           );
-          sat.mesh.rotation.x += 0.04;
-          sat.mesh.rotation.y += 0.05;
+          sat.mesh.rotation.x += 0.045 + accel * 0.07;
+          sat.mesh.rotation.y += 0.055 + accel * 0.07;
         });
+
+        // Controlled cyan-orange dual energy trails
+        const halfTrail = trailCount / 2;
+        const headAngle = p * 2.8 + accel * Math.PI * 4.8;
+        for (let i = 0; i < halfTrail; i++) {
+          const lag = i * 0.095;
+          const a1 = headAngle - lag;
+          const r1 = 1.94 + Math.sin(i * 0.25) * 0.05;
+          trailPos[i * 3] = Math.cos(a1) * r1;
+          trailPos[i * 3 + 1] = Math.sin(a1 * 1.15) * 0.45;
+          trailPos[i * 3 + 2] = Math.sin(a1) * r1;
+
+          const a2 = -headAngle + Math.PI + lag;
+          const r2 = 2.34 + Math.cos(i * 0.25) * 0.05;
+          const j = i + halfTrail;
+          trailPos[j * 3] = Math.cos(a2) * r2;
+          trailPos[j * 3 + 1] = -Math.sin(a2 * 1.15) * 0.52;
+          trailPos[j * 3 + 2] = Math.sin(a2) * r2;
+        }
+        trailPosAttr.needsUpdate = true;
+        dustField.rotation.y = p * 0.48;
 
         if (barFillRef.current) {
-          barFillRef.current.style.transform = `scaleX(${Math.min((elapsed / SPIN_DURATION_MS) * 1.02, 1)})`;
+          barFillRef.current.style.transform = `scaleX(${Math.min(p * 0.92, 0.92)})`;
+        }
+        if (barGlowRef.current) {
+          barGlowRef.current.style.left = `${Math.min(p * 92, 92)}%`;
+        }
+      } else if (elapsed < EMERGE_DURATION_MS + LASER_DURATION_MS) {
+        // Phase 2: 3D Energy Laser Cut Sweeps Diagonally Through the Fox
+        const lp = (elapsed - EMERGE_DURATION_MS) / LASER_DURATION_MS;
+        if (!laserStarted) {
+          laserStarted = true;
+          laserGroup.visible = true;
+        }
+
+        // Sweep laser blade diagonally from top-right (+2.8, +2.2) across center to bottom-left (-2.8, -2.2)
+        const sweep = easeOutExpo(lp);
+        const sweepOffset = 2.6 - sweep * 5.2;
+        laserGroup.position.set(sweepOffset * 0.62, startPosY + sweepOffset * 0.78, 1.35);
+        const pulse = Math.sin(lp * Math.PI);
+        laserCoreMat.opacity = 0.98 * pulse;
+        laserGlowMat.opacity = 0.85 * pulse;
+        laserOrangeMat.opacity = 0.72 * pulse;
+
+        // Keep Fox & orbital rings gliding smoothly into the cut
+        foxGroup.rotation.y += 0.025;
+        outerRing.rotation.z += 0.085;
+        orangeRing.rotation.z -= 0.075;
+
+        if (barFillRef.current) {
+          barFillRef.current.style.transform = `scaleX(${(0.92 + lp * 0.08).toFixed(3)})`;
+        }
+        if (barGlowRef.current) {
+          barGlowRef.current.style.left = `${(92 + lp * 8).toFixed(1)}%`;
         }
       } else {
-        // Phase 2: Curved corkscrew flight with comet trail & radial portal reveal into Hero Fox
-        if (!dockStarted) {
-          dockStarted = true;
-          camera.position.z = targetCamZ;
+        // Phase 3: Clean Halving & Diagonal Split-Reveal
+        if (!splitStarted) {
+          splitStarted = true;
+          laserGroup.visible = false;
+          setSplitting(true);
           triggerReveal();
-          dockTarget = computeHeroDockTarget(camera, targetCamZ);
-          if (!dockTarget) {
-            finishImmediately();
-            renderer.render(scene, camera);
-            frameId = requestAnimationFrame(animate);
-            return;
+
+          // Activate opposing 3D clipping planes and reveal Half-B at exact pose
+          foxHalfB.visible = true;
+          foxHalfB.rotation.copy(foxGroup.rotation);
+          foxHalfB.position.copy(foxGroup.position);
+          cyanGlowMatB.emissiveIntensity = cyanGlowMat.emissiveIntensity;
+          cyberEdgeMatB.opacity = cyberEdgeMat.opacity;
+
+          halfAMaterials.forEach((m) => {
+            m.clippingPlanes = [clipPlaneA];
+            m.needsUpdate = true;
+          });
+          halfBMaterials.forEach((m) => {
+            m.clippingPlanes = [clipPlaneB];
+            m.needsUpdate = true;
+          });
+
+          if (barFillRef.current) barFillRef.current.style.transform = 'scaleX(1)';
+          if (slashRef.current) {
+            const { w, h } = getSize();
+            const diagDeg = -(Math.atan2(h, w) * 180) / Math.PI;
+            slashRef.current.style.opacity = '1';
+            slashRef.current.style.transform = `translate(-50%, -50%) rotate(${diagDeg.toFixed(2)}deg) scaleX(1.18)`;
           }
-          // Snap trail origin cleanly to Fox launch point
-          for (let i = 0; i < trailCount; i++) {
-            trailPos[i * 3] = 0;
-            trailPos[i * 3 + 1] = startPosY;
-            trailPos[i * 3 + 2] = 0;
-          }
-          trailAttr.needsUpdate = true;
-          setDocking(true);
         }
 
-        const flyElapsed = elapsed - SPIN_DURATION_MS;
-        const flyT = Math.min(flyElapsed / DOCK_DURATION_MS, 1);
-        const easedFly = easeInOutCubic(flyT);
+        const splitElapsed = elapsed - (EMERGE_DURATION_MS + LASER_DURATION_MS);
+        const s = Math.min(splitElapsed / SPLIT_DURATION_MS, 1);
+        const easedSplit = easeOutExpo(s);
 
-        const liveTarget = computeHeroDockTarget(camera, targetCamZ) || dockTarget;
+        // Separate the two halved Fox sections along the diagonal with realistic 3D depth & counter-rotation
+        const sepDist = easedSplit * 2.25;
+        foxGroup.position.set(-sepDist * 0.78, sepDist * 0.62, easedSplit * 0.95);
+        foxGroup.rotation.z += 0.012;
+        foxGroup.rotation.y -= 0.016;
+        foxGroup.rotation.x -= 0.007;
 
-        // Sweeping curved arc: lifts gently & swoops forward toward camera before docking at z=0
-        const arcLiftY = Math.sin(flyT * Math.PI) * 0.58;
-        const swoopZ = Math.sin(flyT * Math.PI) * 1.15;
+        foxHalfB.position.set(sepDist * 0.78, -sepDist * 0.62, -easedSplit * 1.25);
+        foxHalfB.rotation.z -= 0.014;
+        foxHalfB.rotation.y += 0.02;
+        foxHalfB.rotation.x += 0.008;
 
-        const curX = liveTarget.x * easedFly;
-        const curY = startPosY + (liveTarget.y - startPosY) * easedFly + arcLiftY;
-        const curZ = swoopZ;
+        // Keep each half's clipping plane anchored to its moving center
+        foxGroup.getWorldPosition(worldCenterA);
+        foxHalfB.getWorldPosition(worldCenterB);
+        clipPlaneA.setFromNormalAndCoplanarPoint(sliceNormalA, worldCenterA);
+        clipPlaneB.setFromNormalAndCoplanarPoint(sliceNormalB, worldCenterB);
 
-        rootGroup.position.set(curX, curY, curZ);
-        rootGroup.scale.setScalar(
-          introBaseScale + (liveTarget.scale - introBaseScale) * easedFly
-        );
+        // Directional camera depth & smooth orbital expansion
+        camera.position.z = targetCamZ - easedSplit * 1.4;
+        outerRing.rotation.z += 0.085;
+        orangeRing.rotation.z -= 0.075;
+        outerRing.scale.setScalar(1 + easedSplit * 0.42);
+        orangeRing.scale.setScalar(1 + easedSplit * 0.52);
 
-        // Full heroic 360-degree corkscrew spin during flight, landing cleanly front-facing (2π ≡ 0)
-        foxGroup.rotation.y = easedFly * Math.PI * 2;
-        foxGroup.rotation.x = Math.sin(flyT * Math.PI) * 0.14;
-        foxGroup.rotation.z = -Math.sin(flyT * Math.PI) * 0.2;
+        const fadeOut = Math.max(1 - Math.pow(s, 1.4) * 1.15, 0);
+        outerRingMat.opacity = 0.84 * fadeOut;
+        orangeRingMat.opacity = 0.76 * fadeOut;
+        trailMat.opacity = 0.85 * fadeOut;
+        dustMat.opacity = 0.45 * fadeOut;
+        renderer.domElement.style.opacity = String(fadeOut);
+        renderer.domElement.style.filter = `blur(${(s * 4.5).toFixed(1)}px)`;
 
-        // Luminous comet ribbon following Fox flight curve
-        for (let i = trailCount - 1; i > 0; i--) {
-          trailPos[i * 3] += (trailPos[(i - 1) * 3] - trailPos[i * 3]) * 0.56;
-          trailPos[i * 3 + 1] += (trailPos[(i - 1) * 3 + 1] - trailPos[i * 3 + 1]) * 0.56;
-          trailPos[i * 3 + 2] += (trailPos[(i - 1) * 3 + 2] - trailPos[i * 3 + 2]) * 0.56;
-        }
-        trailPos[0] = curX;
-        trailPos[1] = curY;
-        trailPos[2] = curZ;
-        trailAttr.needsUpdate = true;
-        trailMat.opacity = Math.sin(flyT * Math.PI) * 0.92;
-
-        // Launch burst ripple from center
-        pulseRing.scale.setScalar(0.9 + easeOutExpo(flyT) * 2.5);
-        pulseRingMat.opacity = Math.max(0, (1 - flyT * 1.45) * 0.7);
-        if (flareRef.current) {
-          flareRef.current.style.opacity = String(Math.max(0, (1 - flyT * 1.5) * 0.55));
-          flareRef.current.style.transform = `translate(-50%, -50%) scale(${0.8 + flyT * 1.1})`;
-        }
-
-        // Docking lock ripple around Hero pedestal as Fox settles in
-        if (flyT >= 0.72) {
-          const lockT = Math.min((flyT - 0.72) / 0.28, 1);
-          dockRing.position.set(liveTarget.x, liveTarget.y, 0.25);
-          dockRing.scale.setScalar(0.55 + easeOutExpo(lockT) * 1.55);
-          dockRingMat.opacity = Math.sin(lockT * Math.PI) * 0.85;
+        if (slashRef.current) {
+          const { w, h } = getSize();
+          const diagDeg = -(Math.atan2(h, w) * 180) / Math.PI;
+          slashRef.current.style.opacity = String(Math.max(1 - s * 1.45, 0));
+          slashRef.current.style.transform = `translate(-50%, -50%) rotate(${diagDeg.toFixed(2)}deg) scaleX(${(1.18 + easedSplit * 0.25).toFixed(2)})`;
         }
 
-        particlesMat.opacity = Math.max(0, 0.88 * (1 - flyT * 1.35));
-        particles.rotation.y += 0.008;
-
-        outerRing.rotation.z += 0.02;
-        goldRing.rotation.z -= 0.016;
-        satellites.forEach((sat) => {
-          const a = sat.phase + (SPIN_DURATION_MS + flyElapsed) * 0.0008;
-          sat.mesh.position.set(
-            Math.cos(a) * sat.radius,
-            Math.sin(a * 1.15) * sat.tilt * 1.1,
-            Math.sin(a) * sat.radius
-          );
-          sat.mesh.rotation.x += 0.025;
-          sat.mesh.rotation.y += 0.03;
-        });
-
-        // Reveal live interactive hero Fox right before cross-fade so both align seamlessly
-        if (!dockSignaled && flyT >= 0.86) {
-          dockSignaled = true;
-          signalHeroFoxDocked();
-        }
-
-        if (flyT >= 1 && !handoffStarted) {
-          handoffStarted = true;
-          signalHeroFoxDocked();
-          exitingRef.current = true;
-          setCanvasOpacity(0);
-          setTimeout(() => {
-            setMounted(false);
-            if (onCompleteRef.current) onCompleteRef.current();
-          }, HANDOFF_FADE_MS);
+        if (s >= 1) {
+          completedRef.current = true;
+          setExiting(true);
+          setMounted(false);
+          if (onCompleteRef.current) onCompleteRef.current();
+          return;
         }
       }
 
@@ -570,110 +659,138 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
+      if (renderer.domElement && renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, [mounted, triggerReveal, finishImmediately]);
+  }, [mounted, finishImmediately, triggerReveal]);
 
   if (!mounted) return null;
 
   return (
     <div
-      style={{
-        transition: `opacity ${exiting ? 420 : 0}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-        opacity: exiting ? 0 : 1,
-        willChange: 'opacity'
-      }}
+      role="status"
+      aria-live="polite"
+      aria-label="DIGIFOX Neo Technologies Loading"
       className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center overflow-hidden select-none ${
-        docking || exiting ? 'pointer-events-none' : ''
+        splitting || exiting ? 'pointer-events-none' : ''
       }`}
-      aria-label="DIGIFOX Neo Technologies Loading Intro"
     >
-      {/* Solid Opaque Backdrop with expanding radial curtain wipe on launch */}
+      {/* Top-Left Diagonal Shutter */}
       <div
         style={{
+          clipPath: 'polygon(0 0, 100.5% 0, 0 100.5%)',
           background:
-            'radial-gradient(circle at 50% 42%, #0e3256 0%, #09223d 26%, #051629 54%, #030d19 78%, #020811 100%)',
-          transition: 'opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 760ms cubic-bezier(0.22, 1, 0.36, 1)',
-          opacity: docking || exiting ? 0 : 1,
-          transform: docking || exiting ? 'scale(1.12)' : 'scale(1)',
-          willChange: 'opacity, transform'
+            'radial-gradient(circle at 46% 42%, #0c2b4a 0%, #06182b 45%, #020812 100%)',
+          transition:
+            'transform 700ms cubic-bezier(0.77, 0, 0.175, 1), filter 700ms cubic-bezier(0.77, 0, 0.175, 1)',
+          transform: splitting
+            ? 'translate3d(-106%, -106%, 0) scale(1.04)'
+            : 'translate3d(0, 0, 0) scale(1)',
+          filter: splitting ? 'blur(2px)' : 'blur(0px)',
+          willChange: 'transform, filter'
         }}
         className="pointer-events-none absolute inset-0"
       />
 
-      {/* Lightweight Pulse Flare Ring */}
+      {/* Bottom-Right Diagonal Shutter */}
       <div
-        ref={flareRef}
         style={{
-          opacity: 0,
-          transform: 'translate(-50%, -50%) scale(0.75)',
-          willChange: 'transform, opacity',
+          clipPath: 'polygon(100% -0.5%, 100% 100%, -0.5% 100%)',
           background:
-            'radial-gradient(circle, rgba(240,178,77,0.28) 0%, rgba(56,189,248,0.16) 45%, transparent 72%)'
+            'radial-gradient(circle at 48% 44%, #0d2e4f 0%, #051629 48%, #020811 100%)',
+          transition:
+            'transform 700ms cubic-bezier(0.77, 0, 0.175, 1), filter 700ms cubic-bezier(0.77, 0, 0.175, 1)',
+          transform: splitting
+            ? 'translate3d(106%, 106%, 0) scale(1.04)'
+            : 'translate3d(0, 0, 0) scale(1)',
+          filter: splitting ? 'blur(2px)' : 'blur(0px)',
+          willChange: 'transform, filter'
         }}
-        className="pointer-events-none absolute top-[42%] left-1/2 w-[560px] h-[560px] rounded-full"
+        className="pointer-events-none absolute inset-0"
       />
 
-      {/* Skip Intro Action */}
+      {/* Restrained GPU-Accelerated Cyan-Orange Core Ambient Glow */}
+      <div
+        style={{
+          transition: 'opacity 360ms ease-out, transform 600ms cubic-bezier(0.22, 1, 0.36, 1)',
+          opacity: splitting ? 0 : 0.9,
+          transform: splitting ? 'translate(-50%, -50%) scale(1.25)' : 'translate(-50%, -50%) scale(1)',
+          background:
+            'radial-gradient(circle, rgba(56,189,248,0.18) 0%, rgba(249,115,22,0.14) 38%, transparent 70%)'
+        }}
+        className="pointer-events-none absolute top-[44%] left-1/2 w-[480px] h-[480px] rounded-full"
+      />
+
+      {/* Sharp Diagonal Energy Slash Seam */}
+      <div
+        ref={slashRef}
+        style={{
+          opacity: 0,
+          transform: 'translate(-50%, -50%) rotate(-32deg) scaleX(0.25)',
+          transition: 'opacity 340ms ease-out, transform 420ms cubic-bezier(0.16, 1, 0.3, 1)',
+          background:
+            'linear-gradient(90deg, transparent 0%, #38bdf8 24%, #ffffff 50%, #f97316 76%, transparent 100%)',
+          boxShadow: '0 0 28px 4px rgba(56,189,248,0.55), 0 0 42px 6px rgba(249,115,22,0.4)',
+          willChange: 'transform, opacity'
+        }}
+        className="pointer-events-none absolute top-1/2 left-1/2 w-[170vmax] h-[3px] z-30"
+      />
+
+      {/* Skip Intro Button */}
       <button
         type="button"
         onClick={finishImmediately}
         style={{
-          transition: 'opacity 220ms ease-out',
-          opacity: docking || exiting ? 0 : 1
+          transition: 'opacity 200ms ease-out',
+          opacity: splitting || exiting ? 0 : 1
         }}
         className="absolute top-6 right-6 sm:top-8 sm:right-8 z-30 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/[0.18] border border-white/15 text-xs font-semibold text-slate-200 hover:text-white transition shadow-lg"
       >
         <span>Skip Intro</span>
-        <ArrowRight className="w-3.5 h-3.5 text-[#f0b24d]" />
+        <ArrowRight className="w-3.5 h-3.5 text-[#f97316]" />
       </button>
 
-      {/* Full-Viewport Unclipped 3D Cyber-Fox Canvas (stays alive through hero handoff) */}
+      {/* 3D Fox Stage */}
       {webglReady ? (
         <div
           ref={stageRef}
-          style={{
-            transition: `opacity ${HANDOFF_FADE_MS}ms ease-out`,
-            opacity: canvasOpacity,
-            willChange: 'opacity'
-          }}
           className="pointer-events-none absolute inset-0 w-full h-full z-20"
         />
       ) : (
         <div
           style={{
-            transition: 'opacity 320ms ease-out',
-            opacity: docking || exiting ? 0 : 1
+            transition: 'opacity 260ms ease-out, transform 400ms ease-out',
+            opacity: splitting ? 0 : 1,
+            transform: splitting ? 'scale(1.12)' : 'scale(1)'
           }}
           className="relative z-20 mb-8 flex items-center justify-center"
         >
-          <div className="relative w-48 h-48 flex items-center justify-center">
-            <div className="absolute inset-0 rounded-full border-2 border-[#38bdf8]/60 animate-spin" />
-            <div className="absolute inset-3 rounded-full border border-[#f0b24d]/70" />
+          <div className="relative w-44 h-44 flex items-center justify-center">
+            <div className="absolute inset-0 rounded-full border-2 border-[#38bdf8]/70 animate-spin" />
+            <div className="absolute inset-3 rounded-full border border-[#f97316]/70" />
             <img
               src="/digifox-icon.jpg"
               alt="DIGIFOX Crest"
-              className="w-36 h-36 rounded-full object-cover shadow-2xl border-2 border-[#f0b24d]/80"
+              className="w-32 h-32 rounded-full object-cover shadow-2xl border-2 border-[#f0b24d]/80"
             />
           </div>
         </div>
       )}
 
-      {/* Wordmark Reveal anchored in lower third */}
+      {/* Lower-Third Wordmark & Animated Loading Bar */}
       <div
         style={{
-          transition: 'opacity 240ms ease-out, transform 280ms ease-out',
-          opacity: docking || exiting ? 0 : 1,
-          transform: docking || exiting ? 'translateY(14px) scale(0.97)' : 'translateY(0) scale(1)',
+          transition: 'opacity 220ms ease-out, transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
+          opacity: splitting || exiting ? 0 : 1,
+          transform: splitting || exiting ? 'translateY(16px) scale(0.97)' : 'translateY(0) scale(1)',
           willChange: 'opacity, transform'
         }}
         className={`relative z-20 text-center px-6 max-w-lg w-full ${
           webglReady ? 'mt-auto pb-12 sm:pb-16' : ''
         }`}
       >
-        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-[#f0b24d]/30 text-[10px] font-bold uppercase tracking-[0.24em] text-[#f0b24d] mb-3">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/[0.06] border border-[#f97316]/35 text-[10px] font-bold uppercase tracking-[0.24em] text-[#f0b24d] mb-3">
           <Sparkles className="w-3 h-3 text-[#38bdf8]" />
           <span ref={phaseLabelRef}>INITIALIZING 3D CORE</span>
         </div>
@@ -682,15 +799,21 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
           DIGIFOX <span className="text-[#f0b24d]">NEO</span>
         </h1>
 
-        <p className="mt-2 text-xs sm:text-sm text-slate-300 tracking-wide">
+        <p className="mt-1.5 text-xs sm:text-sm text-slate-300 tracking-wide">
           Enterprise Technology Solutions &bull; Engineering Training Centre
         </p>
 
-        <div className="mt-5 mx-auto w-56 sm:w-64 h-[3px] rounded-full bg-white/10 overflow-hidden">
+        {/* Animated Loading Bar */}
+        <div className="relative mt-5 mx-auto w-60 sm:w-72 h-1 rounded-full bg-white/10 overflow-hidden">
           <div
             ref={barFillRef}
             style={{ transform: 'scaleX(0)', transformOrigin: 'left center', willChange: 'transform' }}
-            className="h-full w-full bg-gradient-to-r from-[#38bdf8] via-[#f0b24d] to-[#38bdf8]"
+            className="h-full w-full bg-gradient-to-r from-[#38bdf8] via-[#f97316] to-[#f0b24d]"
+          />
+          <div
+            ref={barGlowRef}
+            style={{ left: '0%', willChange: 'left' }}
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-2.5 rounded-full bg-white/80 blur-[3px]"
           />
         </div>
       </div>

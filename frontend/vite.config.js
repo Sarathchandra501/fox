@@ -1,5 +1,19 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, transformWithOxc } from 'vite';
 import react from '@vitejs/plugin-react';
+
+function jsAsJsxPlugin() {
+  return {
+    name: 'treat-js-files-as-jsx',
+    enforce: 'pre',
+    async transform(code, id) {
+      if (!/\/src\/.*\.js$/.test(id.replace(/\\/g, '/'))) return null;
+      return transformWithOxc(code, id, {
+        lang: 'jsx',
+        jsx: { runtime: 'automatic' }
+      });
+    }
+  };
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
@@ -15,26 +29,30 @@ export default defineConfig(({ mode }) => {
   );
 
   return {
-    plugins: [react()],
-    esbuild: {
-      loader: 'jsx',
-      include: /src\/.*\.jsx?$/,
-      exclude: []
-    },
+    plugins: [jsAsJsxPlugin(), react()],
     optimizeDeps: {
-      esbuildOptions: {
-        loader: {
-          '.js': 'jsx',
-        },
-      },
+      rolldownOptions: {
+        moduleTypes: {
+          '.js': 'jsx'
+        }
+      }
     },
     build: {
       chunkSizeWarningLimit: 600,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks: {
-            three: ['three'],
-            vendor: ['react', 'react-dom', 'react-router-dom', 'framer-motion', 'lucide-react', 'axios']
+          manualChunks(id) {
+            if (id.includes('node_modules/three')) return 'three';
+            if (
+              id.includes('node_modules/react') ||
+              id.includes('node_modules/react-dom') ||
+              id.includes('node_modules/react-router') ||
+              id.includes('node_modules/framer-motion') ||
+              id.includes('node_modules/lucide-react') ||
+              id.includes('node_modules/axios')
+            ) {
+              return 'vendor';
+            }
           }
         }
       }
@@ -47,7 +65,7 @@ export default defineConfig(({ mode }) => {
         '/api': {
           target: 'http://localhost:8080',
           changeOrigin: true,
-          secure: false,
+          secure: false
         }
       }
     }

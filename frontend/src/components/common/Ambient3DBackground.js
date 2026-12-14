@@ -56,7 +56,7 @@ const Ambient3DBackground = () => {
     }
 
     const isMobile = window.innerWidth < 768;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -105,9 +105,9 @@ const Ambient3DBackground = () => {
     const worldGroup = new THREE.Group();
     scene.add(worldGroup);
 
-    // 1. Responsive Interactive Wave Particle Field (tuned vertex count for 60fps UI scrolling)
-    const cols = isMobile ? 16 : 24;
-    const rows = isMobile ? 10 : 14;
+    // 1. Responsive Interactive Wave Particle Field
+    const cols = isMobile ? 30 : 48;
+    const rows = isMobile ? 20 : 28;
     const waveCount = cols * rows;
     const wavePositions = new Float32Array(waveCount * 3);
     const waveColors = new Float32Array(waveCount * 3);
@@ -327,7 +327,6 @@ const Ambient3DBackground = () => {
 
     let elapsedTime = 0;
     let lastTimestamp = performance.now();
-    let lastRenderTimestamp = 0;
     let frameId = 0;
 
     const animate = (now = performance.now()) => {
@@ -338,17 +337,6 @@ const Ambient3DBackground = () => {
       }
 
       const route = routeRef.current;
-      const isDashboard =
-        route.startsWith('/student') ||
-        route.startsWith('/teacher') ||
-        route.startsWith('/evaluator') ||
-        route.startsWith('/admin');
-      // Throttle background shader cadence on data-heavy dashboards so tables/modals stay 60fps
-      if (isDashboard && now - lastRenderTimestamp < 32) {
-        return;
-      }
-      lastRenderTimestamp = now;
-
       const dt = Math.min((now - lastTimestamp) / 1000, 0.1);
       lastTimestamp = now;
 
@@ -357,15 +345,15 @@ const Ambient3DBackground = () => {
       }
       const t = elapsedTime;
 
-      const ptrLerp = 1 - Math.exp(-4.8 * dt);
-      const scrollLerp = 1 - Math.exp(-5.0 * dt);
-      const groupLerp = 1 - Math.exp(-3.6 * dt);
-      const camLerp = 1 - Math.exp(-3.4 * dt);
+      const ptrLerp = 1 - Math.exp(-8.5 * dt);
+      const scrollLerp = 1 - Math.exp(-6.5 * dt);
+      const groupLerp = 1 - Math.exp(-5.5 * dt);
+      const camLerp = 1 - Math.exp(-5.2 * dt);
 
       scrollVel = THREE.MathUtils.lerp(scrollVel, 0, scrollLerp);
       smoothPtrX = THREE.MathUtils.lerp(smoothPtrX, pointerX, ptrLerp);
       smoothPtrY = THREE.MathUtils.lerp(smoothPtrY, pointerY, ptrLerp);
-      pointerPulse = THREE.MathUtils.lerp(pointerPulse, 0.35, 1 - Math.exp(-2.0 * dt));
+      pointerPulse = THREE.MathUtils.lerp(pointerPulse, 0.45, 1 - Math.exp(-2.2 * dt));
 
       // Route-responsive camera & dual-tone light transitions
       let routeTiltY = 0;

@@ -158,15 +158,27 @@ function AnimatedRoutes() {
 function AppShell() {
   const { featureLock } = useAuth();
   const isIsolatedModule = Boolean(featureLock);
-  const [introComplete, setIntroComplete] = React.useState(false);
-  const [revealShell, setRevealShell] = React.useState(false);
+  const shouldPlayIntro = React.useMemo(() => {
+    if (typeof window === 'undefined') return false;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (new URLSearchParams(window.location.search).get('intro') === '1') return true;
+    try {
+      return window.sessionStorage.getItem('digifox_intro_seen') !== '1';
+    } catch {
+      return true;
+    }
+  }, []);
+  const [introComplete, setIntroComplete] = React.useState(!shouldPlayIntro);
+  const [revealShell, setRevealShell] = React.useState(!shouldPlayIntro);
 
   return (
     <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-      <FoxIntroOverlay
-        onRevealStart={() => setRevealShell(true)}
-        onComplete={() => setIntroComplete(true)}
-      />
+      {shouldPlayIntro && (
+        <FoxIntroOverlay
+          onRevealStart={() => setRevealShell(true)}
+          onComplete={() => setIntroComplete(true)}
+        />
+      )}
       {introComplete && (
         <Suspense fallback={null}>
           <Ambient3DBackground />
@@ -177,7 +189,7 @@ function AppShell() {
           revealShell ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
-        {!isIsolatedModule && <Navbar />}
+        {!isIsolatedModule && <Navbar revealReady={revealShell} />}
         <main className="flex-grow relative z-10">
           <AnimatedRoutes />
         </main>

@@ -23,7 +23,7 @@ const NAV_ITEMS = [
   { to: '/grievance', label: 'Grievance' }
 ];
 
-const Navbar = () => {
+const Navbar = ({ revealReady = true }) => {
   const { isAuthenticated, logout, isAdmin, isTeacher, isStudent, isEvaluator } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -66,9 +66,9 @@ const Navbar = () => {
 
   return (
     <motion.header
-      initial={{ y: -16, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ y: -20, opacity: 0 }}
+      animate={revealReady ? { y: 0, opacity: 1 } : { y: -20, opacity: 0 }}
+      transition={{ duration: 0.55, delay: revealReady ? 0.08 : 0, ease: [0.22, 1, 0.36, 1] }}
       className={`sticky top-0 z-50 text-white border-b transition-all duration-300 print:hidden ${
         scrolled
           ? 'bg-[#041526]/95 backdrop-blur-xl border-white/15 shadow-lg shadow-slate-950/25'

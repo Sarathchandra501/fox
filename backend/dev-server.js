@@ -5,7 +5,6 @@
 // ==============================================================================
 
 const http = require('http');
-const url = require('url');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -1058,7 +1057,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  const parsedUrl = url.parse(req.url, true);
+  const whatwgUrl = new URL(req.url || '/', 'http://localhost');
+  const parsedUrl = {
+    pathname: whatwgUrl.pathname,
+    query: Object.fromEntries(whatwgUrl.searchParams.entries())
+  };
   const rawPathname = parsedUrl.pathname || '/';
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
   const reqContentType = String(req.headers['content-type'] || '').toLowerCase();

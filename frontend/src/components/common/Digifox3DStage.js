@@ -29,7 +29,7 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -132,17 +132,17 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
       slabs.push({ group: g, layout, phase: i * 1.5 });
     });
 
-    // Gyroscopic Rings + Orbiting Satellite Nodes
+    // 3-Ring Gyroscopic Orbital System + Orbiting Satellite Nodes
     const ring1 = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.08, 0.02, 12, 96)),
-      trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.62 }))
+      trackGeo(new THREE.TorusGeometry(2.04, 0.022, 12, 108)),
+      trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }))
     );
     ring1.rotation.set(Math.PI * 0.36, Math.PI * 0.15, 0);
     rootGroup.add(ring1);
 
     const ring2 = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.5, 0.016, 12, 108)),
-      trackMat(new THREE.MeshBasicMaterial({ color: 0xe0a648, transparent: true, opacity: 0.52 }))
+      trackGeo(new THREE.TorusGeometry(2.46, 0.018, 12, 112)),
+      trackMat(new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.62 }))
     );
     ring2.rotation.set(-Math.PI * 0.34, -Math.PI * 0.24, 0);
     rootGroup.add(ring2);
@@ -319,12 +319,13 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
       const scalePulse = 1 + tapPulse * 0.06;
       foxGroup.scale.setScalar(scalePulse);
 
-      const targetRotY = pointerX * 0.4 + dragRotY + fieldAngleOffset + Math.sin(t * 0.45) * 0.18;
-      const targetRotX = pointerY * 0.24 + dragRotX;
+      const targetRotY =
+        t * 0.26 + pointerX * 0.42 + dragRotY + fieldAngleOffset + Math.sin(t * 0.5) * 0.14;
+      const targetRotX = pointerY * 0.24 + dragRotX + Math.sin(t * 0.35) * 0.06;
 
       foxGroup.rotation.y = THREE.MathUtils.lerp(foxGroup.rotation.y, targetRotY, rotLerp);
       foxGroup.rotation.x = THREE.MathUtils.lerp(foxGroup.rotation.x, targetRotX, rotLerp);
-      foxGroup.position.y = Math.sin(t * 1.15) * 0.11;
+      foxGroup.position.y = Math.sin(t * 1.2) * 0.12;
 
       if (field === 'growth' || field === 'creative') {
         goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 66 + tapPulse * 18, lightLerp);
@@ -357,7 +358,12 @@ const Digifox3DStage = ({ activeField = 'software' }) => {
         sat.mesh.rotation.y = t * 1.3;
       });
 
-      ring1.rotation.z = t * 0.28;
+      ring1.rotation.z = t * 0.42;
+      ring1.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.35) * 0.16;
+      ring1.rotation.y = Math.PI * 0.15 + pointerX * 0.22;
+      ring2.rotation.z = -t * 0.32;
+      ring2.rotation.y = -Math.PI * 0.24 + Math.cos(t * 0.28) * 0.18;
+      ring2.rotation.x = -Math.PI * 0.34 + pointerY * 0.16;
       ring2.rotation.z = -t * 0.2;
       particles.rotation.y = t * 0.03;
 
