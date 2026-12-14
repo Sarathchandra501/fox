@@ -1396,7 +1396,7 @@ const StudentDashboardPage = () => {
                         <div className="space-y-1.5">
                           <span className="text-[11px] font-bold uppercase text-slate-400 block">SHA-256 Verification Hash</span>
                           <div className="flex items-center gap-2 bg-black/35 p-2.5 rounded-xl border border-white/10">
-                            <code className="text-[11px] font-mono text-[#e0a648] break-all flex-1">{cert.uniqueHash}</code>
+                            <code className="text-[11px] font-mono text-[#e0a648] break-words min-w-0 flex-1">{cert.uniqueHash}</code>
                             <button
                               type="button"
                               onClick={() => handleCopyHash(cert.uniqueHash)}

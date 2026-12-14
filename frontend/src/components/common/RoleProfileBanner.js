@@ -37,11 +37,11 @@ const RoleProfileBanner = ({
   return (
     <div className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/15 shadow-lg overflow-hidden print:hidden">
       <div className="p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10">
-        <div className="flex items-start gap-3.5">
+        <div className="flex items-start gap-3.5 min-w-0 max-w-full">
           <div className={`w-11 h-11 rounded-xl ${accentClass} border border-white/15 text-[#C68A2B] flex items-center justify-center shrink-0 shadow-sm`}>
             <ShieldCheck className="w-6 h-6" />
           </div>
-          <div>
+          <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-extrabold text-white uppercase tracking-wider">
                 {displayTitle}
@@ -53,9 +53,9 @@ const RoleProfileBanner = ({
                 {hyphenateCode(user?.status || 'ACTIVE')}
               </span>
             </div>
-            <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
-              <span className="inline-flex items-center gap-1">
-                <Mail className="w-3 h-3 text-[#C68A2B]" /> {user?.email || 'Authenticated Member'}
+            <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+              <span className="inline-flex items-center gap-1 min-w-0 break-words max-w-full">
+                <Mail className="w-3 h-3 text-[#C68A2B] shrink-0" /> <span className="break-words min-w-0">{user?.email || 'Authenticated Member'}</span>
               </span>
               {user?.organizationOrCollege && (
                 <span className="inline-flex items-center gap-1">

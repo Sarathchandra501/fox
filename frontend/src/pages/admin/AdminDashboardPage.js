@@ -2711,7 +2711,7 @@ const AdminDashboardPage = () => {
               {issuedCert && (
                 <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2">
                   <div className="text-emerald-300 font-bold">✓ Published {issuedCert.certificateId}</div>
-                  <div className="font-mono text-[10px] break-all text-slate-300">{issuedCert.uniqueHash}</div>
+                  <div className="font-mono text-[10px] break-words text-slate-300">{issuedCert.uniqueHash}</div>
                 </div>
               )}
             </div>

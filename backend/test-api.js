@@ -952,6 +952,26 @@ async function run() {
     check(stuTrustedLogin.status === 200 && Boolean(stuTrustedLogin.json.data?.token), 'Student skipped OTP on subsequent login using 30-day trusted-device cookie');
     const stuTrustedToken = stuTrustedLogin.json.data.token;
 
+    // Logout and log back in on the same device -> must NOT require OTP
+    await apiReq('POST', '/auth/logout', {}, stuTrustedToken, { Cookie: stuCookie, 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    const stuPostLogoutLogin = await apiReq('POST', '/auth/login', {
+      email: selfRegEmail,
+      password: 'StudentTrust@2026',
+      expectedRole: 'ROLE_STUDENT'
+    }, null, { Cookie: stuCookie, 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    check(stuPostLogoutLogin.status === 200 && Boolean(stuPostLogoutLogin.json.data?.token), 'Student skipped OTP on login immediately after logout');
+
+    // Shared browser: switching from Student to Admin on same browser must not treat Student cookie as suspicious mismatch
+    const adminSharedBrowserLogin = await apiReq('POST', '/auth/login', {
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN'
+    }, null, {
+      Cookie: `${extractCookiePair(adminOtpVerify.setCookie, 'digifox_td_1')}; ${stuCookie}`,
+      'User-Agent': 'DigifoxAdminBrowser/1.0'
+    });
+    check(adminSharedBrowserLogin.status === 200 && Boolean(adminSharedBrowserLogin.json.data?.token), 'Shared browser preserves per-user trusted device cookies across roles');
+
     const stuNewDeviceLogin = await apiReq('POST', '/auth/login', {
       email: selfRegEmail,
       password: 'StudentTrust@2026',
@@ -960,7 +980,7 @@ async function run() {
     check(stuNewDeviceLogin.status === 403 && stuNewDeviceLogin.json.data?.reason === 'NEW_DEVICE', 'Student new device without cookie requires OTP');
 
     // Revoke student trusted device -> next login with that cookie forces OTP
-    const devRevokeRes = await apiReq('POST', '/auth/devices/revoke', {}, stuTrustedToken, {
+    const devRevokeRes = await apiReq('POST', '/auth/devices/revoke', {}, stuPostLogoutLogin.json.data.token, {
       Cookie: stuCookie,
       'User-Agent': 'DigifoxStudentBrowser/1.0'
     });
@@ -984,6 +1004,24 @@ async function run() {
     check(
       adminSuspiciousLogin.status === 403 && adminSuspiciousLogin.json.data?.reason === 'SUSPICIOUS_ACTIVITY',
       'Suspicious failed login attempts force OTP even on trusted device'
+    );
+    const adminSuspOtp = extractOtpFromEmail(latestEmailFor('digifoxneotech@gmail.com'));
+    const adminSuspVerify = await apiReq('POST', '/auth/verify-otp', {
+      email: 'digifoxneotech@gmail.com',
+      otp: adminSuspOtp,
+      purpose: 'LOGIN_OTP',
+      challengeToken: adminSuspiciousLogin.json.data.challengeToken,
+      trustDevice: true
+    }, null, { 'User-Agent': 'DigifoxAdminBrowser/1.0' });
+    const adminCleanCookie = extractCookiePair(adminSuspVerify.setCookie, 'digifox_td_1');
+    const adminPostSuspLogin = await apiReq('POST', '/auth/login', {
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN'
+    }, null, { Cookie: adminCleanCookie, 'User-Agent': 'DigifoxAdminBrowser/1.0' });
+    check(
+      adminPostSuspLogin.status === 200 && Boolean(adminPostSuspLogin.json.data?.token),
+      'After verifying suspicious-activity OTP, subsequent trusted login skips OTP'
     );
 
     // 4C. Teacher & Evaluator: Admin-created with auto-generated password, NO OTP in credential email,

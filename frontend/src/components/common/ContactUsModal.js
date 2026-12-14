@@ -116,7 +116,7 @@ const ContactUsModal = ({
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Email Address
                   </div>
-                  <div className="text-sm font-bold font-mono text-[#e0a648] group-hover:text-white break-all mt-0.5 transition">
+                  <div className="text-sm font-bold font-mono text-[#e0a648] group-hover:text-white break-words min-w-0 mt-0.5 transition">
                     digifoxneotech@gmail.com
                   </div>
                 </div>

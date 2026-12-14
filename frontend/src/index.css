@@ -12,6 +12,8 @@
   body {
     @apply text-slate-100 bg-[#041221] selection:bg-corporate-gold selection:text-white;
     overflow-x: clip;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -42,6 +44,8 @@
   .portal-workspace {
     font-size: 0.875rem;
     line-height: 1.5;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
   }
 
   .portal-workspace h1 {

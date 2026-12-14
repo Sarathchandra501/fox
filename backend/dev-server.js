@@ -149,6 +149,9 @@ const authStmts = {
   countRecentFailedByEmail: stateDb.prepare(
     "SELECT COUNT(*) AS cnt FROM auth_security_events WHERE email = ? AND event_type = 'LOGIN_FAILED' AND created_at > ?"
   ),
+  getLastOtpVerifiedAt: stateDb.prepare(
+    "SELECT MAX(created_at) AS ts FROM auth_security_events WHERE email = ? AND event_type IN ('OTP_VERIFIED_SESSION_ISSUED', 'PASSWORD_RESET_COMPLETED')"
+  ),
   countRecentFailedByIp: stateDb.prepare(
     "SELECT COUNT(*) AS cnt FROM auth_security_events WHERE ip_address = ? AND event_type = 'LOGIN_FAILED' AND created_at > ?"
   ),
@@ -413,10 +416,13 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const CHALLENGE_TOKEN_TTL_MS = 10 * 60 * 1000;
 
 function extractClientIp(req) {
-  return (req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '127.0.0.1')
+  const raw = (req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '127.0.0.1')
     .toString()
     .split(',')[0]
     .trim();
+  if (raw === '::1' || raw === '::ffff:127.0.0.1') return '127.0.0.1';
+  if (raw.startsWith('::ffff:')) return raw.slice(7);
+  return raw;
 }
 
 function extractUserAgent(req) {
@@ -453,15 +459,25 @@ function parseCookies(req) {
   return out;
 }
 
-function buildTrustedDeviceCookieHeader(rawToken, req) {
+function buildTrustedDeviceCookieHeader(rawToken, req, userId = null) {
   const maxAge = Math.floor(TRUSTED_DEVICE_TTL_MS / 1000);
   const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
-  return `${TRUSTED_DEVICE_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`;
+  const attrs = `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`;
+  const primary = `${TRUSTED_DEVICE_COOKIE}=${encodeURIComponent(rawToken)}; ${attrs}`;
+  if (userId) {
+    return [primary, `${TRUSTED_DEVICE_COOKIE}_${userId}=${encodeURIComponent(rawToken)}; ${attrs}`];
+  }
+  return primary;
 }
 
-function buildClearTrustedDeviceCookieHeader(req) {
+function buildClearTrustedDeviceCookieHeader(req, userId = null) {
   const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
-  return `${TRUSTED_DEVICE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isSecure ? '; Secure' : ''}`;
+  const attrs = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isSecure ? '; Secure' : ''}`;
+  const primary = `${TRUSTED_DEVICE_COOKIE}=; ${attrs}`;
+  if (userId) {
+    return [primary, `${TRUSTED_DEVICE_COOKIE}_${userId}=; ${attrs}`];
+  }
+  return primary;
 }
 
 function validateStrongPassword(password) {
@@ -549,13 +565,14 @@ function revokeUserTrustedDevices(userId, reason = 'SECURITY_REVOKED') {
 
 function inspectTrustedDevice(user, req) {
   const cookies = parseCookies(req);
-  const rawToken = cookies[TRUSTED_DEVICE_COOKIE];
+  const rawToken = cookies[`${TRUSTED_DEVICE_COOKIE}_${user.id}`] || cookies[TRUSTED_DEVICE_COOKIE];
   if (!rawToken) return { status: 'MISSING', record: null };
 
   const tokenHash = sha256Hex(rawToken);
   const record = authStmts.getTrustedDevice.get(tokenHash);
   if (!record) return { status: 'MISSING', record: null };
-  if (record.user_id !== user.id) return { status: 'MISMATCH', record };
+  // If another account previously signed in on the same shared browser, do not flag as suspicious mismatch
+  if (record.user_id !== user.id) return { status: 'MISSING', record: null };
   if (record.is_revoked) return { status: 'REVOKED', record };
   if (Date.now() > record.expires_at) return { status: 'EXPIRED', record };
 
@@ -590,9 +607,11 @@ function detectSuspiciousLoginActivity(user, req, deviceCheck) {
   const window1h = now - 60 * 60 * 1000;
   const emailLower = user.email.toLowerCase();
   const ip = extractClientIp(req);
+  const lastVerifiedTs = authStmts.getLastOtpVerifiedAt.get(emailLower)?.ts || 0;
+  const effectiveFailWindow = Math.max(window15m, lastVerifiedTs);
 
-  const recentEmailFails = authStmts.countRecentFailedByEmail.get(emailLower, window15m)?.cnt || 0;
-  const recentIpFails = authStmts.countRecentFailedByIp.get(ip, window15m)?.cnt || 0;
+  const recentEmailFails = authStmts.countRecentFailedByEmail.get(emailLower, effectiveFailWindow)?.cnt || 0;
+  const recentIpFails = authStmts.countRecentFailedByIp.get(ip, effectiveFailWindow)?.cnt || 0;
   const distinctIps = authStmts.countRecentDistinctIps.get(user.id, window1h)?.cnt || 0;
 
   if (recentEmailFails >= 8 || recentIpFails >= 12) {
@@ -1800,7 +1819,8 @@ const server = http.createServer((req, res) => {
       const cookies = [];
       if (trustDeviceRequested && otpPolicy.deviceCheck?.status !== 'VALID') {
         const { rawToken } = issueTrustedDevice(user, req);
-        cookies.push(buildTrustedDeviceCookieHeader(rawToken, req));
+        const setCookies = buildTrustedDeviceCookieHeader(rawToken, req, user.id);
+        cookies.push(...(Array.isArray(setCookies) ? setCookies : [setCookies]));
       }
 
       recordSecurityEvent('LOGIN_SUCCESS', user, req, `Reason=${otpPolicy.reason}`);
@@ -1919,7 +1939,8 @@ const server = http.createServer((req, res) => {
       revokeUserSessions(currentUser.id, 'PASSWORD_CHANGED');
       const sessionId = createAuthSession(currentUser, req);
       const { rawToken } = issueTrustedDevice(currentUser, req);
-      const cookies = [buildTrustedDeviceCookieHeader(rawToken, req)];
+      const setCookies = buildTrustedDeviceCookieHeader(rawToken, req, currentUser.id);
+      const cookies = Array.isArray(setCookies) ? setCookies : [setCookies];
 
       recordSecurityEvent(
         wasActivationPending ? 'ACCOUNT_ACTIVATED_PASSWORD_CHANGED' : 'PASSWORD_CHANGED',
@@ -2138,7 +2159,8 @@ const server = http.createServer((req, res) => {
       const cookies = [];
       if (trustDeviceRequested) {
         const { rawToken } = issueTrustedDevice(user, req);
-        cookies.push(buildTrustedDeviceCookieHeader(rawToken, req));
+        const setCookies = buildTrustedDeviceCookieHeader(rawToken, req, user.id);
+        cookies.push(...(Array.isArray(setCookies) ? setCookies : [setCookies]));
       }
 
       recordSecurityEvent('OTP_VERIFIED_SESSION_ISSUED', user, req, `Purpose=${purpose}, TrustedDevice=${trustDeviceRequested}`);
@@ -2171,12 +2193,15 @@ const server = http.createServer((req, res) => {
       }
       if (parsedBody.revokeDevice === true) {
         const reqCookies = parseCookies(req);
-        if (reqCookies[TRUSTED_DEVICE_COOKIE]) {
+        const userCookieKey = currentUser ? `${TRUSTED_DEVICE_COOKIE}_${currentUser.id}` : null;
+        const tok = (userCookieKey && reqCookies[userCookieKey]) || reqCookies[TRUSTED_DEVICE_COOKIE];
+        if (tok) {
           try {
-            authStmts.revokeTrustedDevice.run('USER_LOGOUT_REVOKE_DEVICE', sha256Hex(reqCookies[TRUSTED_DEVICE_COOKIE]));
+            authStmts.revokeTrustedDevice.run('USER_LOGOUT_REVOKE_DEVICE', sha256Hex(tok));
           } catch (e) {}
         }
-        cookies.push(buildClearTrustedDeviceCookieHeader(req));
+        const clearHeaders = buildClearTrustedDeviceCookieHeader(req, currentUser?.id || null);
+        cookies.push(...(Array.isArray(clearHeaders) ? clearHeaders : [clearHeaders]));
       }
       if (currentUser) {
         recordSecurityEvent('LOGOUT', currentUser, req, parsedBody.revokeDevice ? 'Logged out & revoked device' : 'Logged out');
@@ -2219,6 +2244,7 @@ const server = http.createServer((req, res) => {
       revokeUserTrustedDevices(currentUser.id, 'USER_REVOKED_ALL');
       recordSecurityEvent('SESSIONS_AND_DEVICES_REVOKED', currentUser, req, 'User revoked all sessions and trusted devices');
       recordAudit('SESSIONS_REVOKED', currentUser, 'Revoked all active sessions and trusted devices', req);
+      const clearAll = buildClearTrustedDeviceCookieHeader(req, currentUser.id);
       return sendJson(
         req,
         res,
@@ -2226,7 +2252,7 @@ const server = http.createServer((req, res) => {
         true,
         'All active sessions and trusted devices revoked. Re-authentication with OTP will be required.',
         null,
-        { cookies: [buildClearTrustedDeviceCookieHeader(req)] }
+        { cookies: Array.isArray(clearAll) ? clearAll : [clearAll] }
       );
     }
 
@@ -2239,10 +2265,12 @@ const server = http.createServer((req, res) => {
         authStmts.revokeTrustedDevicePrefix.run('USER_REVOKED_DEVICE', currentUser.id, `${deviceId}%`);
       } else {
         const reqCookies = parseCookies(req);
-        if (reqCookies[TRUSTED_DEVICE_COOKIE]) {
-          authStmts.revokeTrustedDevice.run('USER_REVOKED_DEVICE', sha256Hex(reqCookies[TRUSTED_DEVICE_COOKIE]));
+        const tok = reqCookies[`${TRUSTED_DEVICE_COOKIE}_${currentUser.id}`] || reqCookies[TRUSTED_DEVICE_COOKIE];
+        if (tok) {
+          authStmts.revokeTrustedDevice.run('USER_REVOKED_DEVICE', sha256Hex(tok));
         }
-        cookies.push(buildClearTrustedDeviceCookieHeader(req));
+        const clearHeaders = buildClearTrustedDeviceCookieHeader(req, currentUser.id);
+        cookies.push(...(Array.isArray(clearHeaders) ? clearHeaders : [clearHeaders]));
       }
       recordSecurityEvent('TRUSTED_DEVICE_REVOKED', currentUser, req, deviceId ? `Device=${deviceId}` : 'Current device revoked');
       recordAudit('TRUSTED_DEVICE_REVOKED', currentUser, 'Revoked trusted device cookie', req);
