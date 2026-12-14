@@ -308,6 +308,43 @@ async function run() {
     const teacherId = await createAndActivate('Test Teacher', teacherEmail, 'TeacherPass@2026', 'ROLE_TEACHER', { assignedCourseIds: [1] });
     await createAndActivate('Test Evaluator', evalEmail, 'EvaluatorPass@2026', 'ROLE_EVALUATOR');
 
+    // Teacher OTP-first + strong random temporary password provisioning (Evaluator-like flow)
+    const otpTeacherEmail = 'otp.teacher@college.edu';
+    const otpTeacherCreate = await apiReq('POST', '/admin/users', {
+      name: 'OTP Provisioned Teacher',
+      email: otpTeacherEmail,
+      role: 'ROLE_TEACHER',
+      otpVerificationFirst: true,
+      assignedCourseIds: [1]
+    }, adminToken);
+    check(
+      otpTeacherCreate.status === 200 &&
+        otpTeacherCreate.json.data?.requiresAdminOtpVerification === true &&
+        otpTeacherCreate.json.data?.status === 'PENDING_VERIFICATION' &&
+        otpTeacherCreate.json.data?.mustChangePassword === true,
+      'Admin created Teacher with OTP-first verification & random password pending'
+    );
+    const otpTeacherId = otpTeacherCreate.json.data.id;
+
+    const studentNoPass = await apiReq('POST', '/admin/users', {
+      name: 'No Pass Student',
+      email: 'nopass.stu@college.edu',
+      role: 'ROLE_STUDENT'
+    }, adminToken);
+    check(studentNoPass.status === 400, 'Admin creating ROLE_STUDENT without password still rejected (400)');
+
+    const otpTeacherWrongCode = await apiReq('POST', `/admin/users/${otpTeacherId}/verify-otp`, {
+      otp: '000000'
+    }, adminToken);
+    check(otpTeacherWrongCode.status === 400, 'Invalid OTP rejected when verifying Teacher account');
+
+    const pendingTeacherLogin = await apiReq('POST', '/auth/login', {
+      email: otpTeacherEmail,
+      password: 'AnyRandomPassword1!',
+      expectedRole: 'ROLE_TEACHER'
+    });
+    check(pendingTeacherLogin.status === 401 || pendingTeacherLogin.status === 403, 'Unverified OTP Teacher cannot bypass login');
+
     const wrongRoleLogin = await apiReq('POST', '/auth/login', {
       email: stuEmail,
       password: 'StudentPass@2026',
@@ -485,6 +522,89 @@ async function run() {
     const noteUploadJson = await noteUploadRes.json();
     check(noteUploadRes.status === 201 && Boolean(noteUploadJson.data?.fileName), 'Teacher uploaded multipart note file without invalid JSON error');
 
+    const pptFd = new FormData();
+    pptFd.append('courseId', '1');
+    pptFd.append('title', 'Spring Boot Architecture PPT');
+    pptFd.append('category', 'PPT');
+    pptFd.append('file', new Blob(['Fake PPTX slide content'], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), 'slides.pptx');
+    const pptRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: pptFd
+    });
+    const pptJson = await pptRes.json();
+    check(pptRes.status === 201 && pptJson.data?.category === 'PPT', 'Teacher uploaded .pptx lecture under PPT category');
+
+    const docxFd = new FormData();
+    docxFd.append('courseId', '1');
+    docxFd.append('title', 'Microservices Word Lab Manual');
+    docxFd.append('category', 'Lab Manual');
+    docxFd.append('file', new Blob(['Fake DOCX word doc content'], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'manual.docx');
+    const docxRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: docxFd
+    });
+    const docxJson = await docxRes.json();
+    check(docxRes.status === 201 && Boolean(docxJson.data?.id), 'Teacher uploaded .docx Word document format');
+    const docxNoteId = docxJson.data.id;
+
+    const otherFd = new FormData();
+    otherFd.append('courseId', '1');
+    otherFd.append('category', 'Slide Deck');
+    otherFd.append('file', new Blob(['-- Architecture schema DDL'], { type: 'text/plain' }), 'architecture-schema.sql');
+    const otherRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: otherFd
+    });
+    const otherJson = await otherRes.json();
+    check(
+      otherRes.status === 201 &&
+        otherJson.data?.category === 'PPT' &&
+        otherJson.data?.originalFileName === 'architecture-schema.sql',
+      'Teacher uploaded other document format (.sql) and normalized Slide Deck to PPT'
+    );
+
+    const exeFd = new FormData();
+    exeFd.append('courseId', '1');
+    exeFd.append('title', 'Unsafe Executable');
+    exeFd.append('file', new Blob(['MZ'], { type: 'application/octet-stream' }), 'installer.exe');
+    const exeRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: exeFd
+    });
+    check(exeRes.status === 400, 'Unsafe executable (.exe) document upload blocked (400)');
+
+    const replaceDocxFd = new FormData();
+    replaceDocxFd.append('title', 'Updated Microservices Word Manual v2');
+    replaceDocxFd.append('category', 'PPT');
+    replaceDocxFd.append('file', new Blob(['Updated PPTX binary'], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' }), 'manual-v2.pptx');
+    const replaceRes = await fetch(`${BASE_URL}/teacher/notes/${docxNoteId}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: replaceDocxFd
+    });
+    const replaceJson = await replaceRes.json();
+    check(
+      replaceRes.status === 200 &&
+        replaceJson.data?.category === 'PPT' &&
+        replaceJson.data?.originalFileName === 'manual-v2.pptx',
+      'Teacher updated shared document note with replacement .pptx file'
+    );
+
+    const stuNoteDl = await fetch(`${BASE_URL}/notes/${docxNoteId}/download`, {
+      headers: { Authorization: `Bearer ${stuToken}` }
+    });
+    const stuNoteBytes = Buffer.from(await stuNoteDl.arrayBuffer());
+    check(
+      stuNoteDl.status === 200 &&
+        stuNoteDl.headers.get('x-content-type-options') === 'nosniff' &&
+        stuNoteBytes.toString('utf8') === 'Updated PPTX binary',
+      'Student downloaded updated PPTX document with nosniff header'
+    );
+
     const teacherMarkAbsent = await apiReq('POST', '/teacher/attendance', {
       targetUserId: stuId,
       courseId: 1,
@@ -554,6 +674,64 @@ async function run() {
     const outOfScopeDossier = await apiReq('GET', `/evaluator/enrollments/${enrollmentId}/details`, null, scopedEvalToken);
     check(outOfScopeDossier.status === 403, 'College-scoped evaluator blocked from inspecting another college student (403)');
 
+    // Evaluator downloads .xlsx template & imports college students via .xlsx + .csv
+    const tplRes = await fetch(`${BASE_URL}/evaluator/students/template`, {
+      headers: { Authorization: `Bearer ${scopedEvalToken}` }
+    });
+    const tplBuf = Buffer.from(await tplRes.arrayBuffer());
+    check(
+      tplRes.status === 200 && tplBuf[0] === 0x50 && tplBuf[1] === 0x4b,
+      'Evaluator downloads valid .xlsx student template'
+    );
+
+    const xlsxFd = new FormData();
+    xlsxFd.append('defaultCourseId', '1');
+    xlsxFd.append(
+      'file',
+      new Blob([tplBuf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      'gitam-students.xlsx'
+    );
+    const xlsxImportRes = await fetch(`${BASE_URL}/evaluator/students/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${scopedEvalToken}` },
+      body: xlsxFd
+    });
+    const xlsxImportJson = await xlsxImportRes.json();
+    check(
+      xlsxImportRes.status === 200 &&
+        xlsxImportJson.data?.createdStudentsCount === 2 &&
+        xlsxImportJson.data?.enrolledCount === 2,
+      'College-scoped evaluator imports .xlsx student workbook and enrolls students'
+    );
+
+    const scopedEvalAttAfter = await apiReq('GET', '/evaluator/attendance', null, scopedEvalToken);
+    check(
+      scopedEvalAttAfter.status === 200 &&
+        scopedEvalAttAfter.json.data?.students?.length === 2,
+      'Imported college students immediately appear in evaluator attendance ledger'
+    );
+
+    const csvMixed = [
+      'Full Name,Email,USN,College',
+      'Gitam Batch 3,gitam.b3@college.edu,GIT-301,GITAM University',
+      'Outside Student,out@otheruni.edu,OTH-999,Other University'
+    ].join('\n');
+    const csvFd = new FormData();
+    csvFd.append('defaultCourseId', '1');
+    csvFd.append('file', new Blob([csvMixed], { type: 'text/csv' }), 'mixed.csv');
+    const csvRes = await fetch(`${BASE_URL}/evaluator/students/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${scopedEvalToken}` },
+      body: csvFd
+    });
+    const csvJson = await csvRes.json();
+    check(
+      csvRes.status === 200 &&
+        csvJson.data?.createdStudentsCount === 1 &&
+        csvJson.data?.skippedCount === 1,
+      'Evaluator Excel import accepts same-college student and blocks outside-college row'
+    );
+
     const remarkCreate = await apiReq('POST', '/evaluator/remarks', {
       enrollmentId,
       recommendation: 'EXCEPTIONAL_DISTINCTION',
@@ -610,6 +788,29 @@ async function run() {
     check(adminDelTeacher.status === 200 && adminDelTeacher.json.data?.canRestore === true, 'Admin deleted teacher account with undo archive');
     const adminUndoTeacher = await apiReq('POST', `/admin/users/${teacherId}/restore`, {}, adminToken);
     check(adminUndoTeacher.status === 200 && adminUndoTeacher.json.data?.email === teacherEmail, 'Admin restored deleted teacher via undo');
+
+    const teacherPwdUpdate = await apiReq('POST', '/auth/change-password', {
+      currentPassword: 'TeacherPass@2026',
+      newPassword: 'TeacherFinalPass@2026',
+      confirmPassword: 'TeacherFinalPass@2026'
+    }, teacherToken);
+    check(
+      teacherPwdUpdate.status === 200 &&
+        Boolean(teacherPwdUpdate.json.data?.token) &&
+        teacherPwdUpdate.json.data?.mustChangePassword === false,
+      'Teacher updated password via /auth/change-password and cleared mustChangePassword'
+    );
+    const teacherRelogin = await apiReq('POST', '/auth/login', {
+      email: teacherEmail,
+      password: 'TeacherFinalPass@2026',
+      expectedRole: 'ROLE_TEACHER'
+    });
+    check(
+      teacherRelogin.status === 200 &&
+        teacherRelogin.json.data?.mustChangePassword === false &&
+        Boolean(teacherRelogin.json.data?.token),
+      'Teacher signs in cleanly with updated password without forced loop'
+    );
 
     console.log('\n[Phase 3: Process Restart & SQLite Persistence Verification]');
     await stopBackend(server1);

@@ -13,7 +13,10 @@ import {
   GitCommit,
   X,
   CalendarCheck,
-  AlertTriangle
+  AlertTriangle,
+  Upload,
+  Download,
+  FileSpreadsheet
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -51,6 +54,14 @@ const EvaluatorDashboardPage = () => {
     date: ''
   });
   const [searchFilter, setSearchFilter] = useState('');
+
+  // College Student Excel Import state
+  const [excelFile, setExcelFile] = useState(null);
+  const [excelInputKey, setExcelInputKey] = useState(0);
+  const [importDefaultCourseId, setImportDefaultCourseId] = useState('');
+  const [importSendEmail, setImportSendEmail] = useState(false);
+  const [importingExcel, setImportingExcel] = useState(false);
+  const [importResult, setImportResult] = useState(null);
 
   // Drill-down dossier + Remark CRUD state
   const [selectedDossier, setSelectedDossier] = useState(null);
@@ -175,6 +186,50 @@ const EvaluatorDashboardPage = () => {
     }
   };
 
+  const handleDownloadExcelTemplate = async () => {
+    setErrorMessage('');
+    try {
+      const res = await api.get('/evaluator/students/template', { responseType: 'blob' });
+      const blobUrl = window.URL.createObjectURL(new Blob([res.data]));
+      const a = document.createElement('a');
+      a.href = blobUrl;
+      a.download = 'digifox-college-students-template.xlsx';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      setErrorMessage('Unable to download Excel template right now.');
+    }
+  };
+
+  const handleImportExcelStudents = async (e) => {
+    e.preventDefault();
+    if (!excelFile) {
+      setErrorMessage('Please select an Excel (.xlsx, .csv, .tsv) student list file first.');
+      return;
+    }
+    setErrorMessage('');
+    setStatusMessage('');
+    setImportingExcel(true);
+    try {
+      const fd = new FormData();
+      fd.append('file', excelFile);
+      if (importDefaultCourseId) fd.append('defaultCourseId', importDefaultCourseId);
+      fd.append('sendWelcomeEmail', importSendEmail ? 'true' : 'false');
+      const res = await api.post('/evaluator/students/import', fd);
+      setImportResult(res.data?.data || null);
+      setStatusMessage(res.data?.message || 'College student spreadsheet imported cleanly.');
+      setExcelFile(null);
+      setExcelInputKey((k) => k + 1);
+      await loadEvaluatorData();
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to import student spreadsheet. Verify column headers.');
+    } finally {
+      setImportingExcel(false);
+    }
+  };
+
   const filteredRecords =
     auditData?.recentAudits?.filter((record) => {
       const q = searchFilter.toLowerCase();
@@ -206,7 +261,14 @@ const EvaluatorDashboardPage = () => {
             </p>
           </div>
 
-          <div className="flex items-center gap-3 print:hidden">
+          <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+            <button
+              type="button"
+              onClick={() => setActiveTab('import')}
+              className="h-10 px-4 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold transition inline-flex items-center gap-2"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-[#e0a648]" /> Import Students (Excel)
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
@@ -308,6 +370,7 @@ const EvaluatorDashboardPage = () => {
           {[
             { id: 'roster', label: `Audit Roster & Remarks (${filteredRecords.length})` },
             { id: 'attendance', label: `College Student Attendance (${attendanceData.students.length})` },
+            { id: 'import', label: 'Import Excel Students' },
             { id: 'courses', label: `Courses & Interconnections (${courses.length})` },
             { id: 'mous', label: `Institutional MOUs (${mous.length})` }
           ].map((tab) => {
@@ -873,7 +936,183 @@ const EvaluatorDashboardPage = () => {
           </div>
         )}
 
-        {/* TAB 3: COURSES & INTERCONNECTIONS AUDIT (READ) */}
+        {/* TAB 3: EXCEL STUDENT BATCH IMPORT */}
+        {activeTab === 'import' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form
+              onSubmit={handleImportExcelStudents}
+              className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 space-y-4 text-xs shadow-xl"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2">
+                  <FileSpreadsheet className="w-5 h-5 text-[#e0a648]" />
+                  <div>
+                    <h2 className="text-base font-bold text-white">Upload College Student Excel</h2>
+                    <p className="text-[11px] text-slate-400">
+                      Scoped to{' '}
+                      <strong className="text-[#e0a648]">
+                        {auditData?.assignedCollege || user?.assignedCollege || user?.organizationOrCollege || 'Partner College'}
+                      </strong>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleDownloadExcelTemplate}
+                  className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#143757] border border-white/15 text-[#e0a648] font-semibold inline-flex items-center gap-1.5"
+                >
+                  <Download className="w-3.5 h-3.5" /> .xlsx Template
+                </button>
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-[#041221]/80 border border-white/10 space-y-1.5 text-[11px] text-slate-300">
+                <strong className="text-white block">Supported Columns:</strong>
+                <p>
+                  <span className="text-[#e0a648] font-semibold">Full Name *</span>,{' '}
+                  <span className="text-[#e0a648] font-semibold">Email *</span>, USN / Roll Number, Phone, College, Course Track, Academic Year, Branch.
+                </p>
+                <p className="text-slate-400">
+                  Accepts Excel (.xlsx), XML .xls, CSV (.csv), and TSV (.tsv). Students outside your assigned college are blocked automatically.
+                </p>
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-200 uppercase mb-1.5">
+                  Excel / Spreadsheet File (.xlsx, .csv, .tsv) *
+                </label>
+                <input
+                  key={excelInputKey}
+                  type="file"
+                  accept=".xlsx,.xls,.csv,.tsv,.xml"
+                  required
+                  onChange={(e) => setExcelFile(e.target.files?.[0] || null)}
+                  className="w-full text-xs text-slate-200 file:mr-3 file:py-2 file:px-3.5 file:rounded-lg file:border-0 file:bg-[#C68A2B] file:text-slate-950 file:font-bold hover:file:bg-[#d89935]"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-200 uppercase mb-1.5">
+                  Default Course Track (If Not Specified In Sheet)
+                </label>
+                <select
+                  value={importDefaultCourseId}
+                  onChange={(e) => setImportDefaultCourseId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#041221] border border-white/15 text-white"
+                >
+                  <option className="bg-[#061e33]" value="">Create Student Account Only (Enroll Later)</option>
+                  {courses.map((c) => (
+                    <option className="bg-[#061e33]" key={c.id} value={String(c.id)}>
+                      {c.title} ({c.curriculumCode})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <label className="flex items-start gap-2.5 cursor-pointer bg-[#041221]/60 p-3 rounded-xl border border-white/10">
+                <input
+                  type="checkbox"
+                  checked={importSendEmail}
+                  onChange={(e) => setImportSendEmail(e.target.checked)}
+                  className="mt-0.5 rounded border-white/30 bg-[#041221] text-[#C68A2B]"
+                />
+                <span className="text-[11px] text-slate-300 leading-relaxed">
+                  Email temporary login credentials to each newly created student (first-login password change enforced).
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={importingExcel || !excelFile}
+                className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow disabled:opacity-50"
+              >
+                <Upload className="w-4 h-4" />
+                <span>{importingExcel ? 'Importing Excel Rows...' : 'Upload & Import College Students'}</span>
+              </button>
+            </form>
+
+            <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 shadow-xl space-y-4 text-xs">
+              <h3 className="text-base font-bold text-white border-b border-white/10 pb-3">
+                College Student Import Results
+              </h3>
+
+              {!importResult ? (
+                <div className="py-12 text-center space-y-2 text-slate-400">
+                  <FileSpreadsheet className="w-9 h-9 text-[#e0a648] mx-auto" />
+                  <p className="text-sm font-semibold text-white">Ready to import students from your college</p>
+                  <p className="text-xs max-w-md mx-auto">
+                    Download the sample .xlsx workbook, add student rows coming from your college, and upload it here. Newly imported students immediately appear in your Attendance &amp; Audit rosters.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="p-3.5 rounded-xl bg-[#041221]/80 border border-white/10 text-center">
+                      <span className="text-[10px] text-slate-400 uppercase block">Total Rows</span>
+                      <strong className="text-xl font-extrabold text-white">{importResult.totalRows}</strong>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-center">
+                      <span className="text-[10px] text-emerald-300 uppercase block">New Students</span>
+                      <strong className="text-xl font-extrabold text-emerald-300">{importResult.createdStudentsCount}</strong>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-400/30 text-center">
+                      <span className="text-[10px] text-sky-300 uppercase block">Enrolled</span>
+                      <strong className="text-xl font-extrabold text-sky-300">{importResult.enrolledCount}</strong>
+                    </div>
+                    <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/30 text-center">
+                      <span className="text-[10px] text-amber-200 uppercase block">Skipped</span>
+                      <strong className="text-xl font-extrabold text-amber-200">{importResult.skippedCount}</strong>
+                    </div>
+                  </div>
+
+                  {(importResult.rowErrors || []).length > 0 && (
+                    <div className="p-3.5 rounded-xl bg-red-500/15 border border-red-400/35 text-red-200 space-y-1">
+                      <strong className="block text-[11px] uppercase">Skipped Rows / Warnings:</strong>
+                      <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+                        {importResult.rowErrors.map((errLine, idx) => (
+                          <li key={idx}>{errLine}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {(importResult.importedStudents || []).length > 0 && (
+                    <div className="overflow-x-auto rounded-xl border border-white/10 bg-[#041221]/70">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-[#041221] text-slate-300 uppercase border-b border-white/10">
+                          <tr>
+                            <th className="py-2.5 px-4">Student &amp; USN</th>
+                            <th className="py-2.5 px-4">College</th>
+                            <th className="py-2.5 px-4">Course</th>
+                            <th className="py-2.5 px-4 text-right">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/10">
+                          {importResult.importedStudents.map((st) => (
+                            <tr key={`${st.id}-${st.email}`}>
+                              <td className="py-2.5 px-4">
+                                <div className="font-bold text-white">{st.name}</div>
+                                <div className="text-[11px] text-slate-400 font-mono">{st.email} • {st.enrollmentNumber}</div>
+                              </td>
+                              <td className="py-2.5 px-4 text-slate-300">{st.college}</td>
+                              <td className="py-2.5 px-4 text-slate-200">{st.courseTitle || 'Account Ready'}</td>
+                              <td className="py-2.5 px-4 text-right">
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[10px] font-bold">
+                                  {hyphenateCode(st.importAction)}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: COURSES & INTERCONNECTIONS AUDIT (READ) */}
         {activeTab === 'courses' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {courses.map((c) => (

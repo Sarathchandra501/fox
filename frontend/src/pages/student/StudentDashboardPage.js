@@ -1937,20 +1937,38 @@ const StudentDashboardPage = () => {
                     <div key={n.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-bold text-white text-sm">{n.title}</span>
-                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">{n.category}</span>
+                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">
+                          {n.category === 'Slide Deck' || n.category === 'Sliding Deck' ? 'PPT' : n.category}
+                        </span>
                       </div>
-                      <div className="text-[11px] text-slate-400">{n.courseTitle} • Shared by {n.sharedBy}</div>
+                      <div className="text-[11px] text-slate-400">
+                        {n.courseTitle} • Shared by {n.sharedBy}
+                        {n.fileSizeBytes > 0 ? ` • ${n.fileSizeBytes < 1024 ? `${n.fileSizeBytes} B` : n.fileSizeBytes < 1048576 ? `${Math.round(n.fileSizeBytes / 1024)} KB` : `${(n.fileSizeBytes / 1048576).toFixed(1)} MB`}` : ''}
+                      </div>
                       {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
                       <div className="flex flex-wrap gap-2 pt-1">
                         {n.fileName && (
-                          <a
-                            href={`/api/v1/notes/${n.id}/download?token=${encodeURIComponent(localStorage.getItem('digifox_token') || '')}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5"
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await api.get(`/notes/${n.id}/download`, { responseType: 'blob' });
+                                const blobUrl = window.URL.createObjectURL(res.data);
+                                const link = document.createElement('a');
+                                link.href = blobUrl;
+                                link.download = n.originalFileName || n.fileName || `document-${n.id}`;
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                window.URL.revokeObjectURL(blobUrl);
+                              } catch (err) {
+                                setWarningMsg(err.response?.data?.message || 'Unable to download document file.');
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30"
                           >
                             <Download className="w-3.5 h-3.5" /> {n.originalFileName || 'Download File'}
-                          </a>
+                          </button>
                         )}
                         {n.resourceUrl && (
                           <a

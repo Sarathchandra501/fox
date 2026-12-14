@@ -548,8 +548,13 @@ const AdminDashboardPage = () => {
         payload.organizationOrCollege = chosenCollege;
       }
     }
+<<<<<<< Updated upstream
     if (!editingUserId && (payload.role === 'ROLE_TEACHER' || payload.role === 'ROLE_EVALUATOR')) {
       payload.autoGeneratePassword = true;
+=======
+    if (!editingUserId && (payload.role === 'ROLE_EVALUATOR' || payload.role === 'ROLE_TEACHER')) {
+      payload.otpVerificationFirst = true;
+>>>>>>> Stashed changes
       delete payload.password;
     }
     try {
@@ -559,10 +564,20 @@ const AdminDashboardPage = () => {
       } else {
         const res = await api.post('/admin/users', payload);
         const createdUser = res.data.data;
+<<<<<<< Updated upstream
         if (createdUser.emailDispatched) {
           setStatusMessage(
             res.data?.message ||
             `Created ${hyphenateCode(createdUser.role)} account for ${createdUser.email}. Registered email and generated strong password dispatched (first-login OTP + password change enforced).`
+=======
+        if (createdUser.requiresAdminOtpVerification) {
+          const memberWord = createdUser.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator';
+          setOtpVerifyTarget(createdUser);
+          setOtpVerifyInput('');
+          setStatusMessage(
+            res.data?.message ||
+            `Verification OTP dispatched to ${createdUser.email}. Enter the OTP provided by the ${memberWord} below to send their login credentials.`
+>>>>>>> Stashed changes
           );
         } else {
           setStatusMessage(`Account created for ${createdUser.email} (PENDING FIRST LOGIN). Note: ${createdUser.smtpError || 'SMTP dispatch failed'}.`);
@@ -583,7 +598,8 @@ const AdminDashboardPage = () => {
     setStatusMessage('');
     const cleanOtp = otpVerifyInput.replace(/\D/g, '');
     if (cleanOtp.length !== 6) {
-      setErrorMessage('Please enter the 6-digit verification OTP shared by the evaluator.');
+      const memberWord = otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator';
+      setErrorMessage(`Please enter the 6-digit verification OTP shared by the ${memberWord}.`);
       return;
     }
     setVerifyingEvaluatorOtp(true);
@@ -1682,7 +1698,12 @@ const AdminDashboardPage = () => {
 
                   {!editingUserId && (userForm.role === 'ROLE_EVALUATOR' || userForm.role === 'ROLE_TEACHER') && (
                     <div className="bg-[#041221]/85 border border-[#C68A2B]/35 rounded-lg p-2.5 text-[11px] text-slate-200 flex items-center">
+<<<<<<< Updated upstream
                       Strong random password will be generated &amp; emailed automatically (no OTP in credentials email). First sign-in triggers OTP verification, mandatory password change &amp; activation.
+=======
+                      Strong random password will be emailed automatically after you verify the{' '}
+                      {userForm.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator'}&apos;s OTP.
+>>>>>>> Stashed changes
                     </div>
                   )}
 
@@ -1893,8 +1914,15 @@ const AdminDashboardPage = () => {
                 >
                   {editingUserId
                     ? 'Update Profile & Course Assignments'
+<<<<<<< Updated upstream
                     : userForm.role === 'ROLE_TEACHER' || userForm.role === 'ROLE_EVALUATOR'
                     ? 'Create Account & Dispatch Credentials'
+=======
+                    : userForm.role === 'ROLE_EVALUATOR'
+                    ? 'Create Evaluator & Send Verification OTP'
+                    : userForm.role === 'ROLE_TEACHER'
+                    ? 'Create Teacher & Send Verification OTP'
+>>>>>>> Stashed changes
                     : 'Create Account & Dispatch OTP'}
                 </button>
               </form>
@@ -1907,7 +1935,7 @@ const AdminDashboardPage = () => {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#e0a648] block">
-                        Verify Evaluator OTP &amp; Issue Credentials
+                        Verify {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'Teacher' : 'Evaluator'} OTP &amp; Issue Credentials
                       </span>
                       <strong className="text-white text-sm">{otpVerifyTarget.name}</strong>
                       <div className="text-[11px] text-slate-300 font-mono">{otpVerifyTarget.email}</div>
@@ -1924,7 +1952,7 @@ const AdminDashboardPage = () => {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-300">
-                    Ask the evaluator for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
+                    Ask the {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator'} for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
                   </p>
                   <div className="flex gap-2">
                     <input

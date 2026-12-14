@@ -82,7 +82,11 @@ const FirstLoginPasswordGate = ({ user, onSuccess, onLogout }) => {
             <p className="text-slate-300">
               Before accessing your{' '}
               <strong className="text-[#e0a648]">
-                {user?.assignedCollege || user?.organizationOrCollege || 'College Evaluation'}
+                {user?.role === 'ROLE_EVALUATOR'
+                  ? (user?.assignedCollege || user?.organizationOrCollege || 'College Evaluation')
+                  : user?.role === 'ROLE_TEACHER'
+                  ? (user?.departmentName || 'Faculty & Course Mentorship')
+                  : (user?.organizationOrCollege || 'Portal')}
               </strong>{' '}
               responsibilities, set a permanent personal password below.
             </p>

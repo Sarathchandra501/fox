@@ -106,6 +106,7 @@ const TeacherDashboardPage = () => {
   // Document & Note Sharing state
   const [noteMode, setNoteMode] = useState('TEXT');
   const [editingNoteId, setEditingNoteId] = useState(null);
+  const [editingNoteFileName, setEditingNoteFileName] = useState('');
   const [noteForm, setNoteForm] = useState({
     courseId: '',
     title: '',
@@ -116,6 +117,7 @@ const TeacherDashboardPage = () => {
   const [noteFile, setNoteFile] = useState(null);
   const [noteFileInputKey, setNoteFileInputKey] = useState(0);
   const [savingNote, setSavingNote] = useState(false);
+  const [downloadingNoteId, setDownloadingNoteId] = useState(null);
 
   // Attendance Marking state
   const [attendanceDate, setAttendanceDate] = useState(() => new Date().toISOString().split('T')[0]);
@@ -437,6 +439,76 @@ const TeacherDashboardPage = () => {
     }
   };
 
+  const BLOCKED_NOTE_EXTENSIONS = useMemo(
+    () =>
+      new Set([
+        '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.vbs', '.vbe', '.jse',
+        '.wsf', '.wsh', '.ps1', '.psm1', '.psd1', '.dll', '.sys', '.reg', '.hta',
+        '.jar', '.apk', '.dmg', '.pkg', '.deb', '.rpm', '.app', '.sh'
+      ]),
+    []
+  );
+
+  const formatBytesLabel = (bytes) => {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${Math.round(n / 1024)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  };
+
+  const handleNoteFileChange = (file) => {
+    setErrorMessage('');
+    if (!file) {
+      setNoteFile(null);
+      return;
+    }
+    const dotIdx = file.name.lastIndexOf('.');
+    const ext = dotIdx !== -1 ? file.name.slice(dotIdx).toLowerCase() : '';
+    if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
+      setNoteFile(null);
+      setNoteFileInputKey((k) => k + 1);
+      setErrorMessage(
+        'Executable or script files (.exe, .bat, .msi, .sh, .ps1, etc.) are blocked for security. Please choose PPT, Word, PDF, Excel, Image, Text, Code, or Archive documents.'
+      );
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setNoteFile(null);
+      setNoteFileInputKey((k) => k + 1);
+      setErrorMessage('Document size must not exceed 25 MB.');
+      return;
+    }
+    setNoteFile(file);
+    if (!noteForm.title.trim()) {
+      const baseTitle = (dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name).replace(/[-_]+/g, ' ').trim();
+      if (baseTitle) {
+        setNoteForm((prev) => ({ ...prev, title: prev.title.trim() ? prev.title : baseTitle }));
+      }
+    }
+  };
+
+  const handleDownloadNote = async (note) => {
+    if (!note?.id) return;
+    setDownloadingNoteId(note.id);
+    setErrorMessage('');
+    try {
+      const res = await api.get(`/notes/${note.id}/download`, { responseType: 'blob' });
+      const blobUrl = window.URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = note.originalFileName || note.fileName || `document-${note.id}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to download document file.');
+    } finally {
+      setDownloadingNoteId(null);
+    }
+  };
+
   // Document & Note Sharing Handlers
   const handleSaveNote = async (e) => {
     e.preventDefault();
@@ -445,9 +517,19 @@ const TeacherDashboardPage = () => {
     setStatusMessage('');
     try {
       const targetCourseId = noteForm.courseId || assignedCourses[0]?.id;
+      const effectiveTitle = (noteForm.title || '').trim() || (noteFile ? noteFile.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() : '');
       if (editingNoteId) {
-        await api.put(`/teacher/notes/${editingNoteId}`, noteForm);
-        setStatusMessage(`Note "${noteForm.title}" updated.`);
+        if (noteMode === 'FILE' && noteFile) {
+          const fd = new FormData();
+          fd.append('title', effectiveTitle);
+          fd.append('category', noteForm.category);
+          fd.append('content', noteForm.content);
+          fd.append('file', noteFile);
+          await api.put(`/teacher/notes/${editingNoteId}`, fd);
+        } else {
+          await api.put(`/teacher/notes/${editingNoteId}`, { ...noteForm, title: effectiveTitle || noteForm.title });
+        }
+        setStatusMessage(`Note "${effectiveTitle || noteForm.title}" updated.`);
       } else if (noteMode === 'FILE') {
         if (!noteFile) {
           setErrorMessage('Please select a document file to upload.');
@@ -456,17 +538,18 @@ const TeacherDashboardPage = () => {
         }
         const fd = new FormData();
         fd.append('courseId', String(targetCourseId));
-        fd.append('title', noteForm.title);
+        fd.append('title', effectiveTitle);
         fd.append('category', noteForm.category);
         fd.append('content', noteForm.content);
         fd.append('file', noteFile);
         await api.post('/teacher/notes/upload', fd);
-        setStatusMessage(`Document "${noteForm.title}" shared.`);
+        setStatusMessage(`Document "${effectiveTitle || noteFile.name}" shared.`);
       } else {
-        await api.post('/teacher/notes', { ...noteForm, courseId: Number(targetCourseId) });
-        setStatusMessage(`Note "${noteForm.title}" shared.`);
+        await api.post('/teacher/notes', { ...noteForm, title: effectiveTitle, courseId: Number(targetCourseId) });
+        setStatusMessage(`Note "${effectiveTitle}" shared.`);
       }
       setEditingNoteId(null);
+      setEditingNoteFileName('');
       setNoteForm({
         courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
         title: '',
@@ -490,7 +573,10 @@ const TeacherDashboardPage = () => {
     try {
       await api.delete(`/teacher/notes/${noteId}`);
       setStatusMessage('Shared note removed.');
-      if (editingNoteId === noteId) setEditingNoteId(null);
+      if (editingNoteId === noteId) {
+        setEditingNoteId(null);
+        setEditingNoteFileName('');
+      }
       await loadTeacherDashboard();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to remove note.');
@@ -1433,24 +1519,22 @@ const TeacherDashboardPage = () => {
                   <FileText className="w-4 h-4 text-[#C68A2B]" />
                   {editingNoteId ? 'Update Shared Note' : 'Share Notes & Documents'}
                 </h2>
-                {!editingNoteId && (
-                  <div className="flex gap-1">
-                    <button
-                      type="button"
-                      onClick={() => setNoteMode('TEXT')}
-                      className={`px-2 py-1 rounded ${noteMode === 'TEXT' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
-                    >
-                      Note / Link
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNoteMode('FILE')}
-                      className={`px-2 py-1 rounded ${noteMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
-                    >
-                      Upload File
-                    </button>
-                  </div>
-                )}
+                <div className="flex gap-1">
+                  <button
+                    type="button"
+                    onClick={() => setNoteMode('TEXT')}
+                    className={`px-2 py-1 rounded ${noteMode === 'TEXT' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
+                  >
+                    Note / Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setNoteMode('FILE')}
+                    className={`px-2 py-1 rounded ${noteMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}
+                  >
+                    Upload File
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -1490,25 +1574,47 @@ const TeacherDashboardPage = () => {
                     <option value="Assignment">Assignment</option>
                     <option value="Lab Manual">Lab Manual</option>
                     <option value="Reference Doc">Reference Doc</option>
-                    <option value="Slide Deck">Slide Deck</option>
+                    <option value="PPT">PPT</option>
                   </select>
                 </div>
               </div>
 
-              {noteMode === 'FILE' && !editingNoteId ? (
-                <div>
-                  <label className="block font-bold text-slate-300 mb-1">Document File (PDF, DOCX, PPTX, TXT, MD, ZIP) *</label>
-                  <input
-                    key={noteFileInputKey}
-                    type="file"
-                    accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.md,.csv,.zip"
-                    required
-                    onChange={(e) => setNoteFile(e.target.files?.[0] || null)}
-                    className="w-full text-xs text-slate-300"
-                  />
+              {noteMode === 'FILE' ? (
+                <div className="space-y-2">
+                  <label className="block font-bold text-slate-300">
+                    Document File (PPT, Word, PDF, Excel, Images &amp; Other Formats) {editingNoteId ? '(Optional replacement)' : '*'}
+                  </label>
+                  {editingNoteId && editingNoteFileName && (
+                    <div className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 rounded-lg px-2.5 py-1.5">
+                      Current File: <strong>{editingNoteFileName}</strong>
+                    </div>
+                  )}
+                  <div className="p-3 rounded-xl bg-[#041221] border border-dashed border-white/25 space-y-2">
+                    <input
+                      key={noteFileInputKey}
+                      type="file"
+                      required={!editingNoteId}
+                      onChange={(e) => handleNoteFileChange(e.target.files?.[0] || null)}
+                      className="w-full text-xs text-slate-200 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#C68A2B] file:text-slate-950 file:font-bold hover:file:bg-[#d89935] cursor-pointer"
+                    />
+                    {noteFile && (
+                      <div className="text-[11px] text-emerald-300 flex items-center justify-between gap-2">
+                        <span className="truncate font-semibold">{noteFile.name}</span>
+                        <span className="shrink-0 font-mono text-slate-300">{formatBytesLabel(noteFile.size)}</span>
+                      </div>
+                    )}
+                    <p className="text-[10px] text-slate-400">
+                      Accepts .ppt, .pptx, .odp, .doc, .docx, .pdf, .xls, .xlsx, .csv, .txt, .md, .zip, images, code &amp; other safe document formats (max 25 MB).
+                    </p>
+                  </div>
                 </div>
               ) : (
-                <div>
+                <div className="space-y-2">
+                  {editingNoteId && editingNoteFileName && (
+                    <div className="text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/25 rounded-lg px-2.5 py-1.5">
+                      Attached Document: <strong>{editingNoteFileName}</strong>
+                    </div>
+                  )}
                   <label className="block font-bold text-slate-300 mb-1">External Reference URL (Optional)</label>
                   <input
                     type="url"
@@ -1521,10 +1627,12 @@ const TeacherDashboardPage = () => {
               )}
 
               <div>
-                <label className="block font-bold text-slate-300 mb-1">Summary / Notes Content {noteMode === 'TEXT' && !noteForm.resourceUrl ? '*' : ''}</label>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Summary / Notes Content {noteMode === 'TEXT' && !noteForm.resourceUrl && !editingNoteFileName ? '*' : ''}
+                </label>
                 <textarea
                   rows={4}
-                  required={noteMode === 'TEXT' && !noteForm.resourceUrl}
+                  required={noteMode === 'TEXT' && !noteForm.resourceUrl && !editingNoteFileName}
                   value={noteForm.content}
                   onChange={(e) => setNoteForm({ ...noteForm, content: e.target.value })}
                   placeholder="Key takeaways, assignment prompts, or study instructions..."
@@ -1546,6 +1654,9 @@ const TeacherDashboardPage = () => {
                     type="button"
                     onClick={() => {
                       setEditingNoteId(null);
+                      setEditingNoteFileName('');
+                      setNoteFile(null);
+                      setNoteFileInputKey((k) => k + 1);
                       setNoteForm({
                         courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
                         title: '',
@@ -1573,23 +1684,27 @@ const TeacherDashboardPage = () => {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 mr-2">
-                          {n.category}
+                          {n.category === 'Slide Deck' || n.category === 'Sliding Deck' ? 'PPT' : n.category}
                         </span>
                         <span className="font-bold text-white text-sm">{n.title}</span>
                       </div>
-                      <span className="text-[11px] text-slate-400">{n.courseTitle}</span>
+                      <span className="text-[11px] text-slate-400">
+                        {n.courseTitle}
+                        {n.fileSizeBytes > 0 ? ` • ${formatBytesLabel(n.fileSizeBytes)}` : ''}
+                      </span>
                     </div>
                     {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
                     <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
                       {n.fileName && (
-                        <a
-                          href={`/api/v1/notes/${n.id}/download?token=${encodeURIComponent(localStorage.getItem('digifox_token') || '')}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30"
+                        <button
+                          type="button"
+                          disabled={downloadingNoteId === n.id}
+                          onClick={() => handleDownloadNote(n)}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30 disabled:opacity-50"
                         >
-                          <Download className="w-3.5 h-3.5" /> {n.originalFileName || 'Download File'}
-                        </a>
+                          <Download className="w-3.5 h-3.5" />
+                          {downloadingNoteId === n.id ? 'Downloading...' : (n.originalFileName || 'Download File')}
+                        </button>
                       )}
                       {n.resourceUrl && (
                         <a
@@ -1605,11 +1720,17 @@ const TeacherDashboardPage = () => {
                         type="button"
                         onClick={() => {
                           setEditingNoteId(n.id);
-                          setNoteMode('TEXT');
+                          setEditingNoteFileName(n.originalFileName || n.fileName || '');
+                          setNoteMode(n.fileName ? 'FILE' : 'TEXT');
+                          setNoteFile(null);
+                          setNoteFileInputKey((k) => k + 1);
                           setNoteForm({
                             courseId: String(n.courseId),
                             title: n.title || '',
-                            category: n.category || 'Lecture Notes',
+                            category:
+                              n.category === 'Slide Deck' || n.category === 'Sliding Deck'
+                                ? 'PPT'
+                                : (n.category || 'Lecture Notes'),
                             resourceUrl: n.resourceUrl || '',
                             content: n.content || ''
                           });
