@@ -41,7 +41,15 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [featureLock, setFeatureLock] = useState(null);
 
-  const logout = useCallback(() => {
+  const logout = useCallback((options = {}) => {
+    const activeToken = localStorage.getItem('digifox_token');
+    if (activeToken && !options.skipServer) {
+      api.post(
+        '/auth/logout',
+        { revokeDevice: Boolean(options.revokeDevice) },
+        { headers: { Authorization: `Bearer ${activeToken}` } }
+      ).catch(() => {});
+    }
     setUser(null);
     setToken(null);
     setFeatureLock(null);
@@ -52,7 +60,7 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const handleAuthExpired = () => {
-      logout();
+      logout({ skipServer: true });
     };
     window.addEventListener('digifox:auth-expired', handleAuthExpired);
     return () => window.removeEventListener('digifox:auth-expired', handleAuthExpired);
@@ -105,9 +113,11 @@ export const AuthProvider = ({ children }) => {
     return { success: true, role: authData.role };
   }, []);
 
-  const login = async (email, password, expectedRole = '') => {
+  const login = async (email, password, expectedRole = '', trustDevice = true) => {
     try {
-      const payload = expectedRole ? { email, password, expectedRole } : { email, password };
+      const payload = expectedRole
+        ? { email, password, expectedRole, trustDevice }
+        : { email, password, trustDevice };
       const response = await api.post('/auth/login', payload);
       return completeSession(response.data?.data);
     } catch (error) {
@@ -122,7 +132,12 @@ export const AuthProvider = ({ children }) => {
       return {
         success: false,
         message,
-        requiresVerification: Boolean(errData.requiresVerification),
+        requiresVerification: Boolean(errData.requiresOtpVerification || errData.requiresVerification),
+        otpPurpose: errData.otpPurpose || 'ACCOUNT_VERIFY',
+        reason: errData.reason || '',
+        challengeToken: errData.challengeToken || '',
+        requiresPasswordChangeAfterOtp: Boolean(errData.requiresPasswordChangeAfterOtp),
+        resendAfterSeconds: errData.resendAfterSeconds || 30,
         email: errData.email,
         role: errData.role
       };

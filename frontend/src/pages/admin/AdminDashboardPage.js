@@ -547,10 +547,10 @@ const AdminDashboardPage = () => {
       if (chosenCollege && chosenCollege !== 'ALL') {
         payload.organizationOrCollege = chosenCollege;
       }
-      if (!editingUserId) {
-        payload.otpVerificationFirst = true;
-        delete payload.password;
-      }
+    }
+    if (!editingUserId && (payload.role === 'ROLE_TEACHER' || payload.role === 'ROLE_EVALUATOR')) {
+      payload.autoGeneratePassword = true;
+      delete payload.password;
     }
     try {
       if (editingUserId) {
@@ -559,17 +559,13 @@ const AdminDashboardPage = () => {
       } else {
         const res = await api.post('/admin/users', payload);
         const createdUser = res.data.data;
-        if (createdUser.requiresAdminOtpVerification) {
-          setOtpVerifyTarget(createdUser);
-          setOtpVerifyInput('');
+        if (createdUser.emailDispatched) {
           setStatusMessage(
             res.data?.message ||
-            `Verification OTP dispatched to ${createdUser.email}. Enter the OTP provided by the evaluator below to send their login credentials.`
+            `Created ${hyphenateCode(createdUser.role)} account for ${createdUser.email}. Registered email and generated strong password dispatched (first-login OTP + password change enforced).`
           );
-        } else if (createdUser.emailDispatched) {
-          setStatusMessage(`Created ${hyphenateCode(createdUser.role)} account for ${createdUser.email}. Verification OTP email sent.`);
         } else {
-          setStatusMessage(`Account created for ${createdUser.email} (OTP PENDING). Note: ${createdUser.smtpError || 'SMTP dispatch failed'}.`);
+          setStatusMessage(`Account created for ${createdUser.email} (PENDING FIRST LOGIN). Note: ${createdUser.smtpError || 'SMTP dispatch failed'}.`);
         }
       }
       resetUserForm();
@@ -616,6 +612,17 @@ const AdminDashboardPage = () => {
       await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to resend verification OTP.');
+    }
+  };
+
+  const handleRevokeUserSessions = async (targetUser) => {
+    setErrorMessage('');
+    setStatusMessage('');
+    try {
+      const res = await api.post(`/admin/users/${targetUser.id}/revoke-sessions`, {});
+      setStatusMessage(res.data?.message || `Revoked active sessions and trusted devices for ${targetUser.email}.`);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to revoke user sessions.');
     }
   };
 
@@ -1658,7 +1665,7 @@ const AdminDashboardPage = () => {
                     </select>
                   </div>
 
-                  {!editingUserId && userForm.role !== 'ROLE_EVALUATOR' && (
+                  {!editingUserId && userForm.role !== 'ROLE_EVALUATOR' && userForm.role !== 'ROLE_TEACHER' && (
                     <div>
                       <label className="block font-bold text-slate-200 uppercase mb-1">Initial Password *</label>
                       <input
@@ -1673,9 +1680,9 @@ const AdminDashboardPage = () => {
                     </div>
                   )}
 
-                  {!editingUserId && userForm.role === 'ROLE_EVALUATOR' && (
+                  {!editingUserId && (userForm.role === 'ROLE_EVALUATOR' || userForm.role === 'ROLE_TEACHER') && (
                     <div className="bg-[#041221]/85 border border-[#C68A2B]/35 rounded-lg p-2.5 text-[11px] text-slate-200 flex items-center">
-                      Strong random password will be emailed automatically after you verify the evaluator&apos;s OTP.
+                      Strong random password will be generated &amp; emailed automatically (no OTP in credentials email). First sign-in triggers OTP verification, mandatory password change &amp; activation.
                     </div>
                   )}
 
@@ -1886,8 +1893,8 @@ const AdminDashboardPage = () => {
                 >
                   {editingUserId
                     ? 'Update Profile & Course Assignments'
-                    : userForm.role === 'ROLE_EVALUATOR'
-                    ? 'Create Evaluator & Send Verification OTP'
+                    : userForm.role === 'ROLE_TEACHER' || userForm.role === 'ROLE_EVALUATOR'
+                    ? 'Create Account & Dispatch Credentials'
                     : 'Create Account & Dispatch OTP'}
                 </button>
               </form>
@@ -2076,6 +2083,16 @@ const AdminDashboardPage = () => {
                             >
                               {u.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
                             </button>
+                            {u.id !== user?.id && (
+                              <button
+                                type="button"
+                                onClick={() => handleRevokeUserSessions(u)}
+                                className="px-2 py-1 rounded-lg text-[10px] font-bold border border-red-400/30 bg-red-500/10 text-red-200 hover:bg-red-500/20 transition"
+                                title="Revoke active JWT sessions & trusted devices"
+                              >
+                                Revoke Sessions
+                              </button>
+                            )}
                             <button
                               type="button"
                               disabled={u.id === user?.id}

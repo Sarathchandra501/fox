@@ -30,6 +30,10 @@ CREATE TABLE users (
     department_name VARCHAR(150),
     experience_years INT DEFAULT 0,
     bio TEXT,
+    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+    must_change_password BOOLEAN NOT NULL DEFAULT FALSE,
+    first_login_otp_pending BOOLEAN NOT NULL DEFAULT FALSE,
+    activated_at TIMESTAMP NULL DEFAULT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_user_email (email),
@@ -323,6 +327,83 @@ CREATE TABLE teacher_course_assignments (
     CONSTRAINT fk_tca_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_tca_internship FOREIGN KEY (internship_id) REFERENCES internships(id) ON DELETE CASCADE,
     UNIQUE KEY uk_teacher_course (user_id, internship_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 11. AUTH_SESSIONS TABLE (JWT Session Registry & Revocation)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS auth_sessions;
+CREATE TABLE auth_sessions (
+    session_id VARCHAR(96) PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    role VARCHAR(50) NOT NULL,
+    device_fingerprint VARCHAR(128),
+    ip_address VARCHAR(45),
+    user_agent VARCHAR(255),
+    is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_reason VARCHAR(150),
+    created_at BIGINT NOT NULL,
+    last_seen_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    CONSTRAINT fk_session_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_auth_sessions_user (user_id, is_revoked),
+    INDEX idx_auth_sessions_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 12. TRUSTED_DEVICES TABLE (30-Day Cookie Device Trust & Revocation)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS trusted_devices;
+CREATE TABLE trusted_devices (
+    token_hash VARCHAR(128) PRIMARY KEY,
+    user_id BIGINT NOT NULL,
+    device_fingerprint VARCHAR(128) NOT NULL,
+    user_agent VARCHAR(255),
+    ip_address VARCHAR(45),
+    is_revoked BOOLEAN NOT NULL DEFAULT FALSE,
+    revoked_reason VARCHAR(150),
+    created_at BIGINT NOT NULL,
+    last_used_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    CONSTRAINT fk_trusted_device_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_trusted_devices_user (user_id, is_revoked),
+    INDEX idx_trusted_devices_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 13. AUTH_OTP_RECORDS TABLE (Hashed OTP Storage & Attempt Counters)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS auth_otp_records;
+CREATE TABLE auth_otp_records (
+    otp_key VARCHAR(255) PRIMARY KEY,
+    email VARCHAR(180) NOT NULL,
+    purpose VARCHAR(50) NOT NULL,
+    salt VARCHAR(64) NOT NULL,
+    code_hash VARCHAR(128) NOT NULL,
+    attempts INT NOT NULL DEFAULT 0,
+    created_at BIGINT NOT NULL,
+    expires_at BIGINT NOT NULL,
+    resend_available_at BIGINT NOT NULL,
+    INDEX idx_auth_otp_email_purpose (email, purpose),
+    INDEX idx_auth_otp_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------------------------
+-- 14. AUTH_SECURITY_EVENTS TABLE (Brute-Force & Anomaly Telemetry)
+-- ------------------------------------------------------------------------------
+DROP TABLE IF EXISTS auth_security_events;
+CREATE TABLE auth_security_events (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id BIGINT NULL,
+    email VARCHAR(180),
+    event_type VARCHAR(80) NOT NULL,
+    ip_address VARCHAR(45),
+    device_fingerprint VARCHAR(128),
+    details TEXT,
+    created_at BIGINT NOT NULL,
+    INDEX idx_auth_sec_user (user_id, created_at),
+    INDEX idx_auth_sec_email (email, created_at),
+    INDEX idx_auth_sec_ip (ip_address, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

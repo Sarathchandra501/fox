@@ -233,9 +233,16 @@ const SMTP_PASS = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
 const SMTP_FROM = process.env.SMTP_FROM || (SMTP_USER ? `DIGIFOX NEO TECHNOLOGIES <${SMTP_USER}>` : 'DIGIFOX NEO TECHNOLOGIES <noreply@digifoxneo.com>');
 const SMTP_NOTIFY_TO = (process.env.SMTP_NOTIFY_TO || process.env.DIGIFOX_ENQUIRY_EMAIL || 'digifoxneotech@gmail.com').trim();
 const SMTP_CONFIGURED = Boolean(SMTP_USER && SMTP_PASS);
+const IS_LOCAL_SMTP_HOST = SMTP_HOST === '127.0.0.1' || SMTP_HOST === 'localhost';
 
 const transporter = SMTP_CONFIGURED
   ? nodemailer.createTransport({
+      pool: true,
+      maxConnections: 3,
+      maxMessages: 50,
+      connectionTimeout: 8000,
+      greetingTimeout: 8000,
+      socketTimeout: 12000,
       host: SMTP_HOST,
       port: SMTP_PORT,
       secure: SMTP_SECURE,
@@ -243,9 +250,7 @@ const transporter = SMTP_CONFIGURED
         user: SMTP_USER,
         pass: SMTP_PASS
       },
-      tls: {
-        rejectUnauthorized: true
-      }
+      ...(IS_LOCAL_SMTP_HOST ? { ignoreTLS: true } : { tls: { rejectUnauthorized: true } })
     })
   : null;
 
@@ -296,6 +301,15 @@ async function sendMailSafe({ to, replyTo, subject, html, text, attachments }) {
     console.warn(`[SMTP] Delivery note for "${subject}": ${err.message}`);
     return { sent: false, error: err.message };
   }
+}
+
+function queueMailAsync(mailPayload) {
+  if (!transporter) return Promise.resolve({ sent: false, queued: false, error: 'SMTP not configured' });
+  return new Promise((resolve) => {
+    setImmediate(() => {
+      sendMailSafe(mailPayload).then(resolve).catch((err) => resolve({ sent: false, error: err?.message }));
+    });
+  });
 }
 
 async function sendEnquiryNotification(enquiry) {
@@ -901,11 +915,9 @@ async function sendProvisionedCredentialsEmail({
   email,
   password,
   role,
-  otp = '',
-  expiresInMinutes = 10,
   organizationOrCollege = '',
   assignedCourseTitles = [],
-  requirePasswordChange = false
+  requirePasswordChange = true
 }) {
   const roleLabel = formatRoleDisplay(role);
   const displayName = name || 'Portal Member';
@@ -918,27 +930,22 @@ async function sendProvisionedCredentialsEmail({
     ? `College Scope: ${org}`
     : 'To be assigned by Corporate Admin';
 
-  const otpSection = otp
-    ? buildOtpVaultBlock(otp, expiresInMinutes, 'ACTIVATION OTP CODE')
-    : '';
-
   const bodyHtml = `
     <p style="margin:0 0 14px 0;font-size:15px;color:#0f172a;">Dear <strong>${escapeHtml(displayName)}</strong>,</p>
     <p style="margin:0 0 16px 0;color:#334155;">
-      A <strong>${escapeHtml(roleLabel)}</strong> portal account has been provisioned for you on <strong>DIGIFOX NEO TECHNOLOGIES</strong>. Use the login credentials below to access your dedicated workspace.
+      A <strong>${escapeHtml(roleLabel)}</strong> portal account has been provisioned for you on <strong>DIGIFOX NEO TECHNOLOGIES</strong>. Use the registered email and generated strong temporary password below for your first sign-in.
     </p>
-    ${otpSection}
     <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:20px;">
       <tr>
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;width:36%;">Login Portal</td>
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0a3d62;">${escapeHtml(portalUrl)}</td>
       </tr>
       <tr>
-        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Login Email</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Registered Email</td>
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-weight:700;color:#0f172a;">${escapeHtml(email)}</td>
       </tr>
       <tr>
-        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Assigned Password</td>
+        <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:12px;color:#64748b;">Generated Password</td>
         <td style="padding:12px 18px;border-bottom:1px solid #e2e8f0;font-size:13px;font-family:Consolas,monospace;font-weight:700;color:#8a5d14;">${escapeHtml(password)}</td>
       </tr>
       <tr>
@@ -957,8 +964,8 @@ async function sendProvisionedCredentialsEmail({
     <p style="margin:0;color:#475569;font-size:13px;">
       ${
         requirePasswordChange
-          ? '<strong>Security Requirement:</strong> After your first sign-in with this temporary random password, you will be required to set your own permanent password before accessing your portal responsibilities.'
-          : 'For security, please change your password after your first sign-in using the Forgot Password recovery flow or profile settings.'
+          ? '<strong>First-Login Activation Steps:</strong> When you sign in for the first time with this generated password, the portal will dispatch a one-time verification OTP to your registered email and prompt you to set a new personal password before activating dashboard access.'
+          : 'For security, please update your password after signing in.'
       }
     </p>
   `;
@@ -972,11 +979,73 @@ async function sendProvisionedCredentialsEmail({
     bodyHtml
   });
 
-  const text = `Dear ${displayName},\n\nYour DIGIFOX NEO TECHNOLOGIES account has been provisioned.\n\nPortal: ${portalUrl}\nRole: ${roleLabel}\nEmail: ${email}\nPassword: ${password}\nAssigned Courses: ${coursesList}${otp ? `\nActivation OTP: ${otp} (valid ${expiresInMinutes} mins)` : ''}\n\nDIGIFOX NEO TECHNOLOGIES`;
+  const text = `Dear ${displayName},\n\nYour DIGIFOX NEO TECHNOLOGIES account has been provisioned.\n\nPortal: ${portalUrl}\nRole: ${roleLabel}\nRegistered Email: ${email}\nGenerated Password: ${password}\nAssigned Courses: ${coursesList}\n\nWhen you sign in for the first time with this generated password, a verification OTP will be sent to your email and you will be prompted to set a permanent password to activate your account.\n\nDIGIFOX NEO TECHNOLOGIES`;
 
   return sendMailSafe({
     to: email,
-    subject: `Your DIGIFOX NEO ${roleLabel} Credentials${otp ? ` (OTP: ${otp})` : ''}`,
+    subject: `Your DIGIFOX NEO ${roleLabel} Account Credentials`,
+    text,
+    html
+  });
+}
+
+async function sendLoginChallengeOtpEmail({
+  name,
+  email,
+  role,
+  otp,
+  expiresInMinutes = 10,
+  reason = 'FIRST_LOGIN_VERIFY',
+  ipAddress = '',
+  deviceLabel = ''
+}) {
+  const roleLabel = formatRoleDisplay(role);
+  const displayName = name || 'Portal Member';
+  const isFirstLogin = reason === 'FIRST_LOGIN_VERIFY';
+  const isSuspicious = reason === 'SUSPICIOUS_ACTIVITY';
+  const isRevoked = reason === 'REVOKED_DEVICE';
+
+  const title = isFirstLogin
+    ? 'First-Login Verification Code'
+    : isSuspicious
+      ? 'Suspicious Sign-In Security Verification'
+      : isRevoked
+        ? 'Re-Verify Trusted Device Sign-In'
+        : 'New Device Sign-In Verification';
+
+  const introText = isFirstLogin
+    ? `You signed in using your generated credentials for <strong>${escapeHtml(roleLabel)}</strong>. Enter this one-time OTP to continue to your mandatory password setup and account activation.`
+    : isSuspicious
+      ? `Unusual sign-in activity was detected on your <strong>${escapeHtml(roleLabel)}</strong> account. Verify this 6-digit OTP to confirm it is you.`
+      : `A sign-in attempt was detected from a new or untrusted device on your <strong>${escapeHtml(roleLabel)}</strong> account. Enter this 6-digit OTP to authenticate.`;
+
+  const metaHtml = [
+    ipAddress ? `<div><strong>IP Address:</strong> ${escapeHtml(ipAddress)}</div>` : '',
+    deviceLabel ? `<div><strong>Device / Browser:</strong> ${escapeHtml(deviceLabel)}</div>` : ''
+  ]
+    .filter(Boolean)
+    .join('');
+
+  const html = buildExclusiveEmailShell({
+    preheader: `Your DIGIFOX verification OTP is ${otp}. Valid for ${expiresInMinutes} minutes.`,
+    eyebrow: `DIGIFOX NEO TECHNOLOGIES • ${isFirstLogin ? 'FIRST-LOGIN ACTIVATION' : 'SECURITY VERIFICATION'}`,
+    title,
+    subtitle: `${roleLabel} authentication guard`,
+    badgeText: isSuspicious ? 'ALERT' : 'OTP',
+    bodyHtml: `
+      <p style="margin:0 0 14px 0;font-size:15px;color:#0f172a;">Hello <strong>${escapeHtml(displayName)}</strong>,</p>
+      <p style="margin:0 0 16px 0;color:#334155;">${introText}</p>
+      ${buildOtpVaultBlock(otp, expiresInMinutes, isFirstLogin ? 'FIRST-LOGIN VERIFICATION OTP' : 'SECURITY VERIFICATION OTP')}
+      ${metaHtml ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 16px;font-size:12px;color:#334155;margin-bottom:14px;">${metaHtml}</div>` : ''}
+      <p style="margin:0;color:#64748b;font-size:12px;">If you did not initiate this sign-in, change your password immediately or contact your administrator.</p>
+    `
+  });
+
+  const text = `Hello ${displayName},\n\n${title}\nVerification OTP: ${otp}\nExpires in: ${expiresInMinutes} minutes\n${ipAddress ? `IP: ${ipAddress}\n` : ''}${deviceLabel ? `Device: ${deviceLabel}\n` : ''}\nDIGIFOX NEO TECHNOLOGIES`;
+
+  return sendMailSafe({
+    to: email,
+    subject: `DIGIFOX ${isFirstLogin ? 'First-Login' : 'Security'} Verification OTP: ${otp}`,
     text,
     html
   });
@@ -996,12 +1065,14 @@ module.exports = {
   },
   verifySmtpConnection,
   sendMailSafe,
+  queueMailAsync,
   sendEnquiryNotification,
   sendEnquiryFollowUpEmail,
   sendEnrollmentNotification,
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
   sendProvisionedCredentialsEmail,
+  sendLoginChallengeOtpEmail,
   sendAccountActivatedEmail,
   sendPasswordResetOtpEmail,
   sendPasswordResetSuccessEmail,

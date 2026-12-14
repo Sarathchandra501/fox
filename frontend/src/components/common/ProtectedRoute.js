@@ -18,8 +18,8 @@ const FirstLoginPasswordGate = ({ user, onSuccess, onLogout }) => {
     e.preventDefault();
     setError('');
 
-    if (newPassword.length < 8) {
-      setError('New password must be at least 8 characters long.');
+    if (newPassword.length < 8 || !/[A-Z]/.test(newPassword) || !/[a-z]/.test(newPassword) || (!/[0-9]/.test(newPassword) && !/[^A-Za-z0-9]/.test(newPassword))) {
+      setError('New password must be 8+ characters with uppercase, lowercase, and a number or symbol.');
       return;
     }
     if (newPassword === currentPassword) {
@@ -58,10 +58,10 @@ const FirstLoginPasswordGate = ({ user, onSuccess, onLogout }) => {
             </div>
             <div>
               <span className="text-[10px] font-bold uppercase tracking-widest text-[#e0a648] block">
-                First-Login Security Step • {hyphenateCode(user?.role)}
+                Mandatory First-Login Activation • {hyphenateCode(user?.role)}
               </span>
               <h1 className="text-lg font-extrabold text-white font-heading">
-                Change Your Temporary Password
+                Set Permanent Password &amp; Activate Account
               </h1>
             </div>
           </div>

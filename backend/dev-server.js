@@ -21,9 +21,11 @@ const {
   sendStudentRegistrationEmail,
   sendAccountVerificationOtpEmail,
   sendProvisionedCredentialsEmail,
+  sendLoginChallengeOtpEmail,
   sendAccountActivatedEmail,
   sendPasswordResetOtpEmail,
   sendPasswordResetSuccessEmail,
+  queueMailAsync,
   sendEnrollmentNotification,
   sendGrievanceNotification,
   sendGrievanceResolutionEmail,
@@ -47,7 +49,126 @@ stateDb.exec(`
     json TEXT NOT NULL,
     updated_at TEXT DEFAULT (datetime('now'))
   );
+
+  CREATE TABLE IF NOT EXISTS auth_sessions (
+    session_id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    role TEXT NOT NULL,
+    device_fingerprint TEXT,
+    ip_address TEXT,
+    user_agent TEXT,
+    is_revoked INTEGER NOT NULL DEFAULT 0,
+    revoked_reason TEXT,
+    created_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_sessions_user ON auth_sessions(user_id, is_revoked);
+  CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
+
+  CREATE TABLE IF NOT EXISTS trusted_devices (
+    token_hash TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    device_fingerprint TEXT NOT NULL,
+    user_agent TEXT,
+    ip_address TEXT,
+    is_revoked INTEGER NOT NULL DEFAULT 0,
+    revoked_reason TEXT,
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_trusted_devices_user ON trusted_devices(user_id, is_revoked);
+  CREATE INDEX IF NOT EXISTS idx_trusted_devices_expires ON trusted_devices(expires_at);
+
+  CREATE TABLE IF NOT EXISTS auth_otp_records (
+    otp_key TEXT PRIMARY KEY,
+    email TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    salt TEXT NOT NULL,
+    code_hash TEXT NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL,
+    resend_available_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_otp_email_purpose ON auth_otp_records(email, purpose);
+  CREATE INDEX IF NOT EXISTS idx_auth_otp_expires ON auth_otp_records(expires_at);
+
+  CREATE TABLE IF NOT EXISTS auth_security_events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    email TEXT,
+    event_type TEXT NOT NULL,
+    ip_address TEXT,
+    device_fingerprint TEXT,
+    details TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_auth_sec_user ON auth_security_events(user_id, created_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_sec_email ON auth_security_events(email, created_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_sec_ip ON auth_security_events(ip_address, created_at);
 `);
+
+const authStmts = {
+  getSession: stateDb.prepare('SELECT * FROM auth_sessions WHERE session_id = ?'),
+  insertSession: stateDb.prepare(
+    'INSERT INTO auth_sessions (session_id, user_id, role, device_fingerprint, ip_address, user_agent, is_revoked, revoked_reason, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, 0, NULL, ?, ?, ?)'
+  ),
+  touchSession: stateDb.prepare('UPDATE auth_sessions SET last_seen_at = ? WHERE session_id = ?'),
+  revokeSession: stateDb.prepare('UPDATE auth_sessions SET is_revoked = 1, revoked_reason = ? WHERE session_id = ?'),
+  revokeUserSessions: stateDb.prepare('UPDATE auth_sessions SET is_revoked = 1, revoked_reason = ? WHERE user_id = ? AND is_revoked = 0'),
+  listUserSessions: stateDb.prepare(
+    'SELECT session_id, user_id, role, device_fingerprint, ip_address, user_agent, is_revoked, revoked_reason, created_at, last_seen_at, expires_at FROM auth_sessions WHERE user_id = ? ORDER BY created_at DESC LIMIT 25'
+  ),
+
+  getTrustedDevice: stateDb.prepare('SELECT * FROM trusted_devices WHERE token_hash = ?'),
+  insertTrustedDevice: stateDb.prepare(
+    'INSERT OR REPLACE INTO trusted_devices (token_hash, user_id, device_fingerprint, user_agent, ip_address, is_revoked, revoked_reason, created_at, last_used_at, expires_at) VALUES (?, ?, ?, ?, ?, 0, NULL, ?, ?, ?)'
+  ),
+  touchTrustedDevice: stateDb.prepare('UPDATE trusted_devices SET last_used_at = ?, ip_address = ? WHERE token_hash = ?'),
+  revokeTrustedDevice: stateDb.prepare('UPDATE trusted_devices SET is_revoked = 1, revoked_reason = ? WHERE token_hash = ?'),
+  revokeTrustedDevicePrefix: stateDb.prepare('UPDATE trusted_devices SET is_revoked = 1, revoked_reason = ? WHERE user_id = ? AND token_hash LIKE ?'),
+  revokeUserTrustedDevices: stateDb.prepare('UPDATE trusted_devices SET is_revoked = 1, revoked_reason = ? WHERE user_id = ? AND is_revoked = 0'),
+  countUserTrustedDevices: stateDb.prepare('SELECT COUNT(*) AS cnt FROM trusted_devices WHERE user_id = ? AND is_revoked = 0 AND expires_at > ?'),
+  listUserTrustedDevices: stateDb.prepare(
+    'SELECT substr(token_hash, 1, 12) AS device_id, user_id, device_fingerprint, user_agent, ip_address, is_revoked, revoked_reason, created_at, last_used_at, expires_at FROM trusted_devices WHERE user_id = ? ORDER BY last_used_at DESC LIMIT 20'
+  ),
+
+  getOtp: stateDb.prepare('SELECT * FROM auth_otp_records WHERE otp_key = ?'),
+  upsertOtp: stateDb.prepare(
+    'INSERT INTO auth_otp_records (otp_key, email, purpose, salt, code_hash, attempts, created_at, expires_at, resend_available_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(otp_key) DO UPDATE SET salt = excluded.salt, code_hash = excluded.code_hash, attempts = excluded.attempts, created_at = excluded.created_at, expires_at = excluded.expires_at, resend_available_at = excluded.resend_available_at'
+  ),
+  incrementOtpAttempts: stateDb.prepare('UPDATE auth_otp_records SET attempts = attempts + 1 WHERE otp_key = ?'),
+  deleteOtp: stateDb.prepare('DELETE FROM auth_otp_records WHERE otp_key = ?'),
+
+  insertSecurityEvent: stateDb.prepare(
+    'INSERT INTO auth_security_events (user_id, email, event_type, ip_address, device_fingerprint, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ),
+  countRecentFailedByEmail: stateDb.prepare(
+    "SELECT COUNT(*) AS cnt FROM auth_security_events WHERE email = ? AND event_type = 'LOGIN_FAILED' AND created_at > ?"
+  ),
+  countRecentFailedByIp: stateDb.prepare(
+    "SELECT COUNT(*) AS cnt FROM auth_security_events WHERE ip_address = ? AND event_type = 'LOGIN_FAILED' AND created_at > ?"
+  ),
+  countRecentDistinctIps: stateDb.prepare(
+    "SELECT COUNT(DISTINCT ip_address) AS cnt FROM auth_security_events WHERE user_id = ? AND event_type = 'LOGIN_SUCCESS' AND created_at > ?"
+  ),
+  pruneExpiredSessions: stateDb.prepare('DELETE FROM auth_sessions WHERE expires_at < ?'),
+  pruneExpiredDevices: stateDb.prepare('DELETE FROM trusted_devices WHERE expires_at < ?'),
+  pruneExpiredOtps: stateDb.prepare('DELETE FROM auth_otp_records WHERE expires_at < ?')
+};
+
+function pruneExpiredAuthState() {
+  try {
+    const now = Date.now();
+    authStmts.pruneExpiredSessions.run(now - 7 * 24 * 60 * 60 * 1000);
+    authStmts.pruneExpiredDevices.run(now);
+    authStmts.pruneExpiredOtps.run(now);
+  } catch (e) {}
+}
+pruneExpiredAuthState();
+setInterval(pruneExpiredAuthState, 30 * 60 * 1000).unref();
 
 function loadSqliteCollection(key, fallback) {
   try {
@@ -232,6 +353,76 @@ function generateStrongRandomPassword(length = 14) {
   return chars.join('');
 }
 
+const TRUSTED_DEVICE_COOKIE = 'digifox_td';
+const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const CHALLENGE_TOKEN_TTL_MS = 10 * 60 * 1000;
+
+function extractClientIp(req) {
+  return (req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '127.0.0.1')
+    .toString()
+    .split(',')[0]
+    .trim();
+}
+
+function extractUserAgent(req) {
+  return String(req?.headers?.['user-agent'] || 'unknown-client').slice(0, 220);
+}
+
+function sha256Hex(value) {
+  return crypto.createHash('sha256').update(String(value || '')).digest('hex');
+}
+
+function computeDeviceFingerprint(req) {
+  const ua = extractUserAgent(req).toLowerCase();
+  const explicitDevice = String(req?.headers?.['x-device-id'] || '').trim();
+  return sha256Hex(`${ua}|${explicitDevice}`);
+}
+
+function parseCookies(req) {
+  const header = req?.headers?.cookie;
+  const out = {};
+  if (!header || typeof header !== 'string') return out;
+  header.split(';').forEach((part) => {
+    const eq = part.indexOf('=');
+    if (eq === -1) return;
+    const key = part.slice(0, eq).trim();
+    const val = part.slice(eq + 1).trim();
+    if (key) {
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        out[key] = val;
+      }
+    }
+  });
+  return out;
+}
+
+function buildTrustedDeviceCookieHeader(rawToken, req) {
+  const maxAge = Math.floor(TRUSTED_DEVICE_TTL_MS / 1000);
+  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  return `${TRUSTED_DEVICE_COOKIE}=${encodeURIComponent(rawToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`;
+}
+
+function buildClearTrustedDeviceCookieHeader(req) {
+  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  return `${TRUSTED_DEVICE_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isSecure ? '; Secure' : ''}`;
+}
+
+function validateStrongPassword(password) {
+  if (!password || typeof password !== 'string' || password.length < 8) {
+    return 'Password must be at least 8 characters long.';
+  }
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password)) {
+    return 'Password must include both uppercase and lowercase letters.';
+  }
+  if (!/[0-9]/.test(password) && !/[^A-Za-z0-9]/.test(password)) {
+    return 'Password must include at least one number or special character.';
+  }
+  return null;
+}
+
 function sanitizeUser(user) {
   if (!user) return null;
   const { passwordHash: _ignored, ...safe } = user;
@@ -239,6 +430,7 @@ function sanitizeUser(user) {
   return {
     ...safe,
     mustChangePassword: Boolean(safe.mustChangePassword),
+    firstLoginOtpPending: Boolean(safe.firstLoginOtpPending),
     roleTitle: meta.title || safe.role,
     department: meta.department || 'Portal Member',
     responsibilities: meta.responsibilities || [],
@@ -246,7 +438,206 @@ function sanitizeUser(user) {
   };
 }
 
-function signJwtToken(user) {
+function createAuthSession(user, req) {
+  const now = Date.now();
+  const sessionId = crypto.randomUUID();
+  authStmts.insertSession.run(
+    sessionId,
+    user.id,
+    user.role,
+    computeDeviceFingerprint(req),
+    extractClientIp(req),
+    extractUserAgent(req),
+    now,
+    now,
+    now + SESSION_TTL_MS
+  );
+  return sessionId;
+}
+
+function revokeAuthSession(sessionId, reason = 'LOGOUT') {
+  if (!sessionId) return;
+  try {
+    authStmts.revokeSession.run(reason, sessionId);
+  } catch (e) {}
+}
+
+function revokeUserSessions(userId, reason = 'ADMIN_OR_SECURITY_REVOKED') {
+  if (!userId) return;
+  try {
+    authStmts.revokeUserSessions.run(reason, userId);
+  } catch (e) {}
+}
+
+function issueTrustedDevice(user, req) {
+  const now = Date.now();
+  const rawToken = crypto.randomBytes(32).toString('base64url');
+  const tokenHash = sha256Hex(rawToken);
+  authStmts.insertTrustedDevice.run(
+    tokenHash,
+    user.id,
+    computeDeviceFingerprint(req),
+    extractUserAgent(req),
+    extractClientIp(req),
+    now,
+    now,
+    now + TRUSTED_DEVICE_TTL_MS
+  );
+  return { rawToken, tokenHash };
+}
+
+function revokeUserTrustedDevices(userId, reason = 'SECURITY_REVOKED') {
+  if (!userId) return;
+  try {
+    authStmts.revokeUserTrustedDevices.run(reason, userId);
+  } catch (e) {}
+}
+
+function inspectTrustedDevice(user, req) {
+  const cookies = parseCookies(req);
+  const rawToken = cookies[TRUSTED_DEVICE_COOKIE];
+  if (!rawToken) return { status: 'MISSING', record: null };
+
+  const tokenHash = sha256Hex(rawToken);
+  const record = authStmts.getTrustedDevice.get(tokenHash);
+  if (!record) return { status: 'MISSING', record: null };
+  if (record.user_id !== user.id) return { status: 'MISMATCH', record };
+  if (record.is_revoked) return { status: 'REVOKED', record };
+  if (Date.now() > record.expires_at) return { status: 'EXPIRED', record };
+
+  const currentFp = computeDeviceFingerprint(req);
+  if (record.device_fingerprint && record.device_fingerprint !== currentFp) {
+    return { status: 'MISMATCH', record };
+  }
+
+  return { status: 'VALID', record };
+}
+
+function recordSecurityEvent(eventType, userOrEmail, req, details = '') {
+  try {
+    const isObj = userOrEmail && typeof userOrEmail === 'object';
+    const userId = isObj ? userOrEmail.id || null : null;
+    const email = (isObj ? userOrEmail.email : userOrEmail || '').toLowerCase() || null;
+    authStmts.insertSecurityEvent.run(
+      userId,
+      email,
+      eventType,
+      extractClientIp(req),
+      computeDeviceFingerprint(req),
+      details,
+      Date.now()
+    );
+  } catch (e) {}
+}
+
+function detectSuspiciousLoginActivity(user, req, deviceCheck) {
+  const now = Date.now();
+  const window15m = now - 15 * 60 * 1000;
+  const window1h = now - 60 * 60 * 1000;
+  const emailLower = user.email.toLowerCase();
+  const ip = extractClientIp(req);
+
+  const recentEmailFails = authStmts.countRecentFailedByEmail.get(emailLower, window15m)?.cnt || 0;
+  const recentIpFails = authStmts.countRecentFailedByIp.get(ip, window15m)?.cnt || 0;
+  const distinctIps = authStmts.countRecentDistinctIps.get(user.id, window1h)?.cnt || 0;
+
+  if (recentEmailFails >= 8 || recentIpFails >= 12) {
+    return { blocked: true, suspicious: true, reason: 'BRUTE_FORCE_LOCKOUT' };
+  }
+  if (recentEmailFails >= 3) {
+    return { blocked: false, suspicious: true, reason: 'SUSPICIOUS_ACTIVITY' };
+  }
+  if (deviceCheck.status === 'REVOKED') {
+    return { blocked: false, suspicious: true, reason: 'REVOKED_DEVICE' };
+  }
+  if (deviceCheck.status === 'MISMATCH') {
+    return { blocked: false, suspicious: true, reason: 'SUSPICIOUS_ACTIVITY' };
+  }
+  if (distinctIps >= 3 && deviceCheck.status !== 'VALID') {
+    return { blocked: false, suspicious: true, reason: 'SUSPICIOUS_ACTIVITY' };
+  }
+  return { blocked: false, suspicious: false, reason: null };
+}
+
+function evaluateLoginOtpRequirement(user, req) {
+  // Mandatory first-login OTP for Teacher / Evaluator accounts created with generated credentials
+  if (user.firstLoginOtpPending && ['ROLE_TEACHER', 'ROLE_EVALUATOR'].includes(user.role)) {
+    return { required: true, purpose: 'FIRST_LOGIN_VERIFY', reason: 'FIRST_LOGIN_VERIFY', deviceCheck: { status: 'MISSING' } };
+  }
+  if (user.status === 'PENDING_VERIFICATION') {
+    return { required: true, purpose: 'ACCOUNT_VERIFY', reason: 'ACCOUNT_VERIFY', deviceCheck: { status: 'MISSING' } };
+  }
+
+  const deviceCheck = inspectTrustedDevice(user, req);
+  const anomaly = detectSuspiciousLoginActivity(user, req, deviceCheck);
+  if (anomaly.blocked) {
+    return { blocked: true, required: true, purpose: 'LOGIN_OTP', reason: anomaly.reason, deviceCheck };
+  }
+  if (anomaly.suspicious) {
+    return { required: true, purpose: 'LOGIN_OTP', reason: anomaly.reason, deviceCheck };
+  }
+  if (deviceCheck.status === 'VALID') {
+    try {
+      authStmts.touchTrustedDevice.run(Date.now(), extractClientIp(req), deviceCheck.record.token_hash);
+    } catch (e) {}
+    return { required: false, reason: 'TRUSTED_DEVICE', deviceCheck };
+  }
+
+  const strictDeviceOtp =
+    SMTP_CONFIG.configured ||
+    IS_PRODUCTION ||
+    process.env.DIGIFOX_ENFORCE_DEVICE_OTP === 'true';
+
+  if (strictDeviceOtp) {
+    return { required: true, purpose: 'LOGIN_OTP', reason: 'NEW_DEVICE', deviceCheck };
+  }
+
+  return { required: false, reason: 'LOCAL_UNCONFIGURED_SMTP', deviceCheck };
+}
+
+function signLoginChallengeToken(user, purpose, reason) {
+  const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'CHALLENGE' })).toString('base64url');
+  const payload = Buffer.from(JSON.stringify({
+    id: user.id,
+    email: user.email.toLowerCase(),
+    purpose,
+    reason,
+    nonce: crypto.randomBytes(8).toString('hex'),
+    exp: Date.now() + CHALLENGE_TOKEN_TTL_MS
+  })).toString('base64url');
+  const signature = crypto
+    .createHmac('sha256', DEV_JWT_SECRET)
+    .update(`${header}.${payload}`)
+    .digest('base64url');
+  return `${header}.${payload}.${signature}`;
+}
+
+function verifyLoginChallengeToken(token, email, purpose) {
+  if (!token || typeof token !== 'string') return false;
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const [header, payload, sig] = parts;
+    const parsedHeader = JSON.parse(Buffer.from(header, 'base64url').toString('utf8'));
+    if (parsedHeader.alg !== 'HS256' || parsedHeader.typ !== 'CHALLENGE') return false;
+    const expectedSig = crypto
+      .createHmac('sha256', DEV_JWT_SECRET)
+      .update(`${header}.${payload}`)
+      .digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return false;
+    const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!decoded.exp || Date.now() > decoded.exp) return false;
+    if (decoded.email !== String(email || '').trim().toLowerCase()) return false;
+    if (purpose && decoded.purpose !== purpose) return false;
+    return decoded;
+  } catch (e) {
+    return false;
+  }
+}
+
+function signJwtToken(user, sessionId = null) {
   const safePayload = sanitizeUser(user);
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(JSON.stringify({
@@ -254,6 +645,8 @@ function signJwtToken(user) {
     email: safePayload.email,
     name: safePayload.name,
     role: safePayload.role,
+    ...(sessionId ? { sid: sessionId } : {}),
+    jti: crypto.randomBytes(8).toString('hex'),
     iat: Math.floor(Date.now() / 1000),
     exp: Math.floor(Date.now() / 1000) + 86400
   })).toString('base64url');
@@ -264,7 +657,7 @@ function signJwtToken(user) {
   return `${header}.${payload}.${signature}`;
 }
 
-function getCurrentUser(req, tokenOverride = null) {
+function getCurrentUser(req, tokenOverride = null, options = {}) {
   const auth = req.headers.authorization || '';
   const rawToken = tokenOverride || (auth.startsWith('Bearer ') ? auth.slice(7) : '');
   if (!rawToken) return null;
@@ -283,9 +676,20 @@ function getCurrentUser(req, tokenOverride = null) {
     if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) return null;
     const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
     if (decoded.exp && decoded.exp < Math.floor(Date.now() / 1000)) return null;
-    const liveUser = users.find((u) => u.id === decoded.id);
+    if (decoded.sid) {
+      const sess = authStmts.getSession.get(decoded.sid);
+      if (!sess || sess.is_revoked || sess.user_id !== decoded.id || Date.now() > sess.expires_at) {
+        return null;
+      }
+      if (Date.now() - sess.last_seen_at > 60000) {
+        authStmts.touchSession.run(Date.now(), decoded.sid);
+      }
+      req.authSessionId = decoded.sid;
+    }
+    const liveUser = findUserById(decoded.id);
     if (!liveUser || liveUser.email.toLowerCase() !== (decoded.email || '').toLowerCase()) return null;
-    if (liveUser.status && liveUser.status !== 'ACTIVE') return null;
+    const isPendingActivation = liveUser.status === 'PENDING_ACTIVATION' && liveUser.mustChangePassword;
+    if (liveUser.status && liveUser.status !== 'ACTIVE' && !isPendingActivation) return null;
     return liveUser;
   } catch (e) {
     return null;
@@ -293,13 +697,26 @@ function getCurrentUser(req, tokenOverride = null) {
 }
 
 function requireAuth(req, res, allowedRoles = [], options = {}) {
-  const currentUser = getCurrentUser(req);
+  const currentUser = getCurrentUser(req, null, options);
   if (!currentUser) {
-    sendJson(req, res, 401, false, 'Authentication required. Please sign in with valid credentials.');
+    sendJson(req, res, 401, false, 'Authentication required or session expired. Please sign in again.');
     return null;
   }
-  if (currentUser.status !== 'ACTIVE') {
-    sendJson(req, res, 403, false, `Account is ${currentUser.status}. Please contact corporate administrator.`);
+  const allowedActivationStatus =
+    options.allowPendingPasswordChange &&
+    currentUser.status === 'PENDING_ACTIVATION' &&
+    currentUser.mustChangePassword;
+  if (currentUser.status !== 'ACTIVE' && !allowedActivationStatus) {
+    sendJson(
+      req,
+      res,
+      403,
+      false,
+      currentUser.status === 'PENDING_ACTIVATION'
+        ? 'Account activation pending. Change your temporary password before accessing your dashboard.'
+        : `Account is ${currentUser.status}. Please contact corporate administrator.`,
+      currentUser.status === 'PENDING_ACTIVATION' ? { passwordChangeRequired: true } : null
+    );
     return null;
   }
   if (!options.allowPendingPasswordChange && currentUser.mustChangePassword) {
@@ -308,7 +725,7 @@ function requireAuth(req, res, allowedRoles = [], options = {}) {
       res,
       403,
       false,
-      'First-login password update required. Change your temporary password before accessing your responsibilities.',
+      'Mandatory first-login password update and activation required before accessing your dashboard.',
       { passwordChangeRequired: true }
     );
     return null;
@@ -387,7 +804,32 @@ function loadUsers() {
   return [...SEED_USERS];
 }
 
+const usersById = new Map();
+const usersByEmail = new Map();
+
+function rebuildUserIndexes(allUsers) {
+  usersById.clear();
+  usersByEmail.clear();
+  if (!Array.isArray(allUsers)) return;
+  for (let i = 0; i < allUsers.length; i++) {
+    const u = allUsers[i];
+    if (!u) continue;
+    if (u.id !== undefined) usersById.set(u.id, u);
+    if (u.email) usersByEmail.set(u.email.toLowerCase(), u);
+  }
+}
+
+function findUserById(id) {
+  return usersById.get(id) || null;
+}
+
+function findUserByEmail(email) {
+  if (!email) return null;
+  return usersByEmail.get(String(email).trim().toLowerCase()) || null;
+}
+
 function persistCustomUsers(allUsers) {
+  rebuildUserIndexes(allUsers);
   saveSqliteCollection('users', allUsers);
   if (!process.env.DIGIFOX_DB_PATH) {
     try {
@@ -417,13 +859,27 @@ function loadOtpRecords() {
 
 let otpRecords = loadOtpRecords();
 
+// Migrate any legacy otpRecords entries once into indexed auth_otp_records table
+try {
+  Object.entries(otpRecords).forEach(([key, rec]) => {
+    if (rec && rec.email && rec.purpose && rec.codeHash) {
+      authStmts.upsertOtp.run(
+        key,
+        rec.email,
+        rec.purpose,
+        rec.salt || '',
+        rec.codeHash,
+        rec.attempts || 0,
+        rec.createdAt || Date.now(),
+        rec.expiresAt || Date.now(),
+        rec.resendAvailableAt || Date.now()
+      );
+    }
+  });
+} catch (e) {}
+
 function persistOtpRecords() {
-  saveSqliteCollection('otpRecords', otpRecords);
-  if (!process.env.DIGIFOX_DB_PATH) {
-    try {
-      fs.writeFileSync(OTP_STORE_FILE, JSON.stringify(otpRecords, null, 2));
-    } catch (e) { }
-  }
+  // Indexed auth_otp_records table is now primary store; no full JSON blob write needed per OTP call
 }
 
 function hashOtpCode(salt, code) {
@@ -434,41 +890,38 @@ function createOtpRecord(email, purpose, enforceCooldown = false) {
   const normalizedEmail = email.trim().toLowerCase();
   const key = `${purpose}:${normalizedEmail}`;
   const now = Date.now();
-  const existing = otpRecords[key];
+  const existing = authStmts.getOtp.get(key);
 
-  if (enforceCooldown && existing && existing.resendAvailableAt && now < existing.resendAvailableAt) {
-    const waitSeconds = Math.ceil((existing.resendAvailableAt - now) / 1000);
+  if (enforceCooldown && existing && existing.resend_available_at && now < existing.resend_available_at) {
+    const waitSeconds = Math.ceil((existing.resend_available_at - now) / 1000);
     return { cooldown: true, waitSeconds };
   }
 
   const otp = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(12).toString('hex');
-  otpRecords[key] = {
-    email: normalizedEmail,
-    purpose,
-    salt,
-    codeHash: hashOtpCode(salt, otp),
-    attempts: 0,
-    createdAt: now,
-    expiresAt: now + OTP_EXPIRY_MS,
-    resendAvailableAt: now + OTP_RESEND_COOLDOWN_MS
+  const codeHash = hashOtpCode(salt, otp);
+  const expiresAt = now + OTP_EXPIRY_MS;
+  const resendAvailableAt = now + OTP_RESEND_COOLDOWN_MS;
+  authStmts.upsertOtp.run(key, normalizedEmail, purpose, salt, codeHash, 0, now, expiresAt, resendAvailableAt);
+  return {
+    cooldown: false,
+    otp,
+    expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000),
+    resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000)
   };
-  persistOtpRecords();
-  return { cooldown: false, otp, expiresInSeconds: Math.floor(OTP_EXPIRY_MS / 1000), resendAfterSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000) };
 }
 
 function verifyOtpRecord(email, purpose, code) {
   const normalizedEmail = (email || '').trim().toLowerCase();
   const cleanCode = String(code || '').replace(/\s+/g, '').trim();
   const key = `${purpose}:${normalizedEmail}`;
-  const record = otpRecords[key];
+  const record = authStmts.getOtp.get(key);
 
   if (!record) {
     return { ok: false, status: 400, message: 'No active OTP found for this email. Please request a new verification code.' };
   }
-  if (Date.now() > record.expiresAt) {
-    delete otpRecords[key];
-    persistOtpRecords();
+  if (Date.now() > record.expires_at) {
+    authStmts.deleteOtp.run(key);
     return { ok: false, status: 400, message: 'This OTP has expired (10-minute limit). Please request a new verification code.' };
   }
   if (!/^\d{6}$/.test(cleanCode)) {
@@ -476,22 +929,20 @@ function verifyOtpRecord(email, purpose, code) {
   }
 
   const candidateHash = hashOtpCode(record.salt, cleanCode);
-  const valid = crypto.timingSafeEqual(Buffer.from(candidateHash, 'hex'), Buffer.from(record.codeHash, 'hex'));
+  const valid = crypto.timingSafeEqual(Buffer.from(candidateHash, 'hex'), Buffer.from(record.code_hash, 'hex'));
 
   if (!valid) {
-    record.attempts = (record.attempts || 0) + 1;
-    if (record.attempts >= OTP_MAX_ATTEMPTS) {
-      delete otpRecords[key];
-      persistOtpRecords();
+    const nextAttempts = (record.attempts || 0) + 1;
+    if (nextAttempts >= OTP_MAX_ATTEMPTS) {
+      authStmts.deleteOtp.run(key);
       return { ok: false, status: 429, message: 'Maximum OTP attempts exceeded. Please request a fresh verification code.' };
     }
-    persistOtpRecords();
-    const remaining = OTP_MAX_ATTEMPTS - record.attempts;
+    authStmts.incrementOtpAttempts.run(key);
+    const remaining = OTP_MAX_ATTEMPTS - nextAttempts;
     return { ok: false, status: 400, message: `Invalid verification code. ${remaining} attempt${remaining === 1 ? '' : 's'} remaining.` };
   }
 
-  delete otpRecords[key];
-  persistOtpRecords();
+  authStmts.deleteOtp.run(key);
   return { ok: true };
 }
 
@@ -535,6 +986,7 @@ function verifyPasswordResetToken(email, token) {
 }
 
 let users = loadUsers();
+rebuildUserIndexes(users);
 
 // Structured Technical Courses & Interconnections
 const DEFAULT_INTERNSHIPS_SEED = [
@@ -936,7 +1388,7 @@ function getCorsHeaders(req) {
     'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Origin, X-Requested-With',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Origin, X-Requested-With, X-Device-Id',
     'Access-Control-Allow-Credentials': 'true',
     'Access-Control-Max-Age': '3600',
     'X-Content-Type-Options': 'nosniff',
@@ -950,11 +1402,22 @@ function getCorsHeaders(req) {
   return headers;
 }
 
-function sendJson(req, res, statusCode, success, message, data = null) {
-  if (req && ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && statusCode >= 200 && statusCode < 400) {
+function sendJson(req, res, statusCode, success, message, data = null, options = {}) {
+  const isAuthRoute = (req?.url || '').startsWith('/api/v1/auth/');
+  if (
+    !isAuthRoute &&
+    req &&
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    statusCode >= 200 &&
+    statusCode < 400
+  ) {
     persistAllCollections();
   }
-  res.writeHead(statusCode, getCorsHeaders(req));
+  const headers = getCorsHeaders(req);
+  if (Array.isArray(options.cookies) && options.cookies.length > 0) {
+    headers['Set-Cookie'] = options.cookies;
+  }
+  res.writeHead(statusCode, headers);
   res.end(JSON.stringify({
     success,
     message,
@@ -1154,25 +1617,21 @@ const server = http.createServer((req, res) => {
       const email = (parsedBody.email || '').trim().toLowerCase();
       const password = parsedBody.password || '';
       const expectedRole = (parsedBody.expectedRole || '').trim().toUpperCase();
+      const trustDeviceRequested = parsedBody.trustDevice !== false;
 
       if (!email || !password) {
         return sendJson(req, res, 400, false, 'Email and password are required.');
       }
 
-      const user = users.find((u) => u.email.toLowerCase() === email);
+      const user = findUserByEmail(email);
       if (!user || !verifyPassword(password, user.passwordHash)) {
+        recordSecurityEvent('LOGIN_FAILED', user || email, req, 'Invalid credentials');
         recordAudit('LOGIN_FAILED', { email, role: 'PUBLIC' }, 'Invalid credentials', req);
         return sendJson(req, res, 401, false, 'Invalid email address or password.');
       }
 
-      if (user.status === 'PENDING_VERIFICATION') {
-        return sendJson(req, res, 403, false, 'Account email verification pending. Please verify the OTP sent to your email.', {
-          requiresOtpVerification: true,
-          email: user.email
-        });
-      }
-
-      if (user.status !== 'ACTIVE') {
+      if (user.status === 'SUSPENDED') {
+        recordSecurityEvent('LOGIN_BLOCKED_SUSPENDED', user, req, 'Suspended user login attempt');
         return sendJson(req, res, 403, false, `Account access restricted (Status: ${user.status}). Contact Corporate Admin.`);
       }
 
@@ -1192,13 +1651,119 @@ const server = http.createServer((req, res) => {
         );
       }
 
-      recordAudit('LOGIN_SUCCESS', user, 'Authenticated via JWT', req);
+      const otpPolicy = evaluateLoginOtpRequirement(user, req);
+      if (otpPolicy.blocked) {
+        recordSecurityEvent('BRUTE_FORCE_LOCKOUT', user, req, 'Exceeded failed login attempt threshold');
+        recordAudit('BRUTE_FORCE_LOCKOUT', user, 'Login temporarily throttled due to excessive failed attempts', req);
+        return sendJson(req, res, 429, false, 'Too many failed sign-in attempts detected. Please wait 15 minutes or recover your password.');
+      }
+
+      if (otpPolicy.required) {
+        const otpTicket = createOtpRecord(user.email, otpPolicy.purpose, false);
+        const challengeToken = signLoginChallengeToken(user, otpPolicy.purpose, otpPolicy.reason);
+        const ip = extractClientIp(req);
+        const ua = extractUserAgent(req);
+
+        recordSecurityEvent('LOGIN_OTP_CHALLENGE', user, req, `Purpose=${otpPolicy.purpose}, Reason=${otpPolicy.reason}`);
+        recordAudit('LOGIN_OTP_CHALLENGE', user, `Dispatched ${otpPolicy.purpose} OTP (${otpPolicy.reason})`, req);
+
+        const mailPromise =
+          otpPolicy.purpose === 'ACCOUNT_VERIFY'
+            ? sendAccountVerificationOtpEmail({
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                otp: otpTicket.otp,
+                expiresInMinutes: 10,
+                organizationOrCollege: user.organizationOrCollege
+              })
+            : sendLoginChallengeOtpEmail({
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                otp: otpTicket.otp,
+                expiresInMinutes: 10,
+                reason: otpPolicy.reason,
+                ipAddress: ip,
+                deviceLabel: ua
+              });
+
+        const msgByReason = {
+          FIRST_LOGIN_VERIFY: `First-login security check: Enter the 6-digit verification OTP sent to ${user.email} to proceed to mandatory password setup and activation.`,
+          ACCOUNT_VERIFY: `Account email verification pending. Enter the 6-digit OTP sent to ${user.email}.`,
+          REVOKED_DEVICE: `This device trust was revoked. Enter the 6-digit verification OTP sent to ${user.email} to re-verify.`,
+          SUSPICIOUS_ACTIVITY: `Unusual sign-in activity detected. Enter the 6-digit security OTP sent to ${user.email}.`,
+          NEW_DEVICE: `New device detected. Enter the 6-digit verification OTP sent to ${user.email} to trust this device.`
+        };
+
+        mailPromise.then((mailRes) => {
+          return sendJson(
+            req,
+            res,
+            403,
+            false,
+            mailRes.sent
+              ? msgByReason[otpPolicy.reason] || msgByReason.NEW_DEVICE
+              : `Verification OTP required (${otpPolicy.reason}), but SMTP failed to deliver OTP (${mailRes.error}).`,
+            {
+              requiresOtpVerification: true,
+              otpPurpose: otpPolicy.purpose,
+              reason: otpPolicy.reason,
+              requiresPasswordChangeAfterOtp: Boolean(user.mustChangePassword),
+              challengeToken,
+              email: user.email,
+              role: user.role,
+              emailDispatched: Boolean(mailRes.sent),
+              smtpError: mailRes.error || null,
+              expiresInSeconds: otpTicket.expiresInSeconds,
+              resendAfterSeconds: otpTicket.resendAfterSeconds
+            }
+          );
+        });
+        return;
+      }
+
+      if (user.status === 'PENDING_ACTIVATION' && user.mustChangePassword) {
+        const sessionId = createAuthSession(user, req);
+        const safe = sanitizeUser(user);
+        recordSecurityEvent('LOGIN_PENDING_ACTIVATION', user, req, 'Authenticated for mandatory password change');
+        return sendJson(req, res, 200, true, 'First-login password setup required before accessing dashboard.', {
+          token: signJwtToken(user, sessionId),
+          sessionId,
+          type: 'Bearer',
+          ...safe
+        });
+      }
+
+      if (user.status !== 'ACTIVE') {
+        return sendJson(req, res, 403, false, `Account access restricted (Status: ${user.status}). Contact Corporate Admin.`);
+      }
+
+      const sessionId = createAuthSession(user, req);
+      const cookies = [];
+      if (trustDeviceRequested && otpPolicy.deviceCheck?.status !== 'VALID') {
+        const { rawToken } = issueTrustedDevice(user, req);
+        cookies.push(buildTrustedDeviceCookieHeader(rawToken, req));
+      }
+
+      recordSecurityEvent('LOGIN_SUCCESS', user, req, `Reason=${otpPolicy.reason}`);
+      recordAudit('LOGIN_SUCCESS', user, `Authenticated via JWT (${otpPolicy.reason})`, req);
       const safe = sanitizeUser(user);
-      return sendJson(req, res, 200, true, 'Authentication and role authorization successful', {
-        token: signJwtToken(user),
-        type: 'Bearer',
-        ...safe
-      });
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        'Authentication and role authorization successful',
+        {
+          token: signJwtToken(user, sessionId),
+          sessionId,
+          type: 'Bearer',
+          trustedDeviceActive: true,
+          ...safe
+        },
+        cookies.length > 0 ? { cookies } : {}
+      );
     }
 
     // =======================================================================
@@ -1270,8 +1835,9 @@ const server = http.createServer((req, res) => {
       if (!currentPassword || !verifyPassword(currentPassword, currentUser.passwordHash)) {
         return sendJson(req, res, 400, false, 'Current password is incorrect. Please check and try again.');
       }
-      if (!newPassword || newPassword.length < 8) {
-        return sendJson(req, res, 400, false, 'New password must be at least 8 characters long.');
+      const pwdErr = validateStrongPassword(newPassword);
+      if (pwdErr) {
+        return sendJson(req, res, 400, false, pwdErr);
       }
       if (newPassword === currentPassword) {
         return sendJson(req, res, 400, false, 'Please choose a new password different from your temporary password.');
@@ -1280,19 +1846,58 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 400, false, 'New password and Confirm Password do not match.');
       }
 
+      const wasActivationPending = Boolean(currentUser.mustChangePassword) || currentUser.status !== 'ACTIVE';
       currentUser.passwordHash = hashPassword(newPassword);
       currentUser.mustChangePassword = false;
+      currentUser.firstLoginOtpPending = false;
+      currentUser.status = 'ACTIVE';
+      currentUser.emailVerified = true;
+      currentUser.verifiedAt = currentUser.verifiedAt || new Date().toISOString();
+      currentUser.activatedAt = currentUser.activatedAt || new Date().toISOString();
       currentUser.passwordUpdatedByUser = true;
       currentUser.passwordUpdatedAt = new Date().toISOString();
       persistCustomUsers(users);
-      recordAudit('FIRST_LOGIN_PASSWORD_UPDATED', currentUser, 'User changed temporary password to permanent password', req);
+
+      // Revoke prior temporary/old sessions and issue fresh active session + 30-day trusted device cookie
+      revokeUserSessions(currentUser.id, 'PASSWORD_CHANGED');
+      const sessionId = createAuthSession(currentUser, req);
+      const { rawToken } = issueTrustedDevice(currentUser, req);
+      const cookies = [buildTrustedDeviceCookieHeader(rawToken, req)];
+
+      recordSecurityEvent(
+        wasActivationPending ? 'ACCOUNT_ACTIVATED_PASSWORD_CHANGED' : 'PASSWORD_CHANGED',
+        currentUser,
+        req,
+        'Permanent password set and prior sessions rotated'
+      );
+      recordAudit(
+        wasActivationPending ? 'ACCOUNT_ACTIVATED_PASSWORD_CHANGED' : 'FIRST_LOGIN_PASSWORD_UPDATED',
+        currentUser,
+        'User changed temporary password to permanent password and activated portal access',
+        req
+      );
+      void queueMailAsync({
+        to: currentUser.email,
+        subject: 'DIGIFOX NEO — Password Updated & Account Active',
+        text: `Hello ${currentUser.name},\n\nYour password has been updated and your ${currentUser.role} portal access is now active.\n\nDIGIFOX NEO TECHNOLOGIES`,
+        html: `<p>Hello <strong>${currentUser.name}</strong>,</p><p>Your permanent password has been saved and your DIGIFOX NEO portal access is now active.</p>`
+      });
       void sendPasswordResetSuccessEmail({ name: currentUser.name, email: currentUser.email, role: currentUser.role });
 
-      return sendJson(req, res, 200, true, 'Password updated successfully! Portal responsibilities unlocked.', {
-        token: signJwtToken(currentUser),
-        type: 'Bearer',
-        ...sanitizeUser(currentUser)
-      });
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        'Password updated and account activated! Portal dashboard unlocked.',
+        {
+          token: signJwtToken(currentUser, sessionId),
+          sessionId,
+          type: 'Bearer',
+          ...sanitizeUser(currentUser)
+        },
+        { cookies }
+      );
     }
 
     if (pathname === '/api/v1/auth/me' && req.method === 'PUT') {
@@ -1412,43 +2017,179 @@ const server = http.createServer((req, res) => {
       return;
     }
 
-    if (pathname === '/api/v1/auth/verify-otp' && req.method === 'POST') {
+    if ((pathname === '/api/v1/auth/verify-otp' || pathname === '/api/v1/auth/verify-login-otp') && req.method === 'POST') {
       if (isRateLimited(req, 'verify-otp', 20, 60000)) {
         return sendJson(req, res, 429, false, 'Too many OTP verification attempts. Please wait a minute and try again.');
       }
       const email = (parsedBody.email || '').trim();
       const otp = (parsedBody.otp || '').trim();
+      const purpose = (parsedBody.purpose || (pathname.endsWith('/verify-login-otp') ? 'LOGIN_OTP' : 'ACCOUNT_VERIFY')).trim().toUpperCase();
+      const challengeToken = parsedBody.challengeToken || '';
+      const trustDeviceRequested = parsedBody.trustDevice !== false;
+
       if (!email || !otp) {
         return sendJson(req, res, 400, false, 'Email address and 6-digit OTP are required.');
       }
-      const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      if (!['ACCOUNT_VERIFY', 'FIRST_LOGIN_VERIFY', 'LOGIN_OTP'].includes(purpose)) {
+        return sendJson(req, res, 400, false, 'Unsupported OTP verification purpose.');
+      }
+
+      const user = findUserByEmail(email);
       if (!user) {
         return sendJson(req, res, 404, false, 'No account found for this email address.');
       }
-      if (user.status === 'ACTIVE') {
+      if (user.status === 'SUSPENDED') {
+        return sendJson(req, res, 403, false, 'Account is currently suspended. Contact Corporate Admin.');
+      }
+
+      if (purpose !== 'ACCOUNT_VERIFY') {
+        const challenge = verifyLoginChallengeToken(challengeToken, user.email, purpose);
+        if (!challenge) {
+          return sendJson(req, res, 401, false, 'Verification session expired or invalid. Please sign in again.');
+        }
+      } else if (user.status === 'ACTIVE' && !challengeToken) {
         return sendJson(req, res, 200, true, 'Account email is already verified. You can sign in.', sanitizeUser(user));
       }
-      const check = verifyOtpRecord(user.email, 'ACCOUNT_VERIFY', otp);
+
+      const check = verifyOtpRecord(user.email, purpose, otp);
       if (!check.ok) {
+        recordSecurityEvent('OTP_FAILED', user, req, `Purpose=${purpose}: ${check.message}`);
         return sendJson(req, res, check.status, false, check.message);
       }
 
-      user.status = 'ACTIVE';
-      user.emailVerified = true;
-      user.verifiedAt = new Date().toISOString();
-      persistCustomUsers(users);
-      void sendAccountActivatedEmail({
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        organizationOrCollege: user.organizationOrCollege
-      });
+      if (purpose === 'FIRST_LOGIN_VERIFY') {
+        user.emailVerified = true;
+        user.firstLoginOtpPending = false;
+        user.verifiedAt = user.verifiedAt || new Date().toISOString();
+        user.mustChangePassword = true;
+        user.status = 'PENDING_ACTIVATION';
+        persistCustomUsers(users);
+      } else if (purpose === 'ACCOUNT_VERIFY') {
+        user.status = 'ACTIVE';
+        user.emailVerified = true;
+        user.verifiedAt = new Date().toISOString();
+        persistCustomUsers(users);
+        void sendAccountActivatedEmail({
+          name: user.name,
+          email: user.email,
+          role: user.role,
+          organizationOrCollege: user.organizationOrCollege
+        });
+      }
 
-      return sendJson(req, res, 200, true, 'Email verified successfully! Your account is now active.', {
-        token: signJwtToken(user),
-        type: 'Bearer',
-        ...sanitizeUser(user)
-      });
+      const sessionId = createAuthSession(user, req);
+      const cookies = [];
+      if (trustDeviceRequested) {
+        const { rawToken } = issueTrustedDevice(user, req);
+        cookies.push(buildTrustedDeviceCookieHeader(rawToken, req));
+      }
+
+      recordSecurityEvent('OTP_VERIFIED_SESSION_ISSUED', user, req, `Purpose=${purpose}, TrustedDevice=${trustDeviceRequested}`);
+      recordAudit('OTP_VERIFIED', user, `Verified ${purpose} OTP`, req);
+
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        purpose === 'FIRST_LOGIN_VERIFY'
+          ? 'First-login OTP verified! Set your permanent password to activate your dashboard.'
+          : 'Email OTP verified successfully!',
+        {
+          token: signJwtToken(user, sessionId),
+          sessionId,
+          type: 'Bearer',
+          trustedDeviceActive: trustDeviceRequested,
+          ...sanitizeUser(user)
+        },
+        cookies.length > 0 ? { cookies } : {}
+      );
+    }
+
+    if (pathname === '/api/v1/auth/logout' && req.method === 'POST') {
+      const currentUser = getCurrentUser(req, null, { allowPendingPasswordChange: true });
+      const cookies = [];
+      if (req.authSessionId) {
+        revokeAuthSession(req.authSessionId, 'USER_LOGOUT');
+      }
+      if (parsedBody.revokeDevice === true) {
+        const reqCookies = parseCookies(req);
+        if (reqCookies[TRUSTED_DEVICE_COOKIE]) {
+          try {
+            authStmts.revokeTrustedDevice.run('USER_LOGOUT_REVOKE_DEVICE', sha256Hex(reqCookies[TRUSTED_DEVICE_COOKIE]));
+          } catch (e) {}
+        }
+        cookies.push(buildClearTrustedDeviceCookieHeader(req));
+      }
+      if (currentUser) {
+        recordSecurityEvent('LOGOUT', currentUser, req, parsedBody.revokeDevice ? 'Logged out & revoked device' : 'Logged out');
+        recordAudit('LOGOUT', currentUser, 'Session terminated via /auth/logout', req);
+      }
+      return sendJson(req, res, 200, true, 'Signed out securely.', null, cookies.length > 0 ? { cookies } : {});
+    }
+
+    if (pathname === '/api/v1/auth/sessions' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, [], { allowPendingPasswordChange: true });
+      if (!currentUser) return;
+      const sessions = authStmts.listUserSessions.all(currentUser.id).map((s) => ({
+        sessionId: s.session_id,
+        current: s.session_id === req.authSessionId,
+        ipAddress: s.ip_address,
+        userAgent: s.user_agent,
+        isRevoked: Boolean(s.is_revoked),
+        revokedReason: s.revoked_reason,
+        createdAt: new Date(s.created_at).toISOString(),
+        lastSeenAt: new Date(s.last_seen_at).toISOString(),
+        expiresAt: new Date(s.expires_at).toISOString()
+      }));
+      const devices = authStmts.listUserTrustedDevices.all(currentUser.id).map((d) => ({
+        deviceId: d.device_id,
+        ipAddress: d.ip_address,
+        userAgent: d.user_agent,
+        isRevoked: Boolean(d.is_revoked),
+        revokedReason: d.revoked_reason,
+        createdAt: new Date(d.created_at).toISOString(),
+        lastUsedAt: new Date(d.last_used_at).toISOString(),
+        expiresAt: new Date(d.expires_at).toISOString()
+      }));
+      return sendJson(req, res, 200, true, 'Active sessions and trusted devices retrieved', { sessions, devices });
+    }
+
+    if (pathname === '/api/v1/auth/sessions/revoke-all' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, [], { allowPendingPasswordChange: true });
+      if (!currentUser) return;
+      revokeUserSessions(currentUser.id, 'USER_REVOKED_ALL');
+      revokeUserTrustedDevices(currentUser.id, 'USER_REVOKED_ALL');
+      recordSecurityEvent('SESSIONS_AND_DEVICES_REVOKED', currentUser, req, 'User revoked all sessions and trusted devices');
+      recordAudit('SESSIONS_REVOKED', currentUser, 'Revoked all active sessions and trusted devices', req);
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        'All active sessions and trusted devices revoked. Re-authentication with OTP will be required.',
+        null,
+        { cookies: [buildClearTrustedDeviceCookieHeader(req)] }
+      );
+    }
+
+    if (pathname === '/api/v1/auth/devices/revoke' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, [], { allowPendingPasswordChange: true });
+      if (!currentUser) return;
+      const deviceId = String(parsedBody.deviceId || '').trim();
+      const cookies = [];
+      if (deviceId) {
+        authStmts.revokeTrustedDevicePrefix.run('USER_REVOKED_DEVICE', currentUser.id, `${deviceId}%`);
+      } else {
+        const reqCookies = parseCookies(req);
+        if (reqCookies[TRUSTED_DEVICE_COOKIE]) {
+          authStmts.revokeTrustedDevice.run('USER_REVOKED_DEVICE', sha256Hex(reqCookies[TRUSTED_DEVICE_COOKIE]));
+        }
+        cookies.push(buildClearTrustedDeviceCookieHeader(req));
+      }
+      recordSecurityEvent('TRUSTED_DEVICE_REVOKED', currentUser, req, deviceId ? `Device=${deviceId}` : 'Current device revoked');
+      recordAudit('TRUSTED_DEVICE_REVOKED', currentUser, 'Revoked trusted device cookie', req);
+      return sendJson(req, res, 200, true, 'Trusted device revoked. OTP will be required on next sign-in.', null, cookies.length > 0 ? { cookies } : {});
     }
 
     if (pathname === '/api/v1/auth/resend-otp' && req.method === 'POST') {
@@ -1457,10 +2198,10 @@ const server = http.createServer((req, res) => {
       }
       const email = (parsedBody.email || '').trim();
       const purpose = (parsedBody.purpose || 'ACCOUNT_VERIFY').trim().toUpperCase();
-      if (!email || !['ACCOUNT_VERIFY', 'PASSWORD_RESET'].includes(purpose)) {
+      if (!email || !['ACCOUNT_VERIFY', 'PASSWORD_RESET', 'FIRST_LOGIN_VERIFY', 'LOGIN_OTP'].includes(purpose)) {
         return sendJson(req, res, 400, false, 'Valid email and OTP purpose are required.');
       }
-      const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      const user = findUserByEmail(email);
       if (!user) {
         return sendJson(req, res, 404, false, 'No registered account found for this email address.');
       }
@@ -1476,9 +2217,21 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 429, false, `Please wait ${otpTicket.waitSeconds}s before requesting another OTP.`);
       }
 
-      const senderPromise = purpose === 'PASSWORD_RESET'
-        ? sendPasswordResetOtpEmail({ name: user.name, email: user.email, role: user.role, otp: otpTicket.otp, expiresInMinutes: 10 })
-        : sendAccountVerificationOtpEmail({ name: user.name, email: user.email, role: user.role, otp: otpTicket.otp, expiresInMinutes: 10, organizationOrCollege: user.organizationOrCollege });
+      const senderPromise =
+        purpose === 'PASSWORD_RESET'
+          ? sendPasswordResetOtpEmail({ name: user.name, email: user.email, role: user.role, otp: otpTicket.otp, expiresInMinutes: 10 })
+          : purpose === 'FIRST_LOGIN_VERIFY' || purpose === 'LOGIN_OTP'
+            ? sendLoginChallengeOtpEmail({
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                otp: otpTicket.otp,
+                expiresInMinutes: 10,
+                reason: purpose === 'FIRST_LOGIN_VERIFY' ? 'FIRST_LOGIN_VERIFY' : 'NEW_DEVICE',
+                ipAddress: extractClientIp(req),
+                deviceLabel: extractUserAgent(req)
+              })
+            : sendAccountVerificationOtpEmail({ name: user.name, email: user.email, role: user.role, otp: otpTicket.otp, expiresInMinutes: 10, organizationOrCollege: user.organizationOrCollege });
 
       senderPromise.then(mailRes => {
         if (!mailRes.sent) {
@@ -1581,8 +2334,9 @@ const server = http.createServer((req, res) => {
       if (!email || !resetToken) {
         return sendJson(req, res, 400, false, 'Email and verified reset session token are required.');
       }
-      if (!newPassword || newPassword.length < 8) {
-        return sendJson(req, res, 400, false, 'New password must be at least 8 characters long.');
+      const pwdErr = validateStrongPassword(newPassword);
+      if (pwdErr) {
+        return sendJson(req, res, 400, false, pwdErr);
       }
       if (newPassword !== confirmPassword) {
         return sendJson(req, res, 400, false, 'Password and Confirm Password do not match.');
@@ -1591,7 +2345,7 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 401, false, 'Password reset session has expired or is invalid. Please request a new OTP.');
       }
 
-      const user = users.find(u => u.email.toLowerCase() === email.toLowerCase());
+      const user = findUserByEmail(email);
       if (!user) {
         return sendJson(req, res, 404, false, 'Account not found.');
       }
@@ -1600,12 +2354,18 @@ const server = http.createServer((req, res) => {
       user.passwordUpdatedByUser = true;
       user.passwordUpdatedAt = new Date().toISOString();
       user.mustChangePassword = false;
-      if (user.status === 'PENDING_VERIFICATION') {
+      user.firstLoginOtpPending = false;
+      if (user.status === 'PENDING_VERIFICATION' || user.status === 'PENDING_ACTIVATION') {
         user.status = 'ACTIVE';
         user.emailVerified = true;
-        user.verifiedAt = new Date().toISOString();
+        user.verifiedAt = user.verifiedAt || new Date().toISOString();
+        user.activatedAt = user.activatedAt || new Date().toISOString();
       }
       persistCustomUsers(users);
+      revokeUserSessions(user.id, 'PASSWORD_RESET');
+      revokeUserTrustedDevices(user.id, 'PASSWORD_RESET');
+      recordSecurityEvent('PASSWORD_RESET_COMPLETED', user, req, 'Revoked existing sessions and trusted devices after password reset');
+      recordAudit('PASSWORD_RESET_COMPLETED', user, 'Completed OTP-verified password reset and revoked prior sessions', req);
       void sendPasswordResetSuccessEmail({ name: user.name, email: user.email, role: user.role });
 
       return sendJson(req, res, 200, true, 'Password reset successful! You can now sign in with your new password.', {
@@ -2709,7 +3469,7 @@ const server = http.createServer((req, res) => {
         }
       });
 
-      saveSqliteCollection('users', users);
+      persistCustomUsers(users);
       saveSqliteCollection('enrollments', enrollments);
       recordAudit('TEACHER_STUDENT_PROFILE_UPDATED', currentUser, `Updated student profile #${targetId} (${targetUser.email})`, req);
       return sendJson(req, res, 200, true, `Student profile updated for ${targetUser.name}`, sanitizeUser(targetUser));
@@ -2735,6 +3495,8 @@ const server = http.createServer((req, res) => {
       }
 
       const [removed] = users.splice(idx, 1);
+      revokeUserSessions(removed.id, 'USER_DELETED');
+      revokeUserTrustedDevices(removed.id, 'USER_DELETED');
       deletedUsersArchive = deletedUsersArchive.filter(entry => entry.deletedUser?.id !== removed.id);
       deletedUsersArchive.unshift({
         deletedUser: removed,
@@ -3701,20 +4463,21 @@ const server = http.createServer((req, res) => {
       const rawPassword = parsedBody.password || '';
       const role = (parsedBody.role || '').trim().toUpperCase();
       const allowedRoleList = ['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR', 'ROLE_STUDENT'];
-      const otpVerificationFirst = role === 'ROLE_EVALUATOR' && (Boolean(parsedBody.otpVerificationFirst) || !rawPassword);
+      const isFacultyProvision = role === 'ROLE_TEACHER' || role === 'ROLE_EVALUATOR';
+      const autoGenerated = isFacultyProvision && (!rawPassword || Boolean(parsedBody.autoGeneratePassword));
 
-      if (!name || !email || !allowedRoleList.includes(role) || (!otpVerificationFirst && rawPassword.length < 8)) {
+      if (!name || !email || !allowedRoleList.includes(role) || (!isFacultyProvision && rawPassword.length < 8) || (isFacultyProvision && rawPassword && rawPassword.length < 8)) {
         return sendJson(
           req,
           res,
           400,
           false,
-          otpVerificationFirst
-            ? 'Valid name, email, and valid role are required.'
+          isFacultyProvision
+            ? 'Valid name, registered email, and role are required.'
             : 'Valid name, email, 8+ char password, and valid role are required.'
         );
       }
-      if (users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+      if (findUserByEmail(email)) {
         return sendJson(req, res, 400, false, 'An account with this email already exists.');
       }
 
@@ -3726,16 +4489,18 @@ const server = http.createServer((req, res) => {
       const orgValue = assignedCollege && (!parsedBody.organizationOrCollege || parsedBody.organizationOrCollege.trim() === 'DIGIFOX NEO TECHNOLOGIES')
         ? assignedCollege
         : (parsedBody.organizationOrCollege || assignedCollege || 'DIGIFOX NEO TECHNOLOGIES').trim();
-      const initialSecret = otpVerificationFirst ? generateStrongRandomPassword(18) : rawPassword;
+      const generatedPassword = autoGenerated ? generateStrongRandomPassword(14) : rawPassword;
+      const enforceFirstLogin = isFacultyProvision;
       const created = {
         id: maxId + 1,
         name,
         email,
-        passwordHash: hashPassword(initialSecret),
+        passwordHash: hashPassword(generatedPassword),
         role,
         status: 'PENDING_VERIFICATION',
         emailVerified: false,
-        mustChangePassword: otpVerificationFirst,
+        firstLoginOtpPending: enforceFirstLogin,
+        mustChangePassword: enforceFirstLogin,
         phone: (parsedBody.phone || '').trim(),
         organizationOrCollege: orgValue,
         assignedCollege: role === 'ROLE_EVALUATOR' ? (assignedCollege || orgValue) : assignedCollege,
@@ -3749,51 +4514,27 @@ const server = http.createServer((req, res) => {
       };
       users.push(created);
       persistCustomUsers(users);
-      recordAudit('USER_PROVISIONED', currentUser, `Created ${role} account for ${email}${otpVerificationFirst ? ' (OTP verification pending)' : ''}`, req);
-      const otpTicket = createOtpRecord(created.email, 'ACCOUNT_VERIFY', false);
-
-      if (otpVerificationFirst) {
-        sendAccountVerificationOtpEmail({
-          name: created.name,
-          email: created.email,
-          role: created.role,
-          otp: otpTicket.otp,
-          expiresInMinutes: 10,
-          organizationOrCollege: created.assignedCollege || created.organizationOrCollege
-        }).then(mailRes => {
-          return sendJson(
-            req,
-            res,
-            200,
-            true,
-            mailRes.sent
-              ? `Evaluator account created for ${email}. Verification OTP sent to ${email}. Enter the OTP provided by the evaluator to issue login credentials.`
-              : `Evaluator account created for ${email}, but SMTP failed to deliver OTP: ${mailRes.error}`,
-            {
-              ...sanitizeUser(created),
-              requiresAdminOtpVerification: true,
-              requiresOtpVerification: true,
-              credentialsEmailed: false,
-              emailDispatched: mailRes.sent,
-              smtpError: mailRes.error || null
-            }
-          );
-        });
-        return;
-      }
+      recordSecurityEvent('USER_PROVISIONED', created, req, `Created by ${currentUser.email}; autoGenerated=${autoGenerated}`);
+      recordAudit(
+        'USER_PROVISIONED',
+        currentUser,
+        `Created ${role} account for ${email} (credentials dispatched without OTP; first-login OTP + password change enforced)`,
+        req
+      );
 
       const assignedCourseTitles = assignedCourseIds
         .map(cid => internships.find(c => c.id === cid)?.title)
         .filter(Boolean);
+
+      // Dispatch credentials email with registered email + generated strong password (NO OTP included)
       sendProvisionedCredentialsEmail({
         name: created.name,
         email: created.email,
-        password: rawPassword,
+        password: generatedPassword,
         role: created.role,
-        otp: otpTicket.otp,
-        expiresInMinutes: 10,
-        organizationOrCollege: created.organizationOrCollege,
-        assignedCourseTitles
+        organizationOrCollege: created.assignedCollege || created.organizationOrCollege,
+        assignedCourseTitles,
+        requirePasswordChange: enforceFirstLogin
       }).then(mailRes => {
         return sendJson(
           req,
@@ -3801,11 +4542,12 @@ const server = http.createServer((req, res) => {
           200,
           true,
           mailRes.sent
-            ? `Authorized ${role} account created for ${email}. Login credentials & OTP sent to ${email}.`
-            : `Authorized ${role} account created for ${email} (PENDING_VERIFICATION), but SMTP failed to send credentials: ${mailRes.error}`,
+            ? `${role === 'ROLE_TEACHER' ? 'Teacher' : role === 'ROLE_EVALUATOR' ? 'Evaluator' : 'User'} account created for ${email}. Login credentials (generated strong password, no OTP) sent to ${email}. First-login OTP & password setup will trigger on initial sign-in.`
+            : `Account created for ${email} (PENDING_VERIFICATION), but SMTP failed to send credentials: ${mailRes.error}`,
           {
             ...sanitizeUser(created),
-            requiresOtpVerification: true,
+            autoGeneratedPassword: autoGenerated,
+            firstLoginOtpEnforced: enforceFirstLogin,
             credentialsEmailed: mailRes.sent,
             emailDispatched: mailRes.sent,
             smtpError: mailRes.error || null
@@ -3968,13 +4710,38 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/revoke-sessions') && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const parts = pathname.split('/');
+      const targetId = parseInt(parts[parts.length - 2], 10);
+      const targetUser = findUserById(targetId);
+      if (!targetUser) {
+        return sendJson(req, res, 404, false, 'User account not found.');
+      }
+
+      revokeUserSessions(targetUser.id, `ADMIN_REVOKED:${currentUser.email}`);
+      revokeUserTrustedDevices(targetUser.id, `ADMIN_REVOKED:${currentUser.email}`);
+      recordSecurityEvent('ADMIN_REVOKED_SESSIONS', targetUser, req, `Admin ${currentUser.email} revoked sessions & trusted devices`);
+      recordAudit('ADMIN_REVOKED_SESSIONS', currentUser, `Revoked active sessions & trusted devices for ${targetUser.email}`, req);
+      return sendJson(
+        req,
+        res,
+        200,
+        true,
+        `All active sessions and trusted devices revoked for ${targetUser.email}. OTP will be required on their next sign-in.`,
+        { userId: targetUser.id, email: targetUser.email }
+      );
+    }
+
     if (pathname.startsWith('/api/v1/admin/users/') && pathname.endsWith('/status') && req.method === 'PATCH') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
 
       const parts = pathname.split('/');
       const targetId = parseInt(parts[parts.length - 2], 10);
-      const targetUser = users.find(u => u.id === targetId);
+      const targetUser = findUserById(targetId);
       if (!targetUser) {
         return sendJson(req, res, 404, false, 'User account not found.');
       }
@@ -3988,9 +4755,16 @@ const server = http.createServer((req, res) => {
       targetUser.status = nextStatus;
       if (nextStatus === 'ACTIVE') {
         targetUser.emailVerified = true;
+        targetUser.firstLoginOtpPending = false;
+        targetUser.mustChangePassword = false;
         targetUser.verifiedAt = targetUser.verifiedAt || new Date().toISOString();
+        targetUser.activatedAt = targetUser.activatedAt || new Date().toISOString();
+      } else {
+        revokeUserSessions(targetUser.id, 'ACCOUNT_SUSPENDED');
+        revokeUserTrustedDevices(targetUser.id, 'ACCOUNT_SUSPENDED');
       }
       persistCustomUsers(users);
+      recordSecurityEvent('USER_STATUS_UPDATED', targetUser, req, `Status=${nextStatus} by ${currentUser.email}`);
       recordAudit('USER_STATUS_UPDATED', currentUser, `${targetUser.email} -> ${nextStatus}`, req);
       return sendJson(req, res, 200, true, `User #${targetId} status updated to ${nextStatus}`, sanitizeUser(targetUser));
     }
@@ -4014,6 +4788,8 @@ const server = http.createServer((req, res) => {
       }
       targetUser.role = nextRole;
       persistCustomUsers(users);
+      revokeUserSessions(targetUser.id, `ROLE_CHANGED:${nextRole}`);
+      recordSecurityEvent('USER_ROLE_UPDATED', targetUser, req, `Role=${nextRole} by ${currentUser.email}`);
       recordAudit('USER_ROLE_UPDATED', currentUser, `${targetUser.email} -> ${nextRole}`, req);
       return sendJson(req, res, 200, true, `User #${targetId} reassigned to ${nextRole}`, sanitizeUser(targetUser));
     }
@@ -4091,6 +4867,7 @@ const server = http.createServer((req, res) => {
       !pathname.endsWith('/status') &&
       !pathname.endsWith('/role') &&
       !pathname.endsWith('/resend-otp') &&
+      !pathname.endsWith('/revoke-sessions') &&
       !pathname.endsWith('/profile') &&
       req.method === 'PUT'
     ) {
@@ -4134,6 +4911,7 @@ const server = http.createServer((req, res) => {
       !pathname.endsWith('/status') &&
       !pathname.endsWith('/role') &&
       !pathname.endsWith('/resend-otp') &&
+      !pathname.endsWith('/revoke-sessions') &&
       !pathname.endsWith('/profile') &&
       req.method === 'DELETE'
     ) {
@@ -4149,6 +4927,8 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 404, false, 'User account not found.');
       }
       const [removed] = users.splice(idx, 1);
+      revokeUserSessions(removed.id, 'USER_DELETED');
+      revokeUserTrustedDevices(removed.id, 'USER_DELETED');
       deletedUsersArchive = deletedUsersArchive.filter(entry => entry.deletedUser?.id !== removed.id);
       deletedUsersArchive.unshift({
         deletedUser: removed,

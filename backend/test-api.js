@@ -8,6 +8,7 @@
 const assert = require('assert');
 const { spawn } = require('child_process');
 const fs = require('fs');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 
@@ -19,7 +20,99 @@ const ROOT_URL = `http://127.0.0.1:${TEST_PORT}/`;
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'digifox-backend-test-'));
 const tempDbPath = path.join(tempDir, 'test-portal.sqlite');
 
-function spawnBackend() {
+function startLocalSmtpCapture() {
+  const capturedEmails = [];
+  const server = net.createServer((socket) => {
+    let buffer = '';
+    let inData = false;
+    let dataBuf = '';
+    let currentTo = '';
+    let authStep = 0;
+    socket.on('error', () => {});
+    socket.write('220 localhost ESMTP DigifoxTest\r\n');
+    socket.on('data', (chunk) => {
+      buffer += chunk.toString('utf8');
+      if (inData) {
+        dataBuf += buffer;
+        buffer = '';
+        const endIdx = dataBuf.indexOf('\r\n.\r\n');
+        if (endIdx !== -1) {
+          const rawMsg = dataBuf.slice(0, endIdx);
+          inData = false;
+          dataBuf = '';
+          const subjMatch = rawMsg.match(/^Subject:\s*(.+)$/im);
+          capturedEmails.push({
+            to: currentTo,
+            subject: subjMatch ? subjMatch[1].trim() : '',
+            raw: rawMsg
+          });
+          socket.write('250 2.0.0 OK queued\r\n');
+        }
+        return;
+      }
+      while (buffer.includes('\r\n')) {
+        const idx = buffer.indexOf('\r\n');
+        const line = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        const upper = line.toUpperCase();
+        if (authStep === 1) {
+          authStep = 2;
+          socket.write('334 UGFzc3dvcmQ6\r\n');
+        } else if (authStep === 2) {
+          authStep = 0;
+          socket.write('235 2.7.0 Authentication successful\r\n');
+        } else if (upper.startsWith('EHLO') || upper.startsWith('HELO')) {
+          socket.write('250-localhost\r\n250 AUTH PLAIN LOGIN\r\n');
+        } else if (upper.startsWith('AUTH LOGIN')) {
+          authStep = 1;
+          socket.write('334 VXNlcm5hbWU6\r\n');
+        } else if (upper.startsWith('AUTH PLAIN')) {
+          socket.write('235 2.7.0 Authentication successful\r\n');
+        } else if (upper.startsWith('MAIL FROM')) {
+          socket.write('250 2.1.0 OK\r\n');
+        } else if (upper.startsWith('RCPT TO')) {
+          const m = line.match(/<([^>]+)>/);
+          currentTo = m ? m[1].toLowerCase() : '';
+          socket.write('250 2.1.5 OK\r\n');
+        } else if (upper === 'DATA') {
+          inData = true;
+          socket.write('354 End data with <CR><LF>.<CR><LF>\r\n');
+          if (buffer) {
+            dataBuf += buffer;
+            buffer = '';
+            const endIdx = dataBuf.indexOf('\r\n.\r\n');
+            if (endIdx !== -1) {
+              const rawMsg = dataBuf.slice(0, endIdx);
+              inData = false;
+              dataBuf = '';
+              const subjMatch = rawMsg.match(/^Subject:\s*(.+)$/im);
+              capturedEmails.push({
+                to: currentTo,
+                subject: subjMatch ? subjMatch[1].trim() : '',
+                raw: rawMsg
+              });
+              socket.write('250 2.0.0 OK queued\r\n');
+            }
+          }
+          break;
+        } else if (upper.startsWith('QUIT')) {
+          socket.write('221 Bye\r\n');
+          socket.end();
+        } else {
+          socket.write('250 OK\r\n');
+        }
+      }
+    });
+  });
+
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      resolve({ server, port: server.address().port, capturedEmails });
+    });
+  });
+}
+
+function spawnBackend(extraEnv = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(process.execPath, [SERVER_ENTRY], {
       cwd: __dirname,
@@ -31,7 +124,8 @@ function spawnBackend() {
         DIGIFOX_ADMIN_PASSWORD: 'AdminTestPass@2026',
         JWT_SECRET: 'test-jwt-secret-key-for-ci',
         SMTP_USER: '',
-        SMTP_PASS: ''
+        SMTP_PASS: '',
+        ...extraEnv
       },
       stdio: ['ignore', 'pipe', 'pipe']
     });
@@ -78,8 +172,8 @@ function stopBackend(child) {
   });
 }
 
-async function rawReq(fullUrl, method = 'GET', body = null, token = null) {
-  const headers = { 'Content-Type': 'application/json' };
+async function rawReq(fullUrl, method = 'GET', body = null, token = null, extraHeaders = {}) {
+  const headers = { 'Content-Type': 'application/json', ...extraHeaders };
   if (token) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(fullUrl, {
     method,
@@ -87,11 +181,27 @@ async function rawReq(fullUrl, method = 'GET', body = null, token = null) {
     body: body !== null ? JSON.stringify(body) : undefined
   });
   const json = await res.json();
-  return { status: res.status, headers: res.headers, json };
+  const setCookie = typeof res.headers.getSetCookie === 'function'
+    ? res.headers.getSetCookie()
+    : (res.headers.get('set-cookie') ? [res.headers.get('set-cookie')] : []);
+  return { status: res.status, headers: res.headers, setCookie, json };
 }
 
-function apiReq(method, endpoint, body = null, token = null) {
-  return rawReq(`${BASE_URL}${endpoint}`, method, body, token);
+function apiReq(method, endpoint, body = null, token = null, extraHeaders = {}) {
+  return rawReq(`${BASE_URL}${endpoint}`, method, body, token, extraHeaders);
+}
+
+function extractCookiePair(setCookies, name = 'digifox_td') {
+  for (const raw of setCookies || []) {
+    const m = String(raw).match(new RegExp(`${name}=([^;]+)`));
+    if (m) return `${name}=${m[1]}`;
+  }
+  return '';
+}
+
+function decodeEmailBody(raw) {
+  const normalized = String(raw || '').replace(/=\r?\n/g, '');
+  return normalized.replace(/=([0-9A-F]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
 
 async function run() {
@@ -109,6 +219,8 @@ async function run() {
 
   let server1 = null;
   let server2 = null;
+  let server3 = null;
+  let smtpServer = null;
 
   try {
     console.log('\n[Phase 1: Gateway, Security Headers & Public Endpoint Checks]');
@@ -539,10 +651,316 @@ async function run() {
     const auditAfter = await apiReq('GET', '/admin/audit-logs?limit=20', null, adminToken2);
     check(auditAfter.status === 200 && auditAfter.json.data.length >= 6, 'Audit logs persisted across restart');
 
+    console.log('\n[Phase 4: Optimized Auth, 30-Day Trusted Device Cookie, First-Login Teacher/Evaluator, Revocation & Concurrency]');
+    await stopBackend(server2);
+    server2 = null;
+    const smtpCap = await startLocalSmtpCapture();
+    smtpServer = smtpCap.server;
+
+    server3 = await spawnBackend({
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: String(smtpCap.port),
+      SMTP_SECURE: 'false',
+      SMTP_USER: 'mailer@digifox.local',
+      SMTP_PASS: 'test-smtp-pass',
+      DIGIFOX_ENFORCE_DEVICE_OTP: 'true'
+    });
+
+    const latestEmailFor = (email) =>
+      [...smtpCap.capturedEmails].reverse().find((m) => m.to === email.toLowerCase());
+    const extractOtpFromEmail = (mail) => {
+      const combined = `${mail?.subject || ''}\n${decodeEmailBody(mail?.raw || '')}`;
+      const match =
+        combined.match(/Verification OTP:\s*(\d{6})/i) ||
+        combined.match(/Verification Code[^0-9]*(\d{6})/i) ||
+        combined.match(/VERIFICATION OTP[^0-9]*(\d{6})/i) ||
+        combined.match(/>\s*(\d{6})\s*</) ||
+        combined.match(/\b(\d{6})\b/);
+      return match ? match[1] : '';
+    };
+    const extractGeneratedPwdFromEmail = (mail) => {
+      const decoded = decodeEmailBody(mail?.raw || '');
+      const match = decoded.match(/Generated Password:\s*([^\s<]+)/i);
+      return match ? match[1].trim() : '';
+    };
+
+    // 4A. Admin strict device OTP + 30-day trusted device cookie
+    const adminDevChallenge = await apiReq('POST', '/auth/login', {
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN',
+      trustDevice: true
+    }, null, { 'User-Agent': 'DigifoxAdminBrowser/1.0' });
+    check(
+      adminDevChallenge.status === 403 && adminDevChallenge.json.data?.otpPurpose === 'LOGIN_OTP',
+      'Admin login from new device triggers LOGIN_OTP challenge'
+    );
+    const adminMail = latestEmailFor('digifoxneotech@gmail.com');
+    const adminOtp = extractOtpFromEmail(adminMail);
+    check(adminOtp.length === 6, 'Admin LOGIN_OTP delivered via async SMTP');
+    const adminOtpVerify = await apiReq('POST', '/auth/verify-otp', {
+      email: 'digifoxneotech@gmail.com',
+      otp: adminOtp,
+      purpose: 'LOGIN_OTP',
+      challengeToken: adminDevChallenge.json.data.challengeToken,
+      trustDevice: true
+    }, null, { 'User-Agent': 'DigifoxAdminBrowser/1.0' });
+    const adminCookie = extractCookiePair(adminOtpVerify.setCookie);
+    check(
+      adminOtpVerify.status === 200 &&
+        Boolean(adminOtpVerify.json.data?.token) &&
+        Boolean(adminCookie) &&
+        adminOtpVerify.setCookie.some((c) => c.includes('Max-Age=2592000') && c.includes('HttpOnly')),
+      'Admin verified OTP and received 30-day HttpOnly trusted-device cookie'
+    );
+    const adminTrustedToken = adminOtpVerify.json.data.token;
+
+    // 4B. Student self-registration + email OTP + 30-day trusted device cookie skip + revocation/suspicious OTP
+    const selfRegEmail = 'trusted.student@college.edu';
+    const selfReg = await apiReq('POST', '/auth/register/student', {
+      name: 'Trusted Student',
+      email: selfRegEmail,
+      passwordHash: 'StudentTrust@2026',
+      organizationOrCollege: 'GITAM University',
+      enrollmentNumber: 'GU2026-888'
+    }, null, { 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    check(selfReg.status === 201 && selfReg.json.data?.emailDispatched === true, 'Student self-registration dispatched OTP email');
+    const stuRegOtp = extractOtpFromEmail(latestEmailFor(selfRegEmail));
+    const stuVerify = await apiReq('POST', '/auth/verify-otp', {
+      email: selfRegEmail,
+      otp: stuRegOtp,
+      purpose: 'ACCOUNT_VERIFY',
+      trustDevice: true
+    }, null, { 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    const stuCookie = extractCookiePair(stuVerify.setCookie);
+    check(stuVerify.status === 200 && Boolean(stuCookie), 'Student verified OTP and received 30-day trusted-device cookie');
+
+    const stuTrustedLogin = await apiReq('POST', '/auth/login', {
+      email: selfRegEmail,
+      password: 'StudentTrust@2026',
+      expectedRole: 'ROLE_STUDENT'
+    }, null, { Cookie: stuCookie, 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    check(stuTrustedLogin.status === 200 && Boolean(stuTrustedLogin.json.data?.token), 'Student skipped OTP on subsequent login using 30-day trusted-device cookie');
+    const stuTrustedToken = stuTrustedLogin.json.data.token;
+
+    const stuNewDeviceLogin = await apiReq('POST', '/auth/login', {
+      email: selfRegEmail,
+      password: 'StudentTrust@2026',
+      expectedRole: 'ROLE_STUDENT'
+    }, null, { 'User-Agent': 'FreshUnknownBrowser/2.0' });
+    check(stuNewDeviceLogin.status === 403 && stuNewDeviceLogin.json.data?.reason === 'NEW_DEVICE', 'Student new device without cookie requires OTP');
+
+    // Revoke student trusted device -> next login with that cookie forces OTP
+    const devRevokeRes = await apiReq('POST', '/auth/devices/revoke', {}, stuTrustedToken, {
+      Cookie: stuCookie,
+      'User-Agent': 'DigifoxStudentBrowser/1.0'
+    });
+    check(devRevokeRes.status === 200, 'Student revoked trusted device');
+    const stuAfterRevokeLogin = await apiReq('POST', '/auth/login', {
+      email: selfRegEmail,
+      password: 'StudentTrust@2026',
+      expectedRole: 'ROLE_STUDENT'
+    }, null, { Cookie: stuCookie, 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    check(stuAfterRevokeLogin.status === 403 && stuAfterRevokeLogin.json.data?.reason === 'REVOKED_DEVICE', 'Revoked device strictly requires OTP on next login');
+
+    // Suspicious activity (3 failed logins) -> forces OTP even on a valid trusted device
+    for (let i = 0; i < 3; i++) {
+      await apiReq('POST', '/auth/login', { email: 'digifoxneotech@gmail.com', password: 'WrongPassword@999' });
+    }
+    const adminSuspiciousLogin = await apiReq('POST', '/auth/login', {
+      email: 'digifoxneotech@gmail.com',
+      password: 'AdminTestPass@2026',
+      expectedRole: 'ROLE_ADMIN'
+    }, null, { Cookie: adminCookie, 'User-Agent': 'DigifoxAdminBrowser/1.0' });
+    check(
+      adminSuspiciousLogin.status === 403 && adminSuspiciousLogin.json.data?.reason === 'SUSPICIOUS_ACTIVITY',
+      'Suspicious failed login attempts force OTP even on trusted device'
+    );
+
+    // 4C. Teacher & Evaluator: Admin-created with auto-generated password, NO OTP in credential email,
+    // first-login generates OTP -> verify OTP -> mandatory password change -> activation before dashboard access
+    const autoTeacherEmail = 'auto.teacher@college.edu';
+    const autoEvalEmail = 'auto.eval@college.edu';
+
+    const provTeacher = await apiReq('POST', '/admin/users', {
+      name: 'Auto Teacher',
+      email: autoTeacherEmail,
+      role: 'ROLE_TEACHER',
+      assignedCourseIds: [1],
+      autoGeneratePassword: true
+    }, adminTrustedToken);
+    check(provTeacher.status === 200 && provTeacher.json.data?.autoGeneratedPassword === true, 'Admin created Teacher with automatic strong password');
+    const teacherCredMail = latestEmailFor(autoTeacherEmail);
+    const teacherGenPwd = extractGeneratedPwdFromEmail(teacherCredMail);
+    check(
+      teacherGenPwd.length >= 12 &&
+        !teacherCredMail.subject.includes('OTP') &&
+        !teacherCredMail.raw.includes('ACTIVATION OTP'),
+      'Teacher credential email includes generated strong password and ZERO OTPs'
+    );
+
+    const provEval = await apiReq('POST', '/admin/users', {
+      name: 'Auto Evaluator',
+      email: autoEvalEmail,
+      role: 'ROLE_EVALUATOR',
+      assignedCollege: 'GITAM University',
+      autoGeneratePassword: true
+    }, adminTrustedToken);
+    check(provEval.status === 200 && provEval.json.data?.autoGeneratedPassword === true, 'Admin created Evaluator with automatic strong password');
+    const evalCredMail = latestEmailFor(autoEvalEmail);
+    const evalGenPwd = extractGeneratedPwdFromEmail(evalCredMail);
+    check(
+      evalGenPwd.length >= 12 &&
+        !evalCredMail.subject.includes('OTP') &&
+        !evalCredMail.raw.includes('ACTIVATION OTP'),
+      'Evaluator credential email includes generated strong password and ZERO OTPs'
+    );
+
+    // First-login Teacher flow
+    const teacherFirstLogin = await apiReq('POST', '/auth/login', {
+      email: autoTeacherEmail,
+      password: teacherGenPwd,
+      expectedRole: 'ROLE_TEACHER'
+    }, null, { 'User-Agent': 'TeacherBrowser/1.0' });
+    check(
+      teacherFirstLogin.status === 403 &&
+        teacherFirstLogin.json.data?.otpPurpose === 'FIRST_LOGIN_VERIFY' &&
+        teacherFirstLogin.json.data?.requiresPasswordChangeAfterOtp === true,
+      'Teacher first login with generated credentials triggers FIRST_LOGIN_VERIFY OTP'
+    );
+    const teacherOtp = extractOtpFromEmail(latestEmailFor(autoTeacherEmail));
+    const teacherOtpVerify = await apiReq('POST', '/auth/verify-otp', {
+      email: autoTeacherEmail,
+      otp: teacherOtp,
+      purpose: 'FIRST_LOGIN_VERIFY',
+      challengeToken: teacherFirstLogin.json.data.challengeToken,
+      trustDevice: true
+    }, null, { 'User-Agent': 'TeacherBrowser/1.0' });
+    check(
+      teacherOtpVerify.status === 200 &&
+        teacherOtpVerify.json.data?.mustChangePassword === true &&
+        teacherOtpVerify.json.data?.status === 'PENDING_ACTIVATION',
+      'Teacher first-login OTP verified; mandatory password change required before activation'
+    );
+    const teacherTempToken = teacherOtpVerify.json.data.token;
+    check(
+      (await apiReq('GET', '/teacher/dashboard', null, teacherTempToken)).status === 403,
+      'Teacher blocked from /teacher/dashboard before mandatory password change & activation'
+    );
+
+    const teacherActivate = await apiReq('POST', '/auth/change-password', {
+      currentPassword: teacherGenPwd,
+      newPassword: 'TeacherPerm@2026',
+      confirmPassword: 'TeacherPerm@2026'
+    }, teacherTempToken, { 'User-Agent': 'TeacherBrowser/1.0' });
+    check(
+      teacherActivate.status === 200 &&
+        teacherActivate.json.data?.status === 'ACTIVE' &&
+        teacherActivate.json.data?.mustChangePassword === false &&
+        Boolean(teacherActivate.json.data?.token),
+      'Teacher changed temporary password and activated account'
+    );
+    check(
+      (await apiReq('GET', '/auth/me', null, teacherTempToken)).status === 401,
+      'Temporary first-login JWT revoked immediately after password change'
+    );
+    check(
+      (await apiReq('GET', '/teacher/dashboard', null, teacherActivate.json.data.token)).status === 200,
+      'Activated Teacher can access /teacher/dashboard'
+    );
+
+    // First-login Evaluator flow
+    const evalFirstLogin = await apiReq('POST', '/auth/login', {
+      email: autoEvalEmail,
+      password: evalGenPwd,
+      expectedRole: 'ROLE_EVALUATOR'
+    }, null, { 'User-Agent': 'EvalBrowser/1.0' });
+    check(
+      evalFirstLogin.status === 403 && evalFirstLogin.json.data?.otpPurpose === 'FIRST_LOGIN_VERIFY',
+      'Evaluator first login with generated credentials triggers FIRST_LOGIN_VERIFY OTP'
+    );
+    const evalOtp = extractOtpFromEmail(latestEmailFor(autoEvalEmail));
+    const evalOtpVerify = await apiReq('POST', '/auth/verify-otp', {
+      email: autoEvalEmail,
+      otp: evalOtp,
+      purpose: 'FIRST_LOGIN_VERIFY',
+      challengeToken: evalFirstLogin.json.data.challengeToken,
+      trustDevice: true
+    }, null, { 'User-Agent': 'EvalBrowser/1.0' });
+    const evalTempToken = evalOtpVerify.json.data.token;
+    check(
+      (await apiReq('GET', '/evaluator/summary', null, evalTempToken)).status === 403,
+      'Evaluator blocked from /evaluator/summary before mandatory password change & activation'
+    );
+    const evalActivate = await apiReq('POST', '/auth/change-password', {
+      currentPassword: evalGenPwd,
+      newPassword: 'EvaluatorPerm@2026',
+      confirmPassword: 'EvaluatorPerm@2026'
+    }, evalTempToken, { 'User-Agent': 'EvalBrowser/1.0' });
+    check(
+      evalActivate.status === 200 && evalActivate.json.data?.status === 'ACTIVE',
+      'Evaluator changed temporary password and activated account'
+    );
+    check(
+      (await apiReq('GET', '/evaluator/summary', null, evalActivate.json.data.token)).status === 200,
+      'Activated Evaluator can access /evaluator/summary'
+    );
+
+    // 4D. Session revocation & Logout invalidation
+    const teacherActiveToken = teacherActivate.json.data.token;
+    const teacherLogout = await apiReq('POST', '/auth/logout', {}, teacherActiveToken);
+    check(teacherLogout.status === 200, 'Teacher signed out cleanly via /auth/logout');
+    check(
+      (await apiReq('GET', '/auth/me', null, teacherActiveToken)).status === 401,
+      'Revoked session JWT immediately rejected with 401'
+    );
+
+    const adminRevokeUser = await apiReq('POST', `/admin/users/${provEval.json.data.id}/revoke-sessions`, {}, adminTrustedToken);
+    check(adminRevokeUser.status === 200, 'Admin revoked Evaluator active sessions and trusted devices');
+    check(
+      (await apiReq('GET', '/evaluator/summary', null, evalActivate.json.data.token)).status === 401,
+      'Admin-revoked Evaluator JWT immediately rejected with 401'
+    );
+
+    // 4E. Concurrency & performance check (25 parallel auth/me + 10 parallel trusted logins)
+    const stuVerifiedOtp2 = extractOtpFromEmail(latestEmailFor(selfRegEmail));
+    const stuReverify = await apiReq('POST', '/auth/verify-otp', {
+      email: selfRegEmail,
+      otp: stuVerifiedOtp2,
+      purpose: 'LOGIN_OTP',
+      challengeToken: stuAfterRevokeLogin.json.data.challengeToken,
+      trustDevice: true
+    }, null, { 'User-Agent': 'DigifoxStudentBrowser/1.0' });
+    const stuCookie2 = extractCookiePair(stuReverify.setCookie);
+    const stuActiveTok = stuReverify.json.data.token;
+
+    const tStart = Date.now();
+    const parallelMe = await Promise.all(
+      Array.from({ length: 25 }, () => apiReq('GET', '/auth/me', null, stuActiveTok))
+    );
+    const parallelLogins = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        apiReq('POST', '/auth/login', {
+          email: selfRegEmail,
+          password: 'StudentTrust@2026',
+          expectedRole: 'ROLE_STUDENT'
+        }, null, { Cookie: stuCookie2, 'User-Agent': 'DigifoxStudentBrowser/1.0' })
+      )
+    );
+    const elapsedMs = Date.now() - tStart;
+    check(
+      parallelMe.every((r) => r.status === 200) && parallelLogins.every((r) => r.status === 200),
+      `Concurrency test passed: 25 /auth/me + 10 trusted logins in ${elapsedMs}ms`
+    );
+
     console.log(`\nALL ${passed} BACKEND E2E, RBAC, SECURITY & PERSISTENCE CHECKS PASSED.`);
   } finally {
     await stopBackend(server1);
     await stopBackend(server2);
+    await stopBackend(server3);
+    if (smtpServer) {
+      try { smtpServer.close(); } catch (e) {}
+    }
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
     } catch (e) {}
