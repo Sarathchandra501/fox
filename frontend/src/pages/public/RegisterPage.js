@@ -851,11 +851,15 @@ const RegisterPage = () => {
                           <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                           <input
                             type="tel"
+                            inputMode="numeric"
+                            maxLength={10}
+                            pattern="[0-9]{10}"
+                            title="Enter exactly 10 digits (0-9 only)"
                             required
                             name="phone"
-                            placeholder="+91 9876543210"
+                            placeholder="9876543210"
                             value={formData.phone}
-                            onChange={handleChange}
+                            onChange={(e) => handleChange({ target: { name: 'phone', value: e.target.value.replace(/\D/g, '').slice(0, 10) } })}
                             className="w-full h-11 pl-10 pr-3.5 bg-[#041221]/80 border border-white/15 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B] focus:ring-2 focus:ring-[#C68A2B]/20 transition"
                           />
                         </div>

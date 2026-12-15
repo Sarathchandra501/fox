@@ -197,7 +197,7 @@ const InternshipCatalogPage = () => {
               onClick={() => setEnrollError('')}
               className="text-red-200 font-semibold hover:underline shrink-0 text-xs"
             >
-              Dismiss
+              Undo
             </button>
           </div>
         )}

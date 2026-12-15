@@ -205,9 +205,13 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               <label className="block text-xs font-bold text-slate-200 mb-1">Phone / WhatsApp</label>
               <input
                 type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                pattern="[0-9]{10}"
+                title="Enter exactly 10 digits (0-9 only)"
                 value={form.phone}
-                onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                placeholder="+91 98765 43210"
+                onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
+                placeholder="9876543210"
                 className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
               />
             </div>

@@ -46,7 +46,13 @@ function unzipEntries(zipBuffer) {
   }
 
   const totalEntries = zipBuffer.readUInt16LE(eocdOffset + 10);
+  if (totalEntries > 100) {
+    throw new Error('Spreadsheet archive exceeds maximum allowed internal entry count.');
+  }
   let cdOffset = zipBuffer.readUInt32LE(eocdOffset + 16);
+  let totalUncompressedBytes = 0;
+  const MAX_ENTRY_BYTES = 10 * 1024 * 1024;
+  const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 
   for (let n = 0; n < totalEntries && cdOffset + 46 <= zipBuffer.length; n++) {
     if (zipBuffer.readUInt32LE(cdOffset) !== 0x02014b50) break;
@@ -65,10 +71,18 @@ function unzipEntries(zipBuffer) {
     const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
     const compressed = zipBuffer.subarray(dataStart, dataStart + compSize);
 
+    let outBuf = null;
     if (method === 0) {
-      entries.set(fileName, compressed);
+      outBuf = compressed;
     } else if (method === 8) {
-      entries.set(fileName, zlib.inflateRawSync(compressed));
+      outBuf = zlib.inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
+    }
+    if (outBuf) {
+      totalUncompressedBytes += outBuf.length;
+      if (totalUncompressedBytes > MAX_TOTAL_BYTES) {
+        throw new Error('Spreadsheet archive exceeds maximum allowed uncompressed size.');
+      }
+      entries.set(fileName, outBuf);
     }
   }
   return entries;
@@ -457,8 +471,8 @@ function buildZipBuffer(fileEntries) {
 function buildSampleStudentsXlsxBuffer(collegeName = 'Andhra University', sampleCourse = 'Enterprise Full Stack Java & Cloud Development') {
   const rows = [
     ['Full Name', 'Email', 'USN / Roll Number', 'Phone', 'College', 'Course Track', 'Academic Year', 'Branch'],
-    ['Aarav Sharma', 'aarav.student@college.edu', '21131A0501', '+91 9876543210', collegeName, sampleCourse, '3rd Year', 'CSE'],
-    ['Priya Nair', 'priya.student@college.edu', '21131A0502', '+91 9876543211', collegeName, sampleCourse, '4th Year', 'IT']
+    ['Aarav Sharma', 'aarav.student@college.edu', '21131A0501', '9876543210', collegeName, sampleCourse, '3rd Year', 'CSE'],
+    ['Priya Nair', 'priya.student@college.edu', '21131A0502', '9876543211', collegeName, sampleCourse, '4th Year', 'IT']
   ];
 
   const rowsXml = rows

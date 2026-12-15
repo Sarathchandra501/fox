@@ -21,7 +21,7 @@ import {
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
-import { hyphenateCode } from '../../utils/formatters';
+import { hyphenateCode, validateSafeDocumentFile } from '../../utils/formatters';
 
 const EvaluatorDashboardPage = () => {
   const { user, setFeatureLock } = useAuth();
@@ -209,6 +209,11 @@ const EvaluatorDashboardPage = () => {
       setErrorMessage('Please select an Excel (.xlsx, .csv, .tsv) student list file first.');
       return;
     }
+    const safetyCheck = validateSafeDocumentFile(excelFile, { excelOnly: true });
+    if (!safetyCheck.valid) {
+      setErrorMessage(safetyCheck.error);
+      return;
+    }
     setErrorMessage('');
     setStatusMessage('');
     setImportingExcel(true);
@@ -241,11 +246,11 @@ const EvaluatorDashboardPage = () => {
     }) || [];
 
   return (
-    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace print:bg-[#041221] print:py-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 print:max-w-none print:px-2">
 
         {/* Official Evaluator Header */}
-        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:bg-[#1F4E5F]">
+        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:bg-[#071c30] print:border-[#C68A2B]/50">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Evaluation & Institutional Audit Console
@@ -316,39 +321,39 @@ const EvaluatorDashboardPage = () => {
 
         {/* Counters Matrix */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Total Students</span>
-            <span className="text-2xl font-extrabold text-white print:text-[#0a3d62] block mt-1">
+            <span className="text-2xl font-extrabold text-white block mt-1">
               {auditData?.totalRegisteredStudents ?? 0}
             </span>
             <span className="text-[10px] text-slate-400 font-medium">Registered Interns</span>
           </div>
 
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/[0.08] shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/[0.08] shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Active Interns</span>
-            <span className="text-2xl font-extrabold text-slate-100 print:text-[#1F4E5F] block mt-1">
+            <span className="text-2xl font-extrabold text-slate-100 block mt-1">
               {auditData?.activeInternshipsCount ?? 0}
             </span>
             <span className="text-[10px] text-emerald-400 font-semibold">Live Daily Logging</span>
           </div>
 
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Completed</span>
-            <span className="text-2xl font-extrabold text-emerald-400 print:text-emerald-700 block mt-1">
+            <span className="text-2xl font-extrabold text-emerald-400 block mt-1">
               {auditData?.totalCompletedInternships ?? 0}
             </span>
             <span className="text-[10px] text-slate-400 font-medium">Credits Awarded</span>
           </div>
 
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Completion Rate</span>
-            <span className="text-2xl font-extrabold text-white print:text-[#0a3d62] block mt-1">
+            <span className="text-2xl font-extrabold text-white block mt-1">
               {auditData?.overallCompletionRate ?? 0}%
             </span>
             <span className="text-[10px] text-emerald-400 font-semibold">Live Audit Metric</span>
           </div>
 
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Verified MOUs</span>
             <span className="text-2xl font-extrabold text-[#e0a648] block mt-1">
               {auditData?.totalInstitutionalMous ?? 0}
@@ -356,7 +361,7 @@ const EvaluatorDashboardPage = () => {
             <span className="text-[10px] text-slate-400 font-medium">Signed & Active</span>
           </div>
 
-          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-white print:text-slate-900">
+          <div className="bg-[#071c30]/75 backdrop-blur-xl p-5 rounded-xl border border-white/15 shadow-lg text-center print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
             <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Open Grievances</span>
             <span className={`text-2xl font-extrabold block mt-1 ${(auditData?.pendingGrievances ?? 0) > 0 ? 'text-amber-300' : 'text-emerald-400'}`}>
               {auditData?.pendingGrievances ?? 0}
@@ -416,10 +421,10 @@ const EvaluatorDashboardPage = () => {
               </div>
             </div>
 
-            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden print:bg-white print:text-slate-900">
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
               <div className="p-6 border-b border-white/10 flex items-center justify-between">
                 <div>
-                  <h2 className="text-lg font-bold text-white print:text-[#0a3d62]">Auditable Student Internship Roster</h2>
+                  <h2 className="text-lg font-bold text-white">Auditable Student Internship Roster</h2>
                   <span className="text-xs text-slate-400">
                     Click Inspect & Evaluate to audit daily Git logs, module completion, and record evaluation remarks
                   </span>
@@ -431,7 +436,7 @@ const EvaluatorDashboardPage = () => {
 
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#041221]/80 text-slate-300 uppercase tracking-wider border-b border-white/10 font-bold print:bg-slate-50 print:text-slate-700">
+                  <thead className="bg-[#041221]/80 text-slate-300 uppercase tracking-wider border-b border-white/10 font-bold print:bg-[#041221] print:text-[#e0a648]">
                     <tr>
                       <th className="py-3.5 px-6">Student Intern</th>
                       <th className="py-3.5 px-6">Affiliated College</th>
@@ -446,7 +451,7 @@ const EvaluatorDashboardPage = () => {
                     {filteredRecords.length > 0 ? (
                       filteredRecords.map((item) => (
                         <tr key={item.enrollmentId} className="hover:bg-white/5 transition-colors">
-                          <td className="py-4 px-6 font-bold text-white print:text-slate-900 whitespace-nowrap">
+                          <td className="py-4 px-6 font-bold text-white whitespace-nowrap">
                             {item.studentName}
                             {item.enrollmentNumber && (
                               <span className="block font-mono text-[10px] text-slate-400 font-normal">

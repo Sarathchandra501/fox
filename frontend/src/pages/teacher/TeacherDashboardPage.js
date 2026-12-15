@@ -30,7 +30,7 @@ import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
-import { hyphenateCode } from '../../utils/formatters';
+import { hyphenateCode, validateSafeDocumentFile } from '../../utils/formatters';
 
 const TeacherDashboardPage = () => {
   const { user, setFeatureLock } = useAuth();
@@ -228,16 +228,26 @@ const TeacherDashboardPage = () => {
     setStatusMessage('');
     try {
       if (editingVideoId) {
-        const payload = {
-          title: videoForm.title,
-          durationLabel: videoForm.durationLabel,
-          moduleId: videoForm.moduleId,
-          description: videoForm.description
-        };
-        if (editingVideoSourceType === 'EXTERNAL_URL') {
-          payload.videoUrl = videoForm.videoUrl;
+        if (videoFile) {
+          const fd = new FormData();
+          fd.append('title', videoForm.title);
+          fd.append('durationLabel', videoForm.durationLabel);
+          fd.append('moduleId', videoForm.moduleId);
+          fd.append('description', videoForm.description);
+          fd.append('video', videoFile);
+          await api.put(`/admin/internships/${videoCourse.id}/videos/${editingVideoId}`, fd);
+        } else {
+          const payload = {
+            title: videoForm.title,
+            durationLabel: videoForm.durationLabel,
+            moduleId: videoForm.moduleId,
+            description: videoForm.description
+          };
+          if (editingVideoSourceType === 'EXTERNAL_URL') {
+            payload.videoUrl = videoForm.videoUrl;
+          }
+          await api.put(`/admin/internships/${videoCourse.id}/videos/${editingVideoId}`, payload);
         }
-        await api.put(`/admin/internships/${videoCourse.id}/videos/${editingVideoId}`, payload);
         setStatusMessage(`Video "${videoForm.title}" updated.`);
       } else if (videoUploadMode === 'FILE' && videoFile) {
         const fd = new FormData();
@@ -465,12 +475,11 @@ const TeacherDashboardPage = () => {
     }
     const dotIdx = file.name.lastIndexOf('.');
     const ext = dotIdx !== -1 ? file.name.slice(dotIdx).toLowerCase() : '';
-    if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
+    const safety = validateSafeDocumentFile(file);
+    if (!safety.valid) {
       setNoteFile(null);
       setNoteFileInputKey((k) => k + 1);
-      setErrorMessage(
-        'Executable or script files (.exe, .bat, .msi, .sh, .ps1, etc.) are blocked for security. Please choose PPT, Word, PDF, Excel, Image, Text, Code, or Archive documents.'
-      );
+      setErrorMessage(safety.error);
       return;
     }
     if (file.size > 25 * 1024 * 1024) {
@@ -480,11 +489,18 @@ const TeacherDashboardPage = () => {
       return;
     }
     setNoteFile(file);
-    if (!noteForm.title.trim()) {
-      const baseTitle = (dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name).replace(/[-_]+/g, ' ').trim();
-      if (baseTitle) {
-        setNoteForm((prev) => ({ ...prev, title: prev.title.trim() ? prev.title : baseTitle }));
-      }
+    const baseTitle = (dotIdx > 0 ? file.name.slice(0, dotIdx) : file.name).replace(/[-_]+/g, ' ').trim();
+    if (baseTitle) {
+      const prevDerivedTitle = editingNoteFileName
+        ? editingNoteFileName.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim()
+        : '';
+      setNoteForm((prev) => {
+        const cur = prev.title.trim();
+        if (!cur || (editingNoteId && prevDerivedTitle && cur === prevDerivedTitle)) {
+          return { ...prev, title: baseTitle };
+        }
+        return prev;
+      });
     }
   };
 
@@ -521,13 +537,14 @@ const TeacherDashboardPage = () => {
       if (editingNoteId) {
         if (noteMode === 'FILE' && noteFile) {
           const fd = new FormData();
+          fd.append('courseId', String(targetCourseId));
           fd.append('title', effectiveTitle);
           fd.append('category', noteForm.category);
           fd.append('content', noteForm.content);
           fd.append('file', noteFile);
           await api.put(`/teacher/notes/${editingNoteId}`, fd);
         } else {
-          await api.put(`/teacher/notes/${editingNoteId}`, { ...noteForm, title: effectiveTitle || noteForm.title });
+          await api.put(`/teacher/notes/${editingNoteId}`, { ...noteForm, courseId: Number(targetCourseId), title: effectiveTitle || noteForm.title });
         }
         setStatusMessage(`Note "${effectiveTitle || noteForm.title}" updated.`);
       } else if (noteMode === 'FILE') {
@@ -761,7 +778,7 @@ const TeacherDashboardPage = () => {
                 onClick={() => setStatusMessage('')}
                 className="font-bold hover:underline shrink-0"
               >
-                Dismiss
+                Undo
               </button>
             )}
           </div>
@@ -1571,6 +1588,7 @@ const TeacherDashboardPage = () => {
                     className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-white"
                   >
                     <option value="Lecture Notes">Lecture Notes</option>
+                    <option value="Syllabus">Syllabus</option>
                     <option value="Assignment">Assignment</option>
                     <option value="Lab Manual">Lab Manual</option>
                     <option value="Reference Doc">Reference Doc</option>
@@ -1604,7 +1622,7 @@ const TeacherDashboardPage = () => {
                       </div>
                     )}
                     <p className="text-[10px] text-slate-400">
-                      Accepts .ppt, .pptx, .odp, .doc, .docx, .pdf, .xls, .xlsx, .csv, .txt, .md, .zip, images, code &amp; other safe document formats (max 25 MB).
+                      Syllabus, Notes &amp; Documents: accepts any safe format (.pdf, .ppt, .pptx, .doc, .docx, .xls, .xlsx, .csv, .txt, .md, .zip, images, code) — executables, scripts, HTML/SVG &amp; macros are blocked (max 25 MB).
                     </p>
                   </div>
                 </div>
@@ -1859,16 +1877,14 @@ const TeacherDashboardPage = () => {
               <form onSubmit={handleSaveVideo} className="lg:col-span-5 space-y-3 text-xs bg-[#041221]/80 p-4 rounded-xl border border-white/10">
                 <div className="flex items-center justify-between">
                   <strong className="text-white uppercase tracking-wider">{editingVideoId ? 'Update Video' : 'Add Lecture Video'}</strong>
-                  {!editingVideoId && (
-                    <div className="flex gap-1">
-                      <button type="button" onClick={() => setVideoUploadMode('URL')} className={`px-2 py-1 rounded ${videoUploadMode === 'URL' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}>
-                        <LinkIcon className="w-3 h-3 inline mr-1" />URL
-                      </button>
-                      <button type="button" onClick={() => setVideoUploadMode('FILE')} className={`px-2 py-1 rounded ${videoUploadMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}>
-                        <Upload className="w-3 h-3 inline mr-1" />Upload
-                      </button>
-                    </div>
-                  )}
+                  <div className="flex gap-1">
+                    <button type="button" onClick={() => { setVideoUploadMode('URL'); setVideoFile(null); }} className={`px-2 py-1 rounded ${videoUploadMode === 'URL' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}>
+                      <LinkIcon className="w-3 h-3 inline mr-1" />URL
+                    </button>
+                    <button type="button" onClick={() => setVideoUploadMode('FILE')} className={`px-2 py-1 rounded ${videoUploadMode === 'FILE' ? 'bg-[#C68A2B] text-slate-950 font-bold' : 'text-slate-300'}`}>
+                      <Upload className="w-3 h-3 inline mr-1" />Upload
+                    </button>
+                  </div>
                 </div>
 
                 <div>
@@ -1884,7 +1900,23 @@ const TeacherDashboardPage = () => {
                 </div>
 
                 {editingVideoId ? (
-                  editingVideoSourceType === 'EXTERNAL_URL' ? (
+                  videoUploadMode === 'FILE' || editingVideoSourceType !== 'EXTERNAL_URL' ? (
+                    <div className="space-y-2">
+                      <div className="px-3 py-2 rounded-lg bg-[#071c30] border border-white/10 text-[11px] text-slate-400">
+                        Uploaded lecture file — update metadata or optionally replace the video file below.
+                      </div>
+                      <div>
+                        <label className="block font-bold text-slate-300 mb-1">Replace Video File (Optional, .mp4/.webm/.mov)</label>
+                        <input
+                          key={videoFileInputKey}
+                          type="file"
+                          accept="video/*"
+                          onChange={(e) => setVideoFile(e.target.files?.[0] || null)}
+                          className="w-full text-xs text-slate-300"
+                        />
+                      </div>
+                    </div>
+                  ) : (
                     <div>
                       <label className="block font-bold text-slate-300 mb-1">Video URL (YouTube / MP4) *</label>
                       <input
@@ -1895,10 +1927,6 @@ const TeacherDashboardPage = () => {
                         placeholder="https://..."
                         className="w-full px-3 py-2 rounded-lg bg-[#071c30] border border-white/15 text-white"
                       />
-                    </div>
-                  ) : (
-                    <div className="px-3 py-2 rounded-lg bg-[#071c30] border border-white/10 text-[11px] text-slate-400">
-                      Uploaded lecture file — metadata (title, duration, module, description) can be updated below.
                     </div>
                   )
                 ) : videoUploadMode === 'URL' ? (

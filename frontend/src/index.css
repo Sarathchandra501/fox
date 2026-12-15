@@ -203,3 +203,23 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #c68a2b;
 }
+
+@page {
+  margin: 2mm;
+  size: auto;
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    background: #041221 !important;
+    color: #f8fafc !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 100vh !important;
+    width: 100% !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}

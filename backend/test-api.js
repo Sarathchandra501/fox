@@ -240,10 +240,19 @@ async function run() {
     const catalog = await apiReq('GET', '/internships/catalog');
     check(catalog.status === 200 && Array.isArray(catalog.json.data) && catalog.json.data.length === 5, 'Catalog returns 5 seeded internship tracks');
 
+    const badEnqRes = await apiReq('POST', '/company/enquire', {
+      name: 'Bad Contact',
+      email: 'not-an-email',
+      phone: '+91 9876501234',
+      serviceTitle: 'Branding & Graphic Design',
+      message: 'Need complete visual identity and portal UI.'
+    });
+    check(badEnqRes.status === 400, 'Strict email & 10-digit phone validation rejects invalid enquiry');
+
     const enqRes = await apiReq('POST', '/company/enquire', {
       name: 'Priya Nair',
       email: 'priya@acme.io',
-      phone: '+91 9876501234',
+      phone: '9876501234',
       serviceTitle: 'Branding & Graphic Design',
       message: 'Need complete visual identity and portal UI.'
     });
@@ -373,7 +382,7 @@ async function run() {
       internshipId: 1,
       registrationDetails: {
         fullName: 'Test Intern',
-        phone: '+91 9876501234',
+        phone: '9876501234',
         collegeAndDepartment: 'NIT Sample CSE',
         enrollmentNumber: 'CS2026-099',
         academicYear: '3rd Year (Semester V / VI)',
@@ -458,6 +467,22 @@ async function run() {
       title: 'Week 1 Architecture Session (Updated)'
     }, teacherToken);
     check(teacherVideoUpdate.status === 200 && teacherVideoUpdate.json.data?.title?.includes('Updated'), 'Teacher updated course video');
+
+    const vidReplaceFd = new FormData();
+    vidReplaceFd.append('title', 'Week 1 Architecture Session (Replaced MP4)');
+    vidReplaceFd.append('video', new Blob(['fake-mp4-binary-payload-v2'], { type: 'video/mp4' }), 'updated-lecture.mp4');
+    const vidReplaceRes = await fetch(`${BASE_URL}/admin/internships/1/videos/${teacherVideoId}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: vidReplaceFd
+    });
+    const vidReplaceJson = await vidReplaceRes.json();
+    check(
+      vidReplaceRes.status === 200 &&
+        vidReplaceJson.data?.sourceType === 'UPLOAD' &&
+        vidReplaceJson.data?.originalFileName === 'updated-lecture.mp4',
+      'Teacher replaced course video with new uploaded MP4 file'
+    );
 
     const teacherVideoDel = await apiReq('DELETE', `/admin/internships/1/videos/${teacherVideoId}`, null, teacherToken);
     check(teacherVideoDel.status === 200, 'Teacher removed course video');
@@ -566,6 +591,31 @@ async function run() {
         otherJson.data?.originalFileName === 'architecture-schema.sql',
       'Teacher uploaded other document format (.sql) and normalized Slide Deck to PPT'
     );
+
+    const syllabusFd = new FormData();
+    syllabusFd.append('courseId', '1');
+    syllabusFd.append('title', 'Official Track Syllabus');
+    syllabusFd.append('category', 'Syllabus');
+    syllabusFd.append('file', new Blob(['Week 1: Core Java\nWeek 2: Node & SQLite'], { type: 'text/plain' }), 'track-syllabus.txt');
+    const syllabusRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: syllabusFd
+    });
+    const syllabusJson = await syllabusRes.json();
+    check(syllabusRes.status === 201 && syllabusJson.data?.category === 'Syllabus', 'Teacher uploaded course syllabus under Syllabus category');
+
+    const disguisedMzFd = new FormData();
+    disguisedMzFd.append('courseId', '1');
+    disguisedMzFd.append('title', 'Disguised PE Binary');
+    disguisedMzFd.append('category', 'Syllabus');
+    disguisedMzFd.append('file', new Blob(['MZ\x90\x00fake-pe-binary'], { type: 'application/pdf' }), 'syllabus.pdf');
+    const disguisedMzRes = await fetch(`${BASE_URL}/teacher/notes/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: disguisedMzFd
+    });
+    check(disguisedMzRes.status === 400, 'Disguised PE binary (MZ header) blocked during syllabus upload');
 
     const exeFd = new FormData();
     exeFd.append('courseId', '1');
@@ -684,6 +734,19 @@ async function run() {
       tplRes.status === 200 && tplBuf[0] === 0x50 && tplBuf[1] === 0x4b,
       'Evaluator downloads valid .xlsx student template'
     );
+
+    const badExcelFd = new FormData();
+    badExcelFd.append(
+      'file',
+      new Blob(['MZ\x90\x00not-an-excel-file'], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      'malware.xlsx'
+    );
+    const badExcelRes = await fetch(`${BASE_URL}/evaluator/students/import`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${scopedEvalToken}` },
+      body: badExcelFd
+    });
+    check(badExcelRes.status === 400, 'Malicious/non-PKZIP .xlsx blocked by evaluator Excel sanitizer');
 
     const xlsxFd = new FormData();
     xlsxFd.append('defaultCourseId', '1');

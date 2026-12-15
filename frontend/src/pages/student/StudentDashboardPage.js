@@ -652,7 +652,7 @@ const StudentDashboardPage = () => {
           <div className="p-4 rounded-xl bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs flex items-center justify-between gap-2 animate-fade-in">
             <span>{warningMsg}</span>
             <button type="button" onClick={() => setWarningMsg('')} className="font-bold hover:underline shrink-0">
-              Dismiss
+              Undo
             </button>
           </div>
         )}
@@ -1643,8 +1643,13 @@ const StudentDashboardPage = () => {
                   <label className="block font-bold text-slate-200 uppercase mb-1">Contact Phone</label>
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="[0-9]{10}"
+                    title="Enter exactly 10 digits (0-9 only)"
+                    placeholder="9876543210"
                     value={profileForm.phone}
-                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
+                    onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                     className="w-full px-3.5 py-2.5 bg-[#041221]/85 border border-white/15 rounded-xl text-white focus:outline-none focus:border-[#C68A2B]"
                   />
                 </div>

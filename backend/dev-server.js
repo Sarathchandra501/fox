@@ -201,8 +201,71 @@ const ALLOWED_VIDEO_EXTENSIONS = new Set(['.mp4', '.webm', '.ogg', '.ogv', '.mov
 const BLOCKED_NOTE_EXTENSIONS = new Set([
   '.exe', '.bat', '.cmd', '.com', '.msi', '.scr', '.vbs', '.vbe', '.jse',
   '.wsf', '.wsh', '.ps1', '.psm1', '.psd1', '.dll', '.sys', '.reg', '.hta',
-  '.jar', '.apk', '.dmg', '.pkg', '.deb', '.rpm', '.app', '.sh'
+  '.jar', '.apk', '.dmg', '.pkg', '.deb', '.rpm', '.app', '.sh',
+  '.php', '.phtml', '.jsp', '.asp', '.aspx', '.cgi', '.pl', '.py', '.rb',
+  '.js', '.mjs', '.cjs', '.html', '.htm', '.xhtml', '.svg', '.swf',
+  '.xlsm', '.docm', '.pptm', '.dotm', '.xltm', '.potm'
 ]);
+
+const STANDARD_EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+const TEN_DIGIT_PHONE_REGEX = /^\d{10}$/;
+
+function isValidStandardEmail(email) {
+  return STANDARD_EMAIL_REGEX.test(String(email || '').trim());
+}
+
+function isValidTenDigitPhone(phone) {
+  return TEN_DIGIT_PHONE_REGEX.test(String(phone || '').trim());
+}
+
+function inspectUploadedFileSafety(buffer, originalFileName, { excelOnly = false } = {}) {
+  const base = path.basename(String(originalFileName || 'upload'));
+  const ext = path.extname(base).toLowerCase();
+  if (!buffer || !Buffer.isBuffer(buffer) || buffer.length === 0) {
+    return { safe: false, reason: 'Uploaded file is empty.' };
+  }
+  if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
+    return {
+      safe: false,
+      reason: 'Executable, macro-enabled, HTML/SVG, or script files are blocked for security.'
+    };
+  }
+  if (excelOnly && !new Set(['.xlsx', '.xls', '.csv', '.tsv', '.xml']).has(ext)) {
+    return {
+      safe: false,
+      reason: 'Unsupported spreadsheet format. Please upload .xlsx, .csv, .tsv, or XML .xls.'
+    };
+  }
+  const isMz = buffer.length >= 2 && buffer[0] === 0x4d && buffer[1] === 0x5a;
+  const isElf = buffer.length >= 4 && buffer[0] === 0x7f && buffer[1] === 0x45 && buffer[2] === 0x4c && buffer[3] === 0x46;
+  const isMachO = buffer.length >= 4 && (
+    (buffer[0] === 0xfe && buffer[1] === 0xed && buffer[2] === 0xfa && (buffer[3] === 0xce || buffer[3] === 0xcf)) ||
+    (buffer[0] === 0xcf && buffer[1] === 0xfa && buffer[2] === 0xed && buffer[3] === 0xfe)
+  );
+  const headText = buffer.subarray(0, Math.min(buffer.length, 32768)).toString('utf8');
+  if (isMz || isElf || isMachO || headText.startsWith('#!')) {
+    return {
+      safe: false,
+      reason: 'Malicious or executable binary/script signature detected in uploaded file.'
+    };
+  }
+  if (excelOnly && ext === '.xlsx') {
+    const isPkZip = buffer.length >= 4 && buffer[0] === 0x50 && buffer[1] === 0x4b && buffer[2] === 0x03 && buffer[3] === 0x04;
+    if (!isPkZip) {
+      return {
+        safe: false,
+        reason: 'Invalid .xlsx file header. Please upload a genuine Excel (.xlsx) workbook.'
+      };
+    }
+  }
+  if (/<script[\s>]|<\?php|javascript:|onerror\s*=|onload\s*=/i.test(headText)) {
+    return {
+      safe: false,
+      reason: 'Potentially harmful script payload detected inside uploaded file.'
+    };
+  }
+  return { safe: true, ext };
+}
 const NOTE_MIME_BY_EXT = {
   '.pdf': 'application/pdf',
   '.doc': 'application/msword',
@@ -261,6 +324,7 @@ function normalizeNoteCategory(rawCategory) {
   const lower = clean.toLowerCase();
   if (!clean) return 'Lecture Notes';
   if (lower === 'slide deck' || lower === 'sliding deck') return 'PPT';
+  if (lower === 'syllabus' || lower === 'course syllabus') return 'Syllabus';
   return clean;
 }
 const VIDEO_MIME_BY_EXT = {
@@ -1606,9 +1670,8 @@ const server = http.createServer((req, res) => {
   const reqContentType = String(req.headers['content-type'] || '').toLowerCase();
   const isMultipartRequest = reqContentType.includes('multipart/form-data');
   const isVideoUploadRoute =
-    req.method === 'POST' &&
-    pathname.startsWith('/api/v1/admin/internships/') &&
-    pathname.endsWith('/videos/upload');
+    (req.method === 'POST' && pathname.startsWith('/api/v1/admin/internships/') && pathname.endsWith('/videos/upload')) ||
+    (req.method === 'PUT' && isMultipartRequest && /^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname));
   const isNoteUploadRoute =
     (req.method === 'POST' && (pathname === '/api/v1/teacher/notes/upload' || pathname === '/api/v1/evaluator/students/import')) ||
     (req.method === 'PUT' && isMultipartRequest && /^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname));
@@ -1985,7 +2048,11 @@ const server = http.createServer((req, res) => {
         currentUser.name = parsedBody.name.trim();
       }
       if (parsedBody.phone !== undefined) {
-        currentUser.phone = String(parsedBody.phone).trim();
+        const cleanPhone = String(parsedBody.phone).trim();
+        if (cleanPhone && !isValidTenDigitPhone(cleanPhone)) {
+          return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
+        }
+        currentUser.phone = cleanPhone;
       }
       if (parsedBody.organizationOrCollege !== undefined) {
         currentUser.organizationOrCollege = String(parsedBody.organizationOrCollege).trim();
@@ -2017,8 +2084,12 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 403, false, 'Public self-registration is restricted to Student Intern accounts. Privileged roles must be provisioned by a Corporate Administrator.');
       }
 
-      if (!name || !email || !email.includes('@') || !passwordRaw || passwordRaw.length < 8) {
-        return sendJson(req, res, 400, false, 'Valid full name, email, and minimum 8-character password are required.');
+      const rawPhone = (parsedBody.phone || '').trim();
+      if (!name || !isValidStandardEmail(email) || !passwordRaw || passwordRaw.length < 8) {
+        return sendJson(req, res, 400, false, 'Valid full name, standard email address, and minimum 8-character password are required.');
+      }
+      if (rawPhone && !isValidTenDigitPhone(rawPhone)) {
+        return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
       }
 
       let targetUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -2464,8 +2535,12 @@ const server = http.createServer((req, res) => {
       const email = (parsedBody.email || '').trim();
       const serviceTitle = (parsedBody.serviceTitle || 'Our Services').trim();
       const message = (parsedBody.message || '').trim();
-      if (name.length < 2 || !email.includes('@') || message.length < 5) {
-        return sendJson(req, res, 400, false, 'Please provide valid name, email, and requirements.');
+      const phone = (parsedBody.phone || '').trim();
+      if (name.length < 2 || !isValidStandardEmail(email) || message.length < 5) {
+        return sendJson(req, res, 400, false, 'Please provide valid name, standard email address, and requirements.');
+      }
+      if (phone && !isValidTenDigitPhone(phone)) {
+        return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
       }
       const enquiry = {
         id: serviceEnquiries.length + 1,
@@ -2520,7 +2595,7 @@ const server = http.createServer((req, res) => {
 
       if (
         fullName.length < 2 ||
-        phone.replace(/\D/g, '').length < 10 ||
+        !isValidTenDigitPhone(phone) ||
         collegeAndDepartment.length < 3 ||
         enrollmentNumber.length < 3 ||
         !academicYear ||
@@ -2535,7 +2610,7 @@ const server = http.createServer((req, res) => {
           res,
           400,
           false,
-          'Please complete all mandatory course registration details (Phone, College/Department, Roll No./USN, Academic Year, Skill Level, Background, Schedule, Why This Course [min 20 characters], and Declaration).'
+          'Please complete all mandatory course registration details (10-digit numeric Phone, College/Department, Roll No./USN, Academic Year, Skill Level, Background, Schedule, Why This Course [min 20 characters], and Declaration).'
         );
       }
 
@@ -3159,10 +3234,11 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 400, false, 'Please select a non-empty Excel (.xlsx / .csv) file to import.');
       }
 
-      const ext = path.extname(uploadedFile.filename || '').toLowerCase();
-      if (!new Set(['.xlsx', '.xls', '.csv', '.tsv', '.xml']).has(ext)) {
-        return sendJson(req, res, 400, false, 'Unsupported spreadsheet format. Please upload .xlsx, .csv, .tsv, or XML .xls.');
+      const safety = inspectUploadedFileSafety(uploadedFile.buffer, uploadedFile.filename, { excelOnly: true });
+      if (!safety.safe) {
+        return sendJson(req, res, 400, false, safety.reason);
       }
+      const ext = safety.ext;
 
       let rows;
       try {
@@ -3213,9 +3289,15 @@ const server = http.createServer((req, res) => {
       for (const row of rows) {
         const name = String(row.name || '').trim();
         const email = String(row.email || '').trim().toLowerCase();
-        if (name.length < 2 || !email.includes('@')) {
+        const rowPhone = String(row.phone || '').trim();
+        if (name.length < 2 || !isValidStandardEmail(email)) {
           skippedCount += 1;
-          rowErrors.push(`Row ${row.rowNumber}: Valid Full Name and Email are required.`);
+          rowErrors.push(`Row ${row.rowNumber}: Valid Full Name and standard Email are required.`);
+          continue;
+        }
+        if (rowPhone && !isValidTenDigitPhone(rowPhone)) {
+          skippedCount += 1;
+          rowErrors.push(`Row ${row.rowNumber} (${email}): Phone number "${rowPhone}" must be exactly 10 digits (0-9 only).`);
           continue;
         }
 
@@ -3766,7 +3848,13 @@ const server = http.createServer((req, res) => {
       if (parsedBody.name && String(parsedBody.name).trim().length >= 2) {
         targetUser.name = String(parsedBody.name).trim();
       }
-      if (parsedBody.phone !== undefined) targetUser.phone = String(parsedBody.phone || '').trim();
+      if (parsedBody.phone !== undefined) {
+        const cleanPhone = String(parsedBody.phone || '').trim();
+        if (cleanPhone && !isValidTenDigitPhone(cleanPhone)) {
+          return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
+        }
+        targetUser.phone = cleanPhone;
+      }
       if (parsedBody.organizationOrCollege !== undefined) targetUser.organizationOrCollege = String(parsedBody.organizationOrCollege || '').trim();
       if (parsedBody.enrollmentNumber !== undefined) targetUser.enrollmentNumber = String(parsedBody.enrollmentNumber || '').trim();
       if (parsedBody.githubUrl !== undefined) targetUser.githubUrl = String(parsedBody.githubUrl || '').trim();
@@ -4025,16 +4113,11 @@ const server = http.createServer((req, res) => {
       if (!course) return sendJson(req, res, 404, false, 'Course track not found.');
 
       const originalFileName = path.basename(uploadedFile.filename || 'document');
-      const ext = path.extname(originalFileName).toLowerCase();
-      if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
-        return sendJson(
-          req,
-          res,
-          400,
-          false,
-          'Executable or installer script files (.exe, .bat, .msi, .sh, .ps1, etc.) are blocked for security. Please upload PPT, Word, PDF, Excel, Images, Text, Archives, or other document formats.'
-        );
+      const safety = inspectUploadedFileSafety(uploadedFile.buffer, originalFileName);
+      if (!safety.safe) {
+        return sendJson(req, res, 400, false, safety.reason);
       }
+      const ext = safety.ext;
 
       fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
       const safeBase = path.basename(originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'note';
@@ -4115,20 +4198,31 @@ const server = http.createServer((req, res) => {
         return sendJson(req, res, 403, false, 'Access denied for this course note.');
       }
 
-      const contentType = String(req.headers['content-type'] || '').toLowerCase();
+      const rawContentType = String(req.headers['content-type'] || '');
+      const contentType = rawContentType.toLowerCase();
       if (contentType.includes('multipart/form-data')) {
-        const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+        const parsedForm = parseMultipartFormData(rawBuffer, rawContentType);
         const fields = parsedForm?.fields || {};
         const uploadedFile = parsedForm?.files?.file || parsedForm?.files?.document;
+        if (fields.courseId) {
+          const nextCourseId = parseInt(fields.courseId, 10);
+          const nextCourse = internships.find(c => c.id === nextCourseId);
+          if (nextCourse && canManageCourse(currentUser, nextCourseId)) {
+            note.courseId = nextCourseId;
+            note.courseTitle = nextCourse.title;
+          }
+        }
         if (fields.title && String(fields.title).trim().length >= 2) note.title = String(fields.title).trim();
         if (fields.category) note.category = normalizeNoteCategory(fields.category);
         if (fields.content !== undefined) note.content = String(fields.content || '').trim();
+        if (fields.resourceUrl !== undefined) note.resourceUrl = String(fields.resourceUrl || '').trim() || null;
         if (uploadedFile && uploadedFile.buffer && uploadedFile.buffer.length > 0) {
           const originalFileName = path.basename(uploadedFile.filename || 'document');
-          const ext = path.extname(originalFileName).toLowerCase();
-          if (ext && BLOCKED_NOTE_EXTENSIONS.has(ext)) {
-            return sendJson(req, res, 400, false, 'Executable or installer script files are blocked for security.');
+          const safety = inspectUploadedFileSafety(uploadedFile.buffer, originalFileName);
+          if (!safety.safe) {
+            return sendJson(req, res, 400, false, safety.reason);
           }
+          const ext = safety.ext;
           if (note.fileName) {
             try {
               const oldPath = path.join(NOTE_UPLOAD_DIR, path.basename(note.fileName));
@@ -4146,10 +4240,21 @@ const server = http.createServer((req, res) => {
           note.fileSizeBytes = uploadedFile.buffer.length;
         }
       } else {
+        if (parsedBody.courseId) {
+          const nextCourseId = parseInt(parsedBody.courseId, 10);
+          const nextCourse = internships.find(c => c.id === nextCourseId);
+          if (nextCourse && canManageCourse(currentUser, nextCourseId)) {
+            note.courseId = nextCourseId;
+            note.courseTitle = nextCourse.title;
+          }
+        }
         if (parsedBody.title && String(parsedBody.title).trim().length >= 2) note.title = String(parsedBody.title).trim();
         if (parsedBody.category) note.category = normalizeNoteCategory(parsedBody.category);
         if (parsedBody.content !== undefined) note.content = String(parsedBody.content || '').trim();
-        if (parsedBody.resourceUrl !== undefined) note.resourceUrl = String(parsedBody.resourceUrl || '').trim() || null;
+        if (parsedBody.resourceUrl !== undefined) {
+          note.resourceUrl = String(parsedBody.resourceUrl || '').trim() || null;
+          if (note.resourceUrl && !note.fileName) note.sourceType = 'LINK';
+        }
       }
       note.updatedAt = new Date().toISOString();
       saveSqliteCollection('courseNotes', courseNotes);
@@ -4597,14 +4702,52 @@ const server = http.createServer((req, res) => {
       }
       const course = internships.find(c => c.id === courseId);
 
-      if (parsedBody.title && parsedBody.title.trim().length >= 2) video.title = parsedBody.title.trim();
-      if (parsedBody.description !== undefined) video.description = String(parsedBody.description).trim();
-      if (parsedBody.durationLabel !== undefined) video.durationLabel = String(parsedBody.durationLabel).trim();
-      if (parsedBody.moduleId !== undefined) {
-        video.moduleId = (course?.modules || []).some(m => m.id === parsedBody.moduleId) ? parsedBody.moduleId : '';
-      }
-      if (video.sourceType === 'EXTERNAL_URL' && parsedBody.videoUrl && /^https?:\/\//i.test(parsedBody.videoUrl.trim())) {
-        video.videoUrl = parsedBody.videoUrl.trim();
+      const rawContentType = String(req.headers['content-type'] || '');
+      const contentType = rawContentType.toLowerCase();
+      if (contentType.includes('multipart/form-data')) {
+        const parsedForm = parseMultipartFormData(rawBuffer, rawContentType);
+        const fields = parsedForm?.fields || {};
+        const uploadedVideo = parsedForm?.files?.video || parsedForm?.files?.file;
+        if (fields.title && String(fields.title).trim().length >= 2) video.title = String(fields.title).trim();
+        if (fields.description !== undefined) video.description = String(fields.description).trim();
+        if (fields.durationLabel !== undefined) video.durationLabel = String(fields.durationLabel).trim();
+        if (fields.moduleId !== undefined) {
+          video.moduleId = (course?.modules || []).some(m => m.id === fields.moduleId) ? fields.moduleId : '';
+        }
+        if (uploadedVideo && uploadedVideo.buffer && uploadedVideo.buffer.length > 0) {
+          const origName = path.basename(uploadedVideo.filename || 'lecture.mp4');
+          const ext = (path.extname(origName) || '.mp4').toLowerCase();
+          const mimeType = (uploadedVideo.contentType || 'video/mp4').split(';')[0].trim().toLowerCase();
+          if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) && !mimeType.startsWith('video/')) {
+            return sendJson(req, res, 400, false, 'Unsupported file type. Please upload MP4, WebM, MOV, OGG, or MKV video files.');
+          }
+          if (video.fileName) {
+            try {
+              const oldPath = path.join(VIDEO_UPLOAD_DIR, path.basename(video.fileName));
+              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            } catch (e) {}
+          }
+          fs.mkdirSync(VIDEO_UPLOAD_DIR, { recursive: true });
+          const safeBase = path.basename(origName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'lecture';
+          const storedFileName = `course-${courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+          fs.writeFileSync(path.join(VIDEO_UPLOAD_DIR, storedFileName), uploadedVideo.buffer);
+          video.sourceType = 'UPLOAD';
+          video.videoUrl = null;
+          video.fileName = storedFileName;
+          video.originalFileName = origName;
+          video.mimeType = VIDEO_MIME_BY_EXT[ext] || (mimeType.startsWith('video/') ? mimeType : 'video/mp4');
+          video.fileSizeBytes = uploadedVideo.buffer.length;
+        }
+      } else {
+        if (parsedBody.title && parsedBody.title.trim().length >= 2) video.title = parsedBody.title.trim();
+        if (parsedBody.description !== undefined) video.description = String(parsedBody.description).trim();
+        if (parsedBody.durationLabel !== undefined) video.durationLabel = String(parsedBody.durationLabel).trim();
+        if (parsedBody.moduleId !== undefined) {
+          video.moduleId = (course?.modules || []).some(m => m.id === parsedBody.moduleId) ? parsedBody.moduleId : '';
+        }
+        if (video.sourceType === 'EXTERNAL_URL' && parsedBody.videoUrl && /^https?:\/\//i.test(parsedBody.videoUrl.trim())) {
+          video.videoUrl = parsedBody.videoUrl.trim();
+        }
       }
       persistCourseVideos();
       recordAudit('COURSE_VIDEO_UPDATED', currentUser, `Updated video #${videoId} in course #${courseId}`, req);
@@ -4821,16 +4964,20 @@ const server = http.createServer((req, res) => {
       const isFacultyProvision = role === 'ROLE_TEACHER' || role === 'ROLE_EVALUATOR';
       const autoGenerated = isFacultyProvision && (!rawPassword || Boolean(parsedBody.autoGeneratePassword));
 
-      if (!name || !email || !allowedRoleList.includes(role) || (!isFacultyProvision && rawPassword.length < 8) || (isFacultyProvision && rawPassword && rawPassword.length < 8)) {
+      const adminUserPhone = (parsedBody.phone || '').trim();
+      if (!name || !isValidStandardEmail(email) || !allowedRoleList.includes(role) || (!isFacultyProvision && rawPassword.length < 8) || (isFacultyProvision && rawPassword && rawPassword.length < 8)) {
         return sendJson(
           req,
           res,
           400,
           false,
           isFacultyProvision
-            ? 'Valid name, registered email, and role are required.'
-            : 'Valid name, email, 8+ char password, and valid role are required.'
+            ? 'Valid name, standard registered email, and role are required.'
+            : 'Valid name, standard email, 8+ char password, and valid role are required.'
         );
+      }
+      if (adminUserPhone && !isValidTenDigitPhone(adminUserPhone)) {
+        return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
       }
       if (findUserByEmail(email)) {
         return sendJson(req, res, 400, false, 'An account with this email already exists.');

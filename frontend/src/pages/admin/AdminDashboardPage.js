@@ -518,9 +518,6 @@ const AdminDashboardPage = () => {
   };
 
   const [evaluatorCollegeMode, setEvaluatorCollegeMode] = useState('LIST');
-  const [otpVerifyTarget, setOtpVerifyTarget] = useState(null);
-  const [otpVerifyInput, setOtpVerifyInput] = useState('');
-  const [verifyingEvaluatorOtp, setVerifyingEvaluatorOtp] = useState(false);
 
   const availableEvaluatorColleges = useMemo(() => {
     const names = new Set();
@@ -573,34 +570,6 @@ const AdminDashboardPage = () => {
       await refreshAdminWorkspace();
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to save account. Check inputs.');
-    }
-  };
-
-  const handleVerifyUserOtpByAdmin = async (e) => {
-    e.preventDefault();
-    if (!otpVerifyTarget?.id) return;
-    setErrorMessage('');
-    setStatusMessage('');
-    const cleanOtp = otpVerifyInput.replace(/\D/g, '');
-    if (cleanOtp.length !== 6) {
-      const memberWord = otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator';
-      setErrorMessage(`Please enter the 6-digit verification OTP shared by the ${memberWord}.`);
-      return;
-    }
-    setVerifyingEvaluatorOtp(true);
-    try {
-      const res = await api.post(`/admin/users/${otpVerifyTarget.id}/verify-otp`, { otp: cleanOtp });
-      setStatusMessage(
-        res.data?.message ||
-        `OTP verified! Strong temporary login credentials sent to ${otpVerifyTarget.email}.`
-      );
-      setOtpVerifyTarget(null);
-      setOtpVerifyInput('');
-      await refreshAdminWorkspace();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Invalid or expired verification OTP.');
-    } finally {
-      setVerifyingEvaluatorOtp(false);
     }
   };
 
@@ -1212,7 +1181,7 @@ const AdminDashboardPage = () => {
                 }}
                 className="font-bold hover:underline shrink-0"
               >
-                Dismiss
+                Undo
               </button>
             )}
           </div>
@@ -1224,7 +1193,7 @@ const AdminDashboardPage = () => {
               <AlertCircle className="w-4 h-4 text-red-400 shrink-0" />
               <span>{errorMessage}</span>
             </div>
-            <button type="button" onClick={() => setErrorMessage('')} className="font-bold hover:underline">Dismiss</button>
+            <button type="button" onClick={() => setErrorMessage('')} className="font-bold hover:underline">Undo</button>
           </div>
         )}
 
@@ -1692,8 +1661,13 @@ const AdminDashboardPage = () => {
                       <label className="block font-bold text-slate-200 uppercase mb-1">Phone</label>
                       <input
                         type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        title="Enter exactly 10 digits (0-9 only)"
+                        placeholder="9876543210"
                         value={userForm.phone}
-                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                         className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
                       />
                     </div>
@@ -1706,9 +1680,13 @@ const AdminDashboardPage = () => {
                       <label className="block font-bold text-slate-200 uppercase mb-1">Phone Number</label>
                       <input
                         type="tel"
-                        placeholder="+91 9876543210"
+                        inputMode="numeric"
+                        maxLength={10}
+                        pattern="[0-9]{10}"
+                        title="Enter exactly 10 digits (0-9 only)"
+                        placeholder="9876543210"
                         value={userForm.phone}
-                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value })}
+                        onChange={(e) => setUserForm({ ...userForm, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })}
                         className="w-full px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-lg text-white"
                       />
                     </div>
@@ -1899,54 +1877,6 @@ const AdminDashboardPage = () => {
                     : 'Create Account & Dispatch OTP'}
                 </button>
               </form>
-
-              {otpVerifyTarget && (
-                <form
-                  onSubmit={handleVerifyUserOtpByAdmin}
-                  className="mt-4 bg-[#041221]/90 border border-[#C68A2B]/60 rounded-xl p-4 space-y-3 text-xs"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#e0a648] block">
-                        Verify {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'Teacher' : 'Evaluator'} OTP &amp; Issue Credentials
-                      </span>
-                      <strong className="text-white text-sm">{otpVerifyTarget.name}</strong>
-                      <div className="text-[11px] text-slate-300 font-mono">{otpVerifyTarget.email}</div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setOtpVerifyTarget(null);
-                        setOtpVerifyInput('');
-                      }}
-                      className="text-slate-400 hover:text-white"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <p className="text-[11px] text-slate-300">
-                    Ask the {otpVerifyTarget.role === 'ROLE_TEACHER' ? 'teacher' : 'evaluator'} for the 6-digit OTP sent to their email. Verifying it activates their account and emails them a strong random temporary password.
-                  </p>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      required
-                      maxLength={6}
-                      placeholder="Enter 6-digit OTP"
-                      value={otpVerifyInput}
-                      onChange={(e) => setOtpVerifyInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      className="flex-1 px-3 py-2 rounded-lg bg-[#071c30] border border-white/20 text-white font-mono tracking-widest text-sm"
-                    />
-                    <button
-                      type="submit"
-                      disabled={verifyingEvaluatorOtp || otpVerifyInput.length !== 6}
-                      className="px-4 py-2 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold disabled:opacity-50"
-                    >
-                      {verifyingEvaluatorOtp ? 'Verifying...' : 'Verify & Send Password'}
-                    </button>
-                  </div>
-                </form>
-              )}
             </div>
 
             <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
@@ -2053,16 +1983,6 @@ const AdminDashboardPage = () => {
                             </button>
                             {u.status === 'PENDING_VERIFICATION' && (
                               <>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setOtpVerifyTarget(u);
-                                    setOtpVerifyInput('');
-                                  }}
-                                  className="px-2 py-1 rounded-lg border border-emerald-400/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25 text-[10px] font-bold"
-                                >
-                                  Verify OTP
-                                </button>
                                 <button
                                   type="button"
                                   onClick={() => handleResendUserOtp(u)}

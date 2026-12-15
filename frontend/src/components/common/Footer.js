@@ -192,12 +192,9 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Bottom Copyright & Policies */}
+        {/* Bottom Policies */}
         <div className="pt-8 space-y-3 text-xs text-slate-400">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="text-center md:text-left">
-              © {new Date().getFullYear()} DIGIFOX NEO TECHNOLOGIES. All rights reserved.
-            </div>
             <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6">
               <Link to="/terms" className="hover:text-white transition-colors inline-flex items-center gap-1.5">
                 <Scale className="w-3.5 h-3.5" /> Terms of Service
