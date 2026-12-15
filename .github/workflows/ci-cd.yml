@@ -22,23 +22,20 @@ jobs:
           node-version: '24'
           cache: 'npm'
           cache-dependency-path: |
-            fox-clean/package-lock.json
-            fox-clean/frontend/package-lock.json
+            package-lock.json
+            frontend/package-lock.json
 
       - name: Install locked dependencies
-        working-directory: fox-clean
         run: |
           npm ci
           npm --prefix frontend ci
 
       - name: Security audit (high severity)
-        working-directory: fox-clean
         run: |
           npm audit --audit-level=high
           npm --prefix frontend audit --audit-level=high
 
       - name: Run backend E2E, frontend build & smoke tests
-        working-directory: fox-clean
         run: npm test
 
       - name: Upload release artifact (excludes persistent data & uploads)
@@ -47,19 +44,20 @@ jobs:
         with:
           name: digifox-release-${{ github.sha }}
           path: |
-            fox-clean/backend/**
-            fox-clean/frontend/dist/**
-            fox-clean/scripts/**
-            fox-clean/package.json
-            fox-clean/package-lock.json
-            !fox-clean/backend/.env
-            !fox-clean/backend/data/**
-            !fox-clean/backend/uploads/**
+            backend/**
+            frontend/dist/**
+            scripts/**
+            package.json
+            package-lock.json
+            !backend/.env
+            !backend/data/**
+            !backend/uploads/**
           retention-days: 14
 
   deploy-production:
     needs: test-and-verify
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    # Enable once VPS_HOST, VPS_USER, VPS_SSH_KEY secrets and ENABLE_PROD_DEPLOY='true' variable are configured in GitHub
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && vars.ENABLE_PROD_DEPLOY == 'true'
     runs-on: ubuntu-latest
     environment: production
     steps:
