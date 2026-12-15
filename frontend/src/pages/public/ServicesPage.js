@@ -74,10 +74,10 @@ const ServicesPage = () => {
                 <a
                   key={s.id}
                   href={`#${s.id}`}
-                  className="h-9 px-3.5 rounded-lg bg-[#071c30]/75 backdrop-blur-md border border-white/[0.08] hover:border-[#C68A2B]/45 hover:bg-[#0a2742]/85 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 shadow-sm transition"
+                  className="min-h-[2.25rem] py-1.5 px-3.5 rounded-lg bg-[#071c30]/75 backdrop-blur-md border border-white/[0.08] hover:border-[#C68A2B]/45 hover:bg-[#0a2742]/85 text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 shadow-sm transition max-w-full text-left"
                 >
-                  <span className="font-mono text-[#e0a648]">{s.number}</span>
-                  <span>{s.title}</span>
+                  <span className="font-mono text-[#e0a648] shrink-0">{s.number}</span>
+                  <span className="break-words">{s.title}</span>
                 </a>
               ))}
             </div>
@@ -93,21 +93,21 @@ const ServicesPage = () => {
               <DepthSurface3D
                 tiltStrength={2}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24"
+                className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
               >
                 <div id={service.id} className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
                   {/* Left 5 cols: Identity, Description & Stack */}
-                  <div className="lg:col-span-5 space-y-4">
-                    <div className="flex items-center gap-3.5">
+                  <div className="lg:col-span-5 space-y-4 min-w-0">
+                    <div className="flex items-center gap-3.5 min-w-0">
                       <div className="w-12 h-12 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shadow-sm shrink-0">
                         {getServiceIcon(service.id, 'w-7 h-7')}
                       </div>
-                      <div>
-                        <span className="text-[11px] font-mono font-medium text-slate-400 uppercase tracking-wider block">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-[11px] font-mono font-medium text-slate-400 uppercase tracking-wider block break-words">
                           {service.number ? `${service.number} · ` : ''}{service.category || 'Services'}
                         </span>
-                        <h2 className="text-xl sm:text-2xl font-bold text-white">
+                        <h2 className="text-xl sm:text-2xl font-bold text-white break-words">
                           {service.number ? `${service.number}. ` : ''}{service.title}
                         </h2>
                       </div>

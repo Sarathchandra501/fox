@@ -226,28 +226,28 @@ const InternshipCatalogPage = () => {
                   key={`${program.id}-${program.curriculumCode}`}
                   className="bg-[#081e34] rounded-2xl border border-white/10 shadow-xl shadow-black/30 hover:border-[#C68A2B]/45 overflow-hidden transition-colors duration-200"
                 >
-                  <div className="p-5 sm:p-7 space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-200">
+                  <div className="p-5 sm:p-7 space-y-4 min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-white/[0.05] border border-white/[0.08] text-slate-200 max-w-full break-words">
                         {program.technology}
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
                         {program.level && (
-                          <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.05] text-slate-300">
+                          <span className="text-xs font-medium px-2.5 py-0.5 rounded bg-white/[0.05] text-slate-300 max-w-full break-words">
                             {program.level}
                           </span>
                         )}
-                        <span className="text-xs font-mono text-slate-400 font-medium">
+                        <span className="text-xs font-mono text-slate-400 font-medium break-all">
                           {program.curriculumCode || program.code || overview?.curriculumCode || 'DFX-TRACK'}
                         </span>
                       </div>
                     </div>
 
-                    <h3 className="text-xl font-bold text-white">
+                    <h3 className="text-xl font-bold text-white break-words">
                       {program.title}
                     </h3>
 
-                    <p className="text-sm text-slate-300 leading-relaxed">
+                    <p className="text-sm text-slate-300 leading-relaxed break-words">
                       {program.description}
                     </p>
 
@@ -291,7 +291,7 @@ const InternshipCatalogPage = () => {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-slate-400 font-medium">Recommended first:</span>
                             {prereqCourses.map((p) => (
-                              <span key={p.id} className="px-2 py-0.5 rounded bg-[#0d2236] border border-white/10 text-slate-100 font-semibold">
+                              <span key={p.id} className="px-2 py-0.5 rounded bg-[#0d2236] border border-white/10 text-slate-100 font-semibold max-w-full break-words">
                                 {p.title}
                               </span>
                             ))}
@@ -302,7 +302,7 @@ const InternshipCatalogPage = () => {
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span className="text-slate-400 font-medium">Next track:</span>
                             {nextCourses.map((n) => (
-                              <span key={n.id} className="px-2 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] font-semibold">
+                              <span key={n.id} className="px-2 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] font-semibold max-w-full break-words">
                                 {n.title}
                               </span>
                             ))}

@@ -250,15 +250,22 @@ const EvaluatorDashboardPage = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 print:max-w-none print:px-2">
 
         {/* Official Evaluator Header */}
+<<<<<<< HEAD
         <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:bg-[#071c30] print:border-[#C68A2B]/50">
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
               <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Evaluation & Institutional Audit Console
+=======
+        <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 sm:p-8 shadow-xl border border-white/[0.08] flex flex-col md:flex-row items-start md:items-center justify-between gap-6 print:bg-[#1F4E5F] overflow-hidden">
+          <div className="space-y-1.5 min-w-0 flex-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-[#e0a648] text-xs font-bold uppercase tracking-wider max-w-full">
+              <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" /> <span className="break-words">Academic Evaluation &amp; Institutional Audit Console</span>
+>>>>>>> aab1c5c (Updated project changes)
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-heading">
+            <h1 className="text-2xl sm:text-3xl font-extrabold font-heading break-words">
               Internship Audit &amp; Academic Evaluation Console
             </h1>
-            <p className="text-xs text-slate-300">
+            <p className="text-xs text-slate-300 break-words">
               Authorized Reviewer: {user?.name || 'Academic Evaluator'} • Assigned College:{' '}
               <strong className="text-[#e0a648]">
                 {auditData?.assignedCollege || user?.assignedCollege || user?.organizationOrCollege || 'All Partner Colleges'}
@@ -421,15 +428,23 @@ const EvaluatorDashboardPage = () => {
               </div>
             </div>
 
+<<<<<<< HEAD
             <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden print:bg-[#071c30] print:text-white print:border-[#C68A2B]/40">
               <div className="p-6 border-b border-white/10 flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-bold text-white">Auditable Student Internship Roster</h2>
                   <span className="text-xs text-slate-400">
+=======
+            <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden print:bg-white print:text-slate-900">
+              <div className="p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <h2 className="text-lg font-bold text-white print:text-[#0a3d62]">Auditable Student Internship Roster</h2>
+                  <span className="text-xs text-slate-400 break-words">
+>>>>>>> aab1c5c (Updated project changes)
                     Click Inspect & Evaluate to audit daily Git logs, module completion, and record evaluation remarks
                   </span>
                 </div>
-                <span className="text-[11px] font-mono font-medium text-slate-300 bg-white/[0.05] px-3 py-1 rounded-full border border-white/[0.08]">
+                <span className="text-[11px] font-mono font-medium text-slate-300 bg-white/[0.05] px-3 py-1 rounded-full border border-white/[0.08] shrink-0">
                   AUDIT CONSOLE: ACTIVE
                 </span>
               </div>
@@ -556,10 +571,11 @@ const EvaluatorDashboardPage = () => {
                                 {hyphenateCode(l.approvalStatus)}
                               </span>
                             </div>
-                            <p className="text-slate-300">{l.taskDescription}</p>
+                            <p className="text-slate-300 break-words">{l.taskDescription}</p>
                             {l.gitCommitOrPrLink && (
-                              <a href={l.gitCommitOrPrLink} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono text-[11px] hover:underline inline-flex items-center gap-1">
-                                <GitCommit className="w-3 h-3 text-[#C68A2B]" /> {l.gitCommitOrPrLink}
+                              <a href={l.gitCommitOrPrLink} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono text-[11px] hover:underline flex items-start gap-1.5 break-all min-w-0">
+                                <GitCommit className="w-3 h-3 text-[#C68A2B] shrink-0 mt-0.5" />
+                                <span className="break-all min-w-0">{l.gitCommitOrPrLink}</span>
                               </a>
                             )}
                           </div>
@@ -948,12 +964,12 @@ const EvaluatorDashboardPage = () => {
               onSubmit={handleImportExcelStudents}
               className="lg:col-span-5 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 space-y-4 text-xs shadow-xl"
             >
-              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2">
-                  <FileSpreadsheet className="w-5 h-5 text-[#e0a648]" />
-                  <div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <FileSpreadsheet className="w-5 h-5 text-[#e0a648] shrink-0" />
+                  <div className="min-w-0">
                     <h2 className="text-base font-bold text-white">Upload College Student Excel</h2>
-                    <p className="text-[11px] text-slate-400">
+                    <p className="text-[11px] text-slate-400 break-words">
                       Scoped to{' '}
                       <strong className="text-[#e0a648]">
                         {auditData?.assignedCollege || user?.assignedCollege || user?.organizationOrCollege || 'Partner College'}
@@ -964,7 +980,7 @@ const EvaluatorDashboardPage = () => {
                 <button
                   type="button"
                   onClick={handleDownloadExcelTemplate}
-                  className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#143757] border border-white/15 text-[#e0a648] font-semibold inline-flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-lg bg-[#0d2740] hover:bg-[#143757] border border-white/15 text-[#e0a648] font-semibold inline-flex items-center gap-1.5 shrink-0"
                 >
                   <Download className="w-3.5 h-3.5" /> .xlsx Template
                 </button>
@@ -1172,14 +1188,14 @@ const EvaluatorDashboardPage = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {mous.map((m) => (
-                  <div key={m.id} className="p-5 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-2">
-                    <div className="flex items-center justify-between">
-                      <strong className="text-sm text-white">{m.collegeName}</strong>
-                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[#e0a648]">
+                  <div key={m.id} className="p-5 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-2 overflow-hidden min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <strong className="text-sm text-white break-words min-w-0">{m.collegeName}</strong>
+                      <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-white/10 border border-white/15 text-[#e0a648] shrink-0">
                         {m.collegeCode}
                       </span>
                     </div>
-                    <div className="text-slate-300">Liaison: {m.contactPerson} ({m.contactEmail})</div>
+                    <div className="text-slate-300 break-words">Liaison: {m.contactPerson} (<span className="break-all">{m.contactEmail}</span>)</div>
                     <div className="text-slate-400">Signed: {m.mouSignDate} • Valid Until: {m.validUntil}</div>
                   </div>
                 ))}

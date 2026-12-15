@@ -290,32 +290,32 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                 top: '50%',
                 willChange: 'transform, opacity, filter'
               }}
-              className="absolute w-[200px] sm:w-[238px] lg:w-[258px] h-[248px] sm:h-[278px] lg:h-[296px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743]/95 via-[#081e34]/95 to-[#041323]/95 border border-white/15 hover:border-[#C68A2B]/55 shadow-2xl flex flex-col justify-between transition-colors cursor-pointer"
+              className="absolute w-[212px] sm:w-[244px] lg:w-[264px] h-[272px] sm:h-[296px] lg:h-[314px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743]/95 via-[#081e34]/95 to-[#041323]/95 border border-white/15 hover:border-[#C68A2B]/55 shadow-2xl flex flex-col justify-between gap-2 overflow-hidden transition-colors cursor-pointer"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2 mb-2.5">
+              <div className="min-h-0 flex-1 overflow-hidden">
+                <div className="flex items-center justify-between gap-2 mb-2">
                   <div className="w-9 h-9 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
                     {getServiceIcon(service.id)}
                   </div>
-                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648]">
+                  <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648] shrink-0 whitespace-nowrap">
                     {service.number || String(svcIndex + 1).padStart(2, '0')} • #{String(wheelIndex + 1).padStart(2, '0')}
                   </span>
                 </div>
 
-                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mb-1">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-sky-300 mb-1 truncate">
                   {service.category || 'Services'}
                 </div>
 
-                <h3 className="text-sm sm:text-base font-extrabold text-white leading-snug mb-2">
+                <h3 className="text-sm sm:text-[15px] font-extrabold text-white leading-snug mb-1.5 line-clamp-2 break-words">
                   {service.title}
                 </h3>
 
-                <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed line-clamp-3">
+                <p className="text-[11px] sm:text-xs text-slate-300 leading-relaxed line-clamp-2 sm:line-clamp-3 break-words">
                   {service.tagline}
                 </p>
               </div>
 
-              <div className="pt-2.5 border-t border-white/10 flex items-center justify-between gap-2">
+              <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
                 <Link
                   to={`/services#${service.id}`}
                   className="text-[11px] font-semibold text-slate-200 hover:text-[#e0a648] inline-flex items-center gap-1 transition-colors"
@@ -352,16 +352,16 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
               className="space-y-4"
             >
               <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
                     {getServiceIcon(activeService.id)}
                   </div>
-                  <div>
-                    <div className="text-[11px] font-mono font-bold text-[#e0a648] uppercase tracking-wider flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3" />
-                      <span>Featured In Front • {activeService.number ? `${activeService.number} · ` : ''}{activeService.category}</span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-mono font-bold text-[#e0a648] uppercase tracking-wider flex items-center gap-1.5 flex-wrap">
+                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <span className="break-words">Featured In Front • {activeService.number ? `${activeService.number} · ` : ''}{activeService.category}</span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-white">{activeService.title}</h3>
+                    <h3 className="text-lg sm:text-xl font-extrabold text-white break-words">{activeService.title}</h3>
                   </div>
                 </div>
 

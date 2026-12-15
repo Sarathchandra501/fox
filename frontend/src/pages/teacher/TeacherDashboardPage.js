@@ -838,17 +838,17 @@ const TeacherDashboardPage = () => {
               assignedCourses.map((c) => {
                 const enrolledHere = cohortEnrollments.filter((e) => e.internship?.id === c.id).length;
                 return (
-                  <div key={c.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 space-y-3 shadow-lg flex flex-col justify-between">
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between gap-2">
+                  <div key={c.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 space-y-3 shadow-lg flex flex-col justify-between overflow-hidden min-w-0">
+                    <div className="space-y-2.5 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-mono text-[10px] font-bold px-2.5 py-0.5 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
                           {c.curriculumCode}
                         </span>
                         <span className="text-xs font-semibold text-emerald-300">{enrolledHere} Students • {c.videosCount || 0} Videos</span>
                       </div>
-                      <h3 className="text-base font-bold text-white">{c.title}</h3>
-                      <p className="text-xs text-slate-300">{c.technology} • {c.duration} • {(c.modules || []).length} Modules</p>
-                      <p className="text-xs text-slate-400 leading-relaxed">{c.description}</p>
+                      <h3 className="text-base font-bold text-white break-words">{c.title}</h3>
+                      <p className="text-xs text-slate-300 break-words">{c.technology} • {c.duration} • {(c.modules || []).length} Modules</p>
+                      <p className="text-xs text-slate-400 leading-relaxed break-words">{c.description}</p>
                     </div>
                     <div className="pt-3 border-t border-white/10 flex flex-wrap gap-2">
                       <button
@@ -1257,11 +1257,11 @@ const TeacherDashboardPage = () => {
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-200">{log.taskDescription}</p>
+                  <p className="text-xs text-slate-200 break-words">{log.taskDescription}</p>
                   {log.gitCommitOrPrLink && (
-                    <div className="text-[11px] font-mono text-sky-300 flex items-center gap-1.5">
-                      <GitCommit className="w-3.5 h-3.5" />
-                      <span>{log.gitCommitOrPrLink}</span>
+                    <div className="text-[11px] font-mono text-sky-300 flex items-start gap-1.5 min-w-0 max-w-full">
+                      <GitCommit className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span className="break-all min-w-0">{log.gitCommitOrPrLink}</span>
                     </div>
                   )}
 
@@ -1698,30 +1698,30 @@ const TeacherDashboardPage = () => {
                 </div>
               ) : (
                 sharedNotes.map((n) => (
-                  <div key={n.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 space-y-2.5 text-xs shadow-lg">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
+                  <div key={n.id} className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-5 space-y-2.5 text-xs shadow-lg overflow-hidden min-w-0">
+                    <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                      <div className="min-w-0 flex-1">
                         <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 mr-2">
                           {n.category === 'Slide Deck' || n.category === 'Sliding Deck' ? 'PPT' : n.category}
                         </span>
-                        <span className="font-bold text-white text-sm">{n.title}</span>
+                        <span className="font-bold text-white text-sm break-words">{n.title}</span>
                       </div>
-                      <span className="text-[11px] text-slate-400">
+                      <span className="text-[11px] text-slate-400 break-words">
                         {n.courseTitle}
                         {n.fileSizeBytes > 0 ? ` • ${formatBytesLabel(n.fileSizeBytes)}` : ''}
                       </span>
                     </div>
-                    {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
-                    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10">
+                    {n.content && <p className="text-slate-300 whitespace-pre-line break-words">{n.content}</p>}
+                    <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-white/10 min-w-0">
                       {n.fileName && (
                         <button
                           type="button"
                           disabled={downloadingNoteId === n.id}
                           onClick={() => handleDownloadNote(n)}
-                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30 disabled:opacity-50"
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30 disabled:opacity-50 max-w-full min-w-0"
                         >
-                          <Download className="w-3.5 h-3.5" />
-                          {downloadingNoteId === n.id ? 'Downloading...' : (n.originalFileName || 'Download File')}
+                          <Download className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{downloadingNoteId === n.id ? 'Downloading...' : (n.originalFileName || 'Download File')}</span>
                         </button>
                       )}
                       {n.resourceUrl && (

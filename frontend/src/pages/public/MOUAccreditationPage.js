@@ -123,9 +123,9 @@ const MOUAccreditationPage = () => {
                     <div className="text-slate-100 font-semibold">
                       {mou.contactPerson}
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-300 break-words min-w-0">
-                      <Mail className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
-                      <span>{mou.contactEmail}</span>
+                    <div className="flex items-start gap-1.5 text-slate-300 min-w-0">
+                      <Mail className="w-3.5 h-3.5 text-[#C68A2B] shrink-0 mt-0.5" />
+                      <span className="break-all min-w-0">{mou.contactEmail}</span>
                     </div>
                   </div>
 

@@ -124,8 +124,8 @@ const LoginPage = () => {
         ? `Account verified! Sign in below to complete your course registration for "${pendingEnrollCourse.title}".`
         : 'Your email OTP verification is complete. Sign in below.'
       : pendingEnrollCourse?.title
-      ? `Sign in as Student Intern to complete registration for "${pendingEnrollCourse.title}".`
-      : ''
+        ? `Sign in as Student Intern to complete registration for "${pendingEnrollCourse.title}".`
+        : ''
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -143,10 +143,6 @@ const LoginPage = () => {
   const [resendCooldown, setResendCooldown] = useState(0);
   const [pendingVerifyEmail, setPendingVerifyEmail] = useState('');
   const [pendingVerifyOtp, setPendingVerifyOtp] = useState('');
-  const [pendingVerifyPurpose, setPendingVerifyPurpose] = useState('ACCOUNT_VERIFY');
-  const [pendingChallengeToken, setPendingChallengeToken] = useState('');
-  const [pendingVerifyReason, setPendingVerifyReason] = useState('');
-  const [trustDevice, setTrustDevice] = useState(true);
 
   const activePortal = ROLE_PORTALS.find((p) => p.roleCode === selectedRoleCode) || ROLE_PORTALS[0];
 
@@ -218,7 +214,7 @@ const LoginPage = () => {
     }
 
     setSubmitting(true);
-    const result = await login(email.trim(), password, selectedRoleCode, trustDevice);
+    const result = await login(email.trim(), password, selectedRoleCode);
     setSubmitting(false);
 
     if (result.success) {
@@ -226,11 +222,7 @@ const LoginPage = () => {
     } else if (result.requiresVerification) {
       setPendingVerifyEmail(result.email || email.trim());
       setPendingVerifyOtp('');
-      setPendingVerifyPurpose(result.otpPurpose || 'ACCOUNT_VERIFY');
-      setPendingChallengeToken(result.challengeToken || '');
-      setPendingVerifyReason(result.reason || '');
-      setResendCooldown(result.resendAfterSeconds || 30);
-      setSuccessBanner(result.message);
+      setError(result.message);
       setPanelMode('VERIFY_ACCOUNT');
     } else {
       setError(result.message);
@@ -366,10 +358,7 @@ const LoginPage = () => {
     try {
       const res = await api.post('/auth/verify-otp', {
         email: pendingVerifyEmail.trim(),
-        otp: cleanOtp,
-        purpose: pendingVerifyPurpose,
-        challengeToken: pendingChallengeToken,
-        trustDevice
+        otp: cleanOtp
       });
       const verifiedPayload = res.data?.data;
       if (verifiedPayload?.token) {
@@ -426,11 +415,11 @@ const LoginPage = () => {
         {/* Active Session Notice */}
         {isAuthenticated && user && (
           <div className="mb-8 p-4 rounded-2xl bg-emerald-500/15 backdrop-blur-md border border-emerald-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs sm:text-sm">
-            <div className="flex items-center gap-3 text-emerald-200">
+            <div className="flex items-center gap-3 text-emerald-200 min-w-0 flex-1">
               <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-              <div>
-                <strong className="block text-white">Signed in as {user.name}</strong>
-                <span className="text-emerald-300 text-xs">{user.email}</span>
+              <div className="min-w-0 flex-1">
+                <strong className="block text-white break-words">Signed in as {user.name}</strong>
+                <span className="text-emerald-300 text-xs break-all block">{user.email}</span>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
@@ -669,18 +658,7 @@ const LoginPage = () => {
                         </div>
                       </div>
 
-                      <div className="bg-[#041221]/70 rounded-xl p-4 border border-white/10 text-xs text-slate-300 space-y-2.5">
-                        <label className="flex items-start gap-3 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={trustDevice}
-                            onChange={() => setTrustDevice(!trustDevice)}
-                            className="mt-0.5 rounded border-white/30 bg-[#041221] text-[#C68A2B] focus:ring-[#C68A2B]"
-                          />
-                          <span className="leading-relaxed">
-                            <strong className="text-slate-100">Trust this device for 30 days</strong> — skip repeated email OTP verification on future logins from this browser.
-                          </span>
-                        </label>
+                      <div className="bg-[#041221]/70 rounded-xl p-4 border border-white/10 text-xs text-slate-300">
                         <label className="flex items-start gap-3 cursor-pointer">
                           <input
                             type="checkbox"
@@ -733,39 +711,17 @@ const LoginPage = () => {
                   <form onSubmit={handleVerifyPendingAccount} className="space-y-5">
                     <div className="bg-[#041221]/75 border border-amber-400/30 rounded-xl p-4 text-sm text-slate-200 leading-relaxed flex items-start gap-3">
                       <ShieldAlert className="w-5 h-5 text-[#e0a648] shrink-0 mt-0.5" />
-                      <div className="space-y-1">
-                        <div>
-                          {pendingVerifyPurpose === 'FIRST_LOGIN_VERIFY'
-                            ? 'First-login activation step: Enter the 6-digit OTP sent to '
-                            : pendingVerifyReason === 'REVOKED_DEVICE' || pendingVerifyReason === 'SUSPICIOUS_ACTIVITY'
-                              ? 'Security verification required: Enter the 6-digit OTP sent to '
-                              : 'Enter the 6-digit OTP sent to '}
-                          <strong className="text-[#e0a648]">{pendingVerifyEmail}</strong>.
-                        </div>
-                        {pendingVerifyPurpose === 'FIRST_LOGIN_VERIFY' && (
-                          <div className="text-xs text-slate-300">
-                            After OTP verification, you will be prompted to set a permanent personal password to activate dashboard access.
-                          </div>
-                        )}
+                      <div>
+                        Enter the 6-digit OTP sent to <strong className="text-[#e0a648]">{pendingVerifyEmail}</strong> to activate your account before signing in.
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
-                        6-Digit Verification OTP <span className="text-red-400">*</span>
+                        6-Digit Activation OTP <span className="text-red-400">*</span>
                       </label>
                       <OtpCodeInput value={pendingVerifyOtp} onChange={setPendingVerifyOtp} disabled={recoveryLoading} />
                     </div>
-
-                    <label className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={trustDevice}
-                        onChange={() => setTrustDevice(!trustDevice)}
-                        className="rounded border-white/30 bg-[#041221] text-[#C68A2B] focus:ring-[#C68A2B]"
-                      />
-                      <span>Trust this device for 30 days (skip OTP on future logins from this browser)</span>
-                    </label>
 
                     <div className="flex flex-col sm:flex-row gap-3">
                       <button
@@ -774,19 +730,13 @@ const LoginPage = () => {
                         className="btn-sheen flex-1 h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
                       >
                         <CheckCircle2 className="w-4 h-4" />
-                        <span>
-                          {recoveryLoading
-                            ? 'Verifying...'
-                            : pendingVerifyPurpose === 'FIRST_LOGIN_VERIFY'
-                              ? 'Verify OTP & Set Password'
-                              : 'Verify OTP & Sign In'}
-                        </span>
+                        <span>{recoveryLoading ? 'Verifying...' : 'Verify OTP & Activate'}</span>
                       </button>
 
                       <button
                         type="button"
                         disabled={recoveryLoading || resendCooldown > 0}
-                        onClick={() => handleResendOtp(pendingVerifyPurpose || 'ACCOUNT_VERIFY', pendingVerifyEmail)}
+                        onClick={() => handleResendOtp('ACCOUNT_VERIFY', pendingVerifyEmail)}
                         className="h-11 px-4 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${recoveryLoading ? 'animate-spin' : ''}`} />
