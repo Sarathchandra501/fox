@@ -8,6 +8,7 @@ import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import FoxIntroOverlay from './components/common/FoxIntroOverlay';
+import PageSkeleton from './components/common/PageSkeleton';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
 const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
@@ -48,11 +49,7 @@ function getRoleDashboardPath(user) {
 function PublicOnlyRoute({ children }) {
   const { isAuthenticated, user, loading } = useAuth();
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-transparent">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#C68A2B]"></div>
-      </div>
-    );
+    return <PageSkeleton variant="public" />;
   }
   if (isAuthenticated) {
     return <Navigate to={getRoleDashboardPath(user)} replace />;
@@ -187,7 +184,7 @@ function AnimatedRoutes() {
   return (
     <AnimatePresence mode="wait">
       <PageTransition key={location.pathname}>
-        <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-slate-300 text-sm">Loading workspace...</div>}>
+        <Suspense fallback={<PageSkeleton variant="workspace" />}>
           <Routes location={location}>
           {/* Public Routes (landing/auth pages redirect to dedicated dashboard while signed in) */}
           <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />

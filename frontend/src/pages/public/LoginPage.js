@@ -116,6 +116,7 @@ const LoginPage = () => {
   const [email, setEmail] = useState(location.state?.verifiedEmail || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [trustDevice, setTrustDevice] = useState(true);
   const [acknowledgedPolicy, setAcknowledgedPolicy] = useState(true);
   const [error, setError] = useState('');
   const [successBanner, setSuccessBanner] = useState(
@@ -214,7 +215,7 @@ const LoginPage = () => {
     }
 
     setSubmitting(true);
-    const result = await login(email.trim(), password, selectedRoleCode);
+    const result = await login(email.trim(), password, selectedRoleCode, trustDevice);
     setSubmitting(false);
 
     if (result.success) {
@@ -358,7 +359,8 @@ const LoginPage = () => {
     try {
       const res = await api.post('/auth/verify-otp', {
         email: pendingVerifyEmail.trim(),
-        otp: cleanOtp
+        otp: cleanOtp,
+        trustDevice
       });
       const verifiedPayload = res.data?.data;
       if (verifiedPayload?.token) {
