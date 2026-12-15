@@ -29,7 +29,6 @@ function logPrefix(prefix, color, message) {
 
 const isWin = process.platform === 'win32';
 const npmCmd = isWin ? 'npm.cmd' : 'npm';
-const mvnCmd = isWin ? 'mvn.cmd' : 'mvn';
 
 function releaseStalePort(port) {
   try {
@@ -73,43 +72,12 @@ if (!fs.existsSync(viteBin)) {
   }
 }
 
-// STEP 2: Determine Backend Engine (Spring Boot Java vs Node API Engine)
-let hasMaven = false;
-try {
-  const checkMvn = isWin ? 'where.exe mvn' : 'command -v mvn';
-  execSync(checkMvn, { stdio: 'ignore' });
-  hasMaven = true;
-} catch (e) {
-  hasMaven = false;
-}
-
-const forceJava = process.argv.includes('--java');
-const useMySQL = process.argv.includes('--mysql');
-
-let backendProcess;
-
-if (hasMaven || forceJava) {
-  console.log(`${GREEN}>> [1/2] Launching Spring Boot (Java) Backend on port 8080...${RESET}`);
-  const mavenArgs = useMySQL
-    ? ['spring-boot:run']
-    : ['spring-boot:run', '-Dspring-boot.run.profiles=h2'];
-
-  backendProcess = isWin
-    ? spawn('cmd.exe', ['/c', mvnCmd, ...mavenArgs], {
-        cwd: BACKEND_DIR,
-        env: { ...process.env, FORCE_COLOR: '1' }
-      })
-    : spawn(mvnCmd, mavenArgs, {
-        cwd: BACKEND_DIR,
-        env: { ...process.env, FORCE_COLOR: '1' }
-      });
-} else {
-  console.log(`${GREEN}>> [1/2] Launching DIGIFOX REST API Engine on port 8080...${RESET}`);
-  backendProcess = spawn(process.execPath, ['--no-warnings=ExperimentalWarning', 'dev-server.js'], {
-    cwd: BACKEND_DIR,
-    env: { ...process.env, FORCE_COLOR: '1' }
-  });
-}
+// STEP 2: Launch DIGIFOX Node.js + SQLite REST API Engine on port 8080
+console.log(`${GREEN}>> [1/2] Launching DIGIFOX REST API Engine (Node.js + SQLite) on port 8080...${RESET}`);
+const backendProcess = spawn(process.execPath, ['--no-warnings=ExperimentalWarning', 'dev-server.js'], {
+  cwd: BACKEND_DIR,
+  env: { ...process.env, FORCE_COLOR: '1' }
+});
 
 backendProcess.stdout.on('data', (data) => logPrefix('BACKEND', CYAN, data));
 backendProcess.stderr.on('data', (data) => logPrefix('BACKEND', RED, data));
