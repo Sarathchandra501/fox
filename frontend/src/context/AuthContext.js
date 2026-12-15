@@ -37,21 +37,17 @@ const buildUserProfile = (profile = {}) => ({
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(readStoredUser);
-  const [token, setToken] = useState(() => localStorage.getItem('digifox_token') || null);
   const [loading, setLoading] = useState(true);
   const [featureLock, setFeatureLock] = useState(null);
 
   const logout = useCallback((options = {}) => {
-    const activeToken = localStorage.getItem('digifox_token');
-    if (activeToken && !options.skipServer) {
+    if (!options.skipServer) {
       api.post(
         '/auth/logout',
-        { revokeDevice: Boolean(options.revokeDevice) },
-        { headers: { Authorization: `Bearer ${activeToken}` } }
+        { revokeDevice: Boolean(options.revokeDevice) }
       ).catch(() => {});
     }
     setUser(null);
-    setToken(null);
     setFeatureLock(null);
     localStorage.removeItem('digifox_token');
     localStorage.removeItem('digifox_user');
@@ -68,25 +64,22 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
+    localStorage.removeItem('digifox_token');
 
     const syncSession = async () => {
-      if (token) {
-        api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-        try {
-          const res = await api.get('/auth/me');
-          const profile = res.data?.data;
-          if (active && profile && profile.email) {
-            const refreshedUser = buildUserProfile(profile);
-            setUser((prev) => ({ ...(prev || {}), ...refreshedUser }));
-            localStorage.setItem('digifox_user', JSON.stringify({ ...(readStoredUser() || {}), ...refreshedUser }));
-          }
-        } catch (err) {
-          if (active && err.response?.status === 401) {
-            logout();
-          }
+      try {
+        const res = await api.get('/auth/me');
+        const profile = res.data?.data;
+        if (active && profile && profile.email) {
+          const refreshedUser = buildUserProfile(profile);
+          setUser((prev) => ({ ...(prev || {}), ...refreshedUser }));
+          localStorage.setItem('digifox_user', JSON.stringify({ ...(readStoredUser() || {}), ...refreshedUser }));
         }
-      } else {
-        delete api.defaults.headers.common['Authorization'];
+      } catch (err) {
+        if (active && (err.response?.status === 401 || err.response?.status === 403)) {
+          setUser(null);
+          localStorage.removeItem('digifox_user');
+        }
       }
 
       if (active) {
@@ -98,17 +91,15 @@ export const AuthProvider = ({ children }) => {
     return () => {
       active = false;
     };
-  }, [token, logout]);
+  }, []);
 
   const completeSession = useCallback((authData) => {
-    if (!authData || !authData.token) {
+    if (!authData || (!authData.token && !authData.email)) {
       return { success: false, message: 'Unexpected authentication response from server.' };
     }
     const userProfile = buildUserProfile(authData);
-    api.defaults.headers.common['Authorization'] = `Bearer ${authData.token}`;
-    localStorage.setItem('digifox_token', authData.token);
+    localStorage.removeItem('digifox_token');
     localStorage.setItem('digifox_user', JSON.stringify(userProfile));
-    setToken(authData.token);
     setUser(userProfile);
     return { success: true, role: authData.role };
   }, []);
@@ -155,7 +146,6 @@ export const AuthProvider = ({ children }) => {
 
   const value = {
     user,
-    token,
     loading,
     login,
     completeSession,
@@ -163,7 +153,7 @@ export const AuthProvider = ({ children }) => {
     updateUserProfile,
     featureLock,
     setFeatureLock,
-    isAuthenticated: Boolean(token && user),
+    isAuthenticated: Boolean(user),
     mustChangePassword: Boolean(user?.mustChangePassword),
     isAdmin: user?.role === 'ROLE_ADMIN',
     isTeacher: user?.role === 'ROLE_TEACHER',

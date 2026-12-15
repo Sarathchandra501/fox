@@ -54,7 +54,12 @@ function unzipEntries(zipBuffer) {
   const MAX_ENTRY_BYTES = 10 * 1024 * 1024;
   const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
 
+  const startTimeMs = Date.now();
+  const MAX_EXPANSION_RATIO = 100;
   for (let n = 0; n < totalEntries && cdOffset + 46 <= zipBuffer.length; n++) {
+    if (Date.now() - startTimeMs > 5000) {
+      throw new Error('Spreadsheet decompression exceeded processing time limit.');
+    }
     if (zipBuffer.readUInt32LE(cdOffset) !== 0x02014b50) break;
     const method = zipBuffer.readUInt16LE(cdOffset + 10);
     const compSize = zipBuffer.readUInt32LE(cdOffset + 20);
@@ -69,21 +74,39 @@ function unzipEntries(zipBuffer) {
     const lNameLen = zipBuffer.readUInt16LE(localHeaderOffset + 26);
     const lExtraLen = zipBuffer.readUInt16LE(localHeaderOffset + 28);
     const dataStart = localHeaderOffset + 30 + lNameLen + lExtraLen;
+    if (dataStart + compSize > zipBuffer.length) {
+      throw new Error('Corrupted spreadsheet archive entry length.');
+    }
     const compressed = zipBuffer.subarray(dataStart, dataStart + compSize);
 
     let outBuf = null;
     if (method === 0) {
       outBuf = compressed;
     } else if (method === 8) {
+      if (compSize === 0) {
+        throw new Error('Invalid compressed spreadsheet entry.');
+      }
       outBuf = zlib.inflateRawSync(compressed, { maxOutputLength: MAX_ENTRY_BYTES });
+      if (outBuf.length / compSize > MAX_EXPANSION_RATIO && outBuf.length > 1024 * 1024) {
+        throw new Error('Suspicious compression expansion ratio detected in spreadsheet.');
+      }
     }
     if (outBuf) {
       totalUncompressedBytes += outBuf.length;
       if (totalUncompressedBytes > MAX_TOTAL_BYTES) {
         throw new Error('Spreadsheet archive exceeds maximum allowed uncompressed size.');
       }
+      if (fileName.toLowerCase().endsWith('.xml')) {
+        const xmlHead = outBuf.subarray(0, Math.min(outBuf.length, 4096)).toString('utf8');
+        if (/<!DOCTYPE|<!ENTITY/i.test(xmlHead)) {
+          throw new Error('Unsafe XML DTD/ENTITY declaration rejected in spreadsheet.');
+        }
+      }
       entries.set(fileName, outBuf);
     }
+  }
+  if (!entries.has('[Content_Types].xml') && !entries.has('xl/workbook.xml')) {
+    throw new Error('Invalid .xlsx structure: missing required OOXML workbook metadata.');
   }
   return entries;
 }

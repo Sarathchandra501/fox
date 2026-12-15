@@ -272,22 +272,49 @@ const Digifox3DStage = () => {
     let elapsedTime = 0;
     let frameId = 0;
     let inView = true;
+    let isDisposed = false;
+
+    const stopLoop = () => {
+      if (frameId !== 0) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (isDisposed || frameId !== 0 || !inView || document.hidden) return;
+      clock.getDelta();
+      frameId = requestAnimationFrame(animate);
+    };
 
     const visObserver = new IntersectionObserver(
       (entries) => {
         const visibleNow = entries[0]?.isIntersecting ?? true;
-        if (visibleNow && !inView) {
-          clock.getDelta();
-        }
         inView = visibleNow;
+        if (visibleNow && !document.hidden) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
       },
       { threshold: 0.02 }
     );
     visObserver.observe(container);
 
-    const animate = () => {
-      frameId = requestAnimationFrame(animate);
-      if (!inView || document.hidden) return;
+    const onVisibilityChange = () => {
+      if (!document.hidden && inView) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    function animate() {
+      if (isDisposed || !inView || document.hidden) {
+        frameId = 0;
+        return;
+      }
       const dt = Math.min(clock.getDelta(), 0.05);
       if (!reducedMotion) {
         elapsedTime += dt;
@@ -354,12 +381,21 @@ const Digifox3DStage = () => {
       particles.rotation.y = t * 0.03;
 
       renderer.render(scene, camera);
-    };
 
-    animate();
+      if (!isDisposed && inView && !document.hidden) {
+        frameId = requestAnimationFrame(animate);
+      } else {
+        frameId = 0;
+      }
+    }
+
+    renderer.render(scene, camera);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(frameId);
+      isDisposed = true;
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       visObserver.disconnect();
       resizeObserver.disconnect();
       container.removeEventListener('pointerdown', onPointerDown);
@@ -371,6 +407,9 @@ const Digifox3DStage = () => {
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
       renderer.dispose();
+      if (typeof renderer.forceContextLoss === 'function') {
+        renderer.forceContextLoss();
+      }
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }

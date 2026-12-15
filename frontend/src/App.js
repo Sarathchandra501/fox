@@ -23,6 +23,7 @@ import RegisterPage from './pages/public/RegisterPage';
 import TermsOfServicePage from './pages/public/TermsOfServicePage';
 import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
 import CookiePolicyPage from './pages/public/CookiePolicyPage';
+import NotFoundPage from './pages/public/NotFoundPage';
 import CookieConsentBanner from './components/common/CookieConsentBanner';
 
 // Role-Based Dashboards (lazy-loaded)
@@ -59,8 +60,102 @@ function PublicOnlyRoute({ children }) {
   return children;
 }
 
+const ROUTE_SEO_META = {
+  '/': {
+    title: 'DIGIFOX NEO TECHNOLOGIES | Enterprise Engineering & Training Centre',
+    description: 'Enterprise software engineering, digital growth, automation solutions, and mentor-led technical training cohorts.',
+    robots: 'index, follow'
+  },
+  '/services': {
+    title: 'Our Services | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Web & software engineering, digital marketing, SEO, branding, and enterprise automation solutions.',
+    robots: 'index, follow'
+  },
+  '/internships': {
+    title: 'Technical Training & Cohort Catalog | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Hands-on technical training tracks across Full Stack Java, Python AI/ML, MERN Stack, Cloud DevOps, and FDE.',
+    robots: 'index, follow'
+  },
+  '/mous': {
+    title: 'College MOUs & Institutional Partnerships | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Academic partnerships, college MOUs, and institutional training collaborations with DIGIFOX NEO TECHNOLOGIES.',
+    robots: 'index, follow'
+  },
+  '/grievance': {
+    title: 'Grievance Redressal Desk | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Authenticated grievance redressal and support ticket tracking for DIGIFOX NEO portal members.',
+    robots: 'index, follow'
+  },
+  '/privacy': {
+    title: 'Privacy Policy | DIGIFOX NEO TECHNOLOGIES',
+    description: 'DPDP Act 2023 aligned privacy notice for DIGIFOX NEO TECHNOLOGIES consulting and training portals.',
+    robots: 'index, follow'
+  },
+  '/terms': {
+    title: 'Terms of Service | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Commercial and portal terms of service for DIGIFOX NEO TECHNOLOGIES.',
+    robots: 'index, follow'
+  },
+  '/cookies': {
+    title: 'Cookie Policy | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Cookie and browser storage policy for DIGIFOX NEO TECHNOLOGIES.',
+    robots: 'index, follow'
+  },
+  '/login': {
+    title: 'Portal Sign In | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Secure role-based sign-in for Student, Teacher, Evaluator, and Admin portals.',
+    robots: 'noindex, nofollow'
+  },
+  '/register': {
+    title: 'Student Registration | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Register for a DIGIFOX NEO TECHNOLOGIES student training account.',
+    robots: 'noindex, nofollow'
+  },
+  '/student/dashboard': {
+    title: 'Student Portal | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Student learning workspace, attendance ledger, exams, notes, and certificates.',
+    robots: 'noindex, nofollow'
+  },
+  '/teacher/dashboard': {
+    title: 'Teacher & Faculty Console | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Faculty course, video, syllabus, exam, and student attendance workspace.',
+    robots: 'noindex, nofollow'
+  },
+  '/evaluator/dashboard': {
+    title: 'Evaluator Audit Console | DIGIFOX NEO TECHNOLOGIES',
+    description: 'College evaluator student audit, attendance, and evaluation remarks console.',
+    robots: 'noindex, nofollow'
+  },
+  '/admin/dashboard': {
+    title: 'Admin Operations Console | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Administrative user, course, certificate, CRM, and audit console.',
+    robots: 'noindex, nofollow'
+  }
+};
+
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    const seo = ROUTE_SEO_META[pathname] || {
+      title: '404 Page Not Found | DIGIFOX NEO TECHNOLOGIES',
+      description: 'The requested page could not be found on DIGIFOX NEO TECHNOLOGIES.',
+      robots: 'noindex, nofollow'
+    };
+    document.title = seo.title;
+
+    const descTag = document.querySelector('meta[name="description"]');
+    if (descTag) descTag.setAttribute('content', seo.description);
+
+    const robotsTag = document.querySelector('meta[name="robots"]');
+    if (robotsTag) robotsTag.setAttribute('content', seo.robots);
+
+    const canonicalTag = document.querySelector('link[rel="canonical"]');
+    if (canonicalTag) {
+      const cleanPath = pathname === '/' ? '/' : pathname;
+      canonicalTag.setAttribute('href', `https://digifoxneotech.online${cleanPath}`);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     if (hash) {
@@ -146,8 +241,8 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* Fallback */}
-          <Route path="*" element={<Navigate to="/" replace />} />
+          {/* 404 Not Found */}
+          <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
       </PageTransition>
@@ -177,8 +272,16 @@ function AppShell() {
           revealShell ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
+        {!isIsolatedModule && (
+          <a
+            href="#main-content"
+            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#C68A2B] focus:text-slate-950 focus:text-xs focus:font-bold focus:shadow-lg"
+          >
+            Skip to main content
+          </a>
+        )}
         {!isIsolatedModule && <Navbar />}
-        <main className="flex-grow relative z-10">
+        <main id="main-content" tabIndex={-1} className="flex-grow relative z-10 outline-none">
           <AnimatedRoutes />
         </main>
         {!isIsolatedModule && <Footer />}

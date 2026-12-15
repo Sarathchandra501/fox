@@ -485,6 +485,24 @@ const StudentDashboardPage = () => {
     }).catch(() => {});
   };
 
+  const handleDownloadCertificatePdf = async (cert) => {
+    if (!cert?.id) return;
+    setWarningMsg('');
+    try {
+      const res = await api.get(`/certificates/${cert.id}/pdf`, { responseType: 'blob' });
+      const blobUrl = window.URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${(cert.certificateId || `DFX-CERT-${cert.id}`).replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      setWarningMsg('Unable to download PDF certificate right now.');
+    }
+  };
+
   const activeCourse = selectedEnrollment?.internship;
   const courseModules = activeCourse?.modules || [];
   const completedModuleIds = selectedEnrollment?.completedModuleIds || [];
@@ -1410,14 +1428,13 @@ const StudentDashboardPage = () => {
 
                         <div className="flex flex-wrap justify-end gap-2.5">
                           {cert.id && (
-                            <a
-                              href={`/api/v1/certificates/${cert.id}/pdf?token=${encodeURIComponent(localStorage.getItem('digifox_token') || '')}`}
-                              target="_blank"
-                              rel="noreferrer"
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadCertificatePdf(cert)}
                               className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow transition"
                             >
                               <Download className="w-3.5 h-3.5" /> Download PDF Certificate
-                            </a>
+                            </button>
                           )}
                           <button
                             type="button"

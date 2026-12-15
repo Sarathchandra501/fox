@@ -1,4 +1,4 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -231,6 +231,11 @@ const LandingPage = () => {
   const [enquiryService, setEnquiryService] = useState('');
   const [overviewCourse, setOverviewCourse] = useState(null);
   const [heroFoxReady, setHeroFoxReady] = useState(() => !window.__DIGIFOX_INTRO_ACTIVE__);
+  const heroTabsRef = useRef(null);
+  const [heroTabsInView, setHeroTabsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
 
   useEffect(() => {
     // Warm up lazy 3D hero stage chunk early so dock handoff has zero Suspense flash
@@ -272,13 +277,35 @@ const LandingPage = () => {
   }, []);
 
   useEffect(() => {
-    if (fieldAutoPaused || FIELD_PROFILES.length <= 1) return undefined;
+    const node = heroTabsRef.current;
+    let observer = null;
+    if (node && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          setHeroTabsInView(entries[0]?.isIntersecting ?? true);
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(node);
+    }
+    const onVisibilityChange = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      if (observer) observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (fieldAutoPaused || !heroTabsInView || !isTabVisible || FIELD_PROFILES.length <= 1) return undefined;
     const timer = setInterval(() => {
       setFieldDir('forward');
       setActiveFieldIdx((prev) => (prev + 1) % FIELD_PROFILES.length);
     }, 5000);
     return () => clearInterval(timer);
-  }, [fieldAutoPaused]);
+  }, [fieldAutoPaused, heroTabsInView, isTabVisible]);
 
   const activeField = FIELD_PROFILES[activeFieldIdx] || FIELD_PROFILES[0];
 
@@ -397,7 +424,7 @@ const LandingPage = () => {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.1, ease: MOTION_EASE }}
             >
-              <div className="relative bg-transparent">
+              <div ref={heroTabsRef} className="relative bg-transparent">
                 <div
                   id="hero-digifox-stage"
                   className={`relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent transition-opacity duration-200 ${

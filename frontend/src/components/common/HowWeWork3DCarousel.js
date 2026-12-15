@@ -13,6 +13,11 @@ const HowWeWork3DCarousel = ({
   const [activeIdx, setActiveIdx] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
+  const isSectionActive = isInView && isTabVisible;
   const canvasHostRef = useRef(null);
   const stageContainerRef = useRef(null);
   const targetSpinRef = useRef(0);
@@ -64,14 +69,39 @@ const HowWeWork3DCarousel = ({
     targetSpinRef.current += dir * (Math.PI * 0.66);
   };
 
-  // Periodically advance one card at a time; only pauses when user clicks
+  // Track section viewport visibility and browser tab visibility
   useEffect(() => {
-    if (count <= 1 || isPaused || !autoPlayMs) return undefined;
+    const node = stageContainerRef.current;
+    let observer = null;
+    if (node && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          setIsInView(entries[0]?.isIntersecting ?? true);
+        },
+        { threshold: 0.02 }
+      );
+      observer.observe(node);
+    }
+
+    const onVisibilityChange = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      if (observer) observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
+  // Periodically advance one card at a time; pauses when clicked, off-screen, or tab hidden
+  useEffect(() => {
+    if (count <= 1 || isPaused || !autoPlayMs || !isSectionActive) return undefined;
     const timer = window.setInterval(() => {
       advanceCard(1);
     }, autoPlayMs);
     return () => window.clearInterval(timer);
-  }, [count, isPaused, autoPlayMs, advanceCard]);
+  }, [count, isPaused, autoPlayMs, isSectionActive, advanceCard]);
 
   // Interactive WebGL 3D backdrop synced with card swaps
   useEffect(() => {
@@ -141,19 +171,50 @@ const HowWeWork3DCarousel = ({
 
       let currentSpin = 0;
       let inView = false;
+      let isDisposed = false;
+
+      const stopLoop = () => {
+        if (frameId !== 0) {
+          window.cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+      };
+
+      const startLoop = () => {
+        if (isDisposed || frameId !== 0 || document.hidden) return;
+        if (visObserver && !inView) return;
+        frameId = window.requestAnimationFrame(animate);
+      };
+
       const visObserver = typeof IntersectionObserver !== 'undefined'
         ? new IntersectionObserver(
             (entries) => {
               inView = entries[0]?.isIntersecting ?? true;
+              if (inView && !document.hidden) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
             },
             { threshold: 0.02 }
           )
         : null;
       if (visObserver) visObserver.observe(host);
 
-      const animate = () => {
-        frameId = window.requestAnimationFrame(animate);
-        if ((visObserver && !inView) || document.hidden) return;
+      const onVisibilityChange = () => {
+        if (!document.hidden && (!visObserver || inView)) {
+          startLoop();
+        } else {
+          stopLoop();
+        }
+      };
+      document.addEventListener('visibilitychange', onVisibilityChange);
+
+      function animate() {
+        if (isDisposed || (visObserver && !inView) || document.hidden) {
+          frameId = 0;
+          return;
+        }
         currentSpin += (targetSpinRef.current - currentSpin) * 0.08;
         const pxNorm = (smoothX.get() - 50) / 50;
         const pyNorm = (smoothY.get() - 50) / 50;
@@ -162,8 +223,16 @@ const HowWeWork3DCarousel = ({
         coreMesh.rotation.x += 0.0025;
         outerRing.rotation.z -= 0.0018;
         renderer.render(scene, camera);
-      };
-      frameId = window.requestAnimationFrame(animate);
+
+        if (!isDisposed && (!visObserver || inView) && !document.hidden) {
+          frameId = window.requestAnimationFrame(animate);
+        } else {
+          frameId = 0;
+        }
+      }
+
+      renderer.render(scene, camera);
+      startLoop();
 
       if (typeof ResizeObserver !== 'undefined') {
         resizeObserver = new ResizeObserver(() => {
@@ -178,7 +247,9 @@ const HowWeWork3DCarousel = ({
       }
 
       return () => {
-        window.cancelAnimationFrame(frameId);
+        isDisposed = true;
+        stopLoop();
+        document.removeEventListener('visibilitychange', onVisibilityChange);
         if (visObserver) visObserver.disconnect();
         if (resizeObserver) resizeObserver.disconnect();
         ringGeo.dispose();
@@ -189,6 +260,9 @@ const HowWeWork3DCarousel = ({
         ptsMat.dispose();
         if (renderer) {
           renderer.dispose();
+          if (typeof renderer.forceContextLoss === 'function') {
+            renderer.forceContextLoss();
+          }
           if (renderer.domElement && renderer.domElement.parentNode === host) {
             host.removeChild(renderer.domElement);
           }
@@ -267,7 +341,7 @@ const HowWeWork3DCarousel = ({
         />
         <motion.div
           aria-hidden="true"
-          animate={{ scale: [1, 1.1, 1], opacity: [0.3, 0.55, 0.3] }}
+          animate={isSectionActive ? { scale: [1, 1.1, 1], opacity: [0.3, 0.55, 0.3] } : false}
           transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[560px] h-[240px] sm:h-[340px] rounded-full bg-[radial-gradient(circle,rgba(198,138,43,0.18)_0%,rgba(56,189,248,0.12)_48%,transparent_74%)] blur-3xl"
         />
@@ -279,14 +353,14 @@ const HowWeWork3DCarousel = ({
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
         >
           <motion.div
-            animate={{ rotate: 360 }}
+            animate={isSectionActive ? { rotate: 360 } : false}
             transition={{ duration: 46, repeat: Infinity, ease: 'linear' }}
             className="w-[290px] sm:w-[460px] h-[290px] sm:h-[460px] rounded-full border border-dashed border-[#C68A2B]/25 relative"
           >
             <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rotate-45 bg-[#e0a648]/70 shadow-[0_0_10px_rgba(224,166,72,0.8)]" />
           </motion.div>
           <motion.div
-            animate={{ rotate: -360 }}
+            animate={isSectionActive ? { rotate: -360 } : false}
             transition={{ duration: 34, repeat: Infinity, ease: 'linear' }}
             className="absolute w-[210px] sm:w-[340px] h-[210px] sm:h-[340px] rounded-full border border-sky-400/20"
           >

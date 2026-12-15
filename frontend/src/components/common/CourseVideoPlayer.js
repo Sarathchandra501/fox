@@ -6,13 +6,11 @@ function resolveEmbedInfo(video) {
   if (!video) return { kind: 'none' };
 
   if (video.sourceType === 'UPLOAD') {
-    const token = localStorage.getItem('digifox_token') || '';
     const rootBase = (api.defaults.baseURL || '/api/v1').replace(/\/api\/v1\/?$/, '');
     const streamPath = video.streamUrl || `/api/v1/courses/${video.courseId}/videos/${video.id}/stream`;
-    const sep = streamPath.includes('?') ? '&' : '?';
     return {
       kind: 'video',
-      src: `${rootBase}${streamPath}${token ? `${sep}token=${encodeURIComponent(token)}` : ''}`
+      src: `${rootBase}${streamPath}`
     };
   }
 

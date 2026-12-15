@@ -19,11 +19,9 @@ import {
   Clock,
   Printer,
   ArrowRight,
-  Briefcase,
   KeyRound,
   RefreshCw,
-  ArrowLeft,
-  BookOpen
+  ArrowLeft
 } from 'lucide-react';
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';

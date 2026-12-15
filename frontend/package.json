@@ -11,8 +11,6 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tsparticles/react": "^4.6.0",
-    "@tsparticles/slim": "^4.6.0",
     "axios": "^1.6.8",
     "framer-motion": "^14.14.0",
     "lucide-react": "^0.359.0",

@@ -1,10 +1,14 @@
 import axios from 'axios';
 
-const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL)
-  ? import.meta.env.VITE_API_URL
-  : (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV)
-    ? '/api/v1'
-    : 'http://localhost:8080/api/v1';
+const rawEnvUrl = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL)
+  ? String(import.meta.env.VITE_API_URL).trim()
+  : '';
+const isValidApiUrl = !rawEnvUrl || /^(\/|https?:\/\/)/i.test(rawEnvUrl);
+if (!isValidApiUrl && typeof console !== 'undefined') {
+  console.warn('[DIGIFOX API] Ignoring invalid VITE_API_URL; falling back to /api/v1.');
+}
+
+const API_BASE_URL = (rawEnvUrl && isValidApiUrl) ? rawEnvUrl : '/api/v1';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -14,12 +18,32 @@ const api = axios.create({
   },
 });
 
-// Request interceptor to attach JWT Authorization header and let browser set FormData boundaries
+function readCookie(name) {
+  if (typeof document === 'undefined' || !document.cookie) return '';
+  const prefix = `${name}=`;
+  const parts = document.cookie.split(';');
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i].trim();
+    if (part.startsWith(prefix)) {
+      try {
+        return decodeURIComponent(part.slice(prefix.length));
+      } catch {
+        return part.slice(prefix.length);
+      }
+    }
+  }
+  return '';
+}
+
+// Request interceptor to attach double-submit CSRF token and let browser set FormData boundaries
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('digifox_token');
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
+    const method = String(config.method || 'GET').toUpperCase();
+    if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
+      const csrfToken = readCookie('digifox_csrf');
+      if (csrfToken) {
+        config.headers['X-CSRF-Token'] = csrfToken;
+      }
     }
     if (config.data instanceof FormData && config.headers) {
       if (typeof config.headers.delete === 'function') {
@@ -39,7 +63,6 @@ api.interceptors.response.use(
   (error) => {
     if (error.response && error.response.status === 401) {
       if (!window.location.pathname.includes('/login')) {
-        localStorage.removeItem('digifox_token');
         localStorage.removeItem('digifox_user');
         window.dispatchEvent(new Event('digifox:auth-expired'));
       }

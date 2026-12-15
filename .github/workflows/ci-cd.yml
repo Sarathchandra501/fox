@@ -1,0 +1,94 @@
+name: DIGIFOX CI/CD Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: |
+            fox-clean/package-lock.json
+            fox-clean/frontend/package-lock.json
+
+      - name: Install locked dependencies
+        working-directory: fox-clean
+        run: |
+          npm ci
+          npm --prefix frontend ci
+
+      - name: Security audit (high severity)
+        working-directory: fox-clean
+        run: |
+          npm audit --audit-level=high
+          npm --prefix frontend audit --audit-level=high
+
+      - name: Run backend E2E, frontend build & smoke tests
+        working-directory: fox-clean
+        run: npm test
+
+      - name: Upload release artifact (excludes persistent data & uploads)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digifox-release-${{ github.sha }}
+          path: |
+            fox-clean/backend/**
+            fox-clean/frontend/dist/**
+            fox-clean/scripts/**
+            fox-clean/package.json
+            fox-clean/package-lock.json
+            !fox-clean/backend/.env
+            !fox-clean/backend/data/**
+            !fox-clean/backend/uploads/**
+          retention-days: 14
+
+  deploy-production:
+    needs: test-and-verify
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: digifox-release-${{ github.sha }}
+          path: release
+
+      - name: Deploy versioned release with atomic symlink & health check rollback
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            RELEASE_DIR="/var/www/digifox/releases/${{ github.sha }}"
+            PREV_TARGET="$(readlink -f /var/www/digifox/current || true)"
+            mkdir -p "$RELEASE_DIR"
+            # Persistent DB and uploads stay in /var/lib/digifox outside releases
+            ln -sfn "$RELEASE_DIR" /var/www/digifox/current
+            sudo systemctl restart digifox-api
+            sleep 3
+            if ! curl -fsS http://127.0.0.1:8080/api/v1/ready | grep -q '"READY"'; then
+              echo "Readiness check failed — rolling back!"
+              if [ -n "$PREV_TARGET" ] && [ -d "$PREV_TARGET" ]; then
+                ln -sfn "$PREV_TARGET" /var/www/digifox/current
+                sudo systemctl restart digifox-api
+              fi
+              exit 1
+            fi

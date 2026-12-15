@@ -19,6 +19,11 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
   const totalMoveRef = useRef(0);
   const [selectedSvcIdx, setSelectedSvcIdx] = useState(0);
   const selectedSvcIdxRef = useRef(0);
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
+  const isSectionActive = isInView && isTabVisible;
 
   // Build exactly 22 cards distributed edge-out around the wheel from the available services
   const wheelCards = useMemo(() => {
@@ -39,21 +44,52 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     let rafId = 0;
     let inView = false;
     let initialized = false;
+    let isDisposed = false;
     const sortable = Array.from({ length: WHEEL_COUNT }, (_, i) => ({ idx: i, z: 0 }));
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (isDisposed || rafId !== 0 || document.hidden) return;
+      if (visObserver && !inView) return;
+      rafId = window.requestAnimationFrame(tick);
+    };
 
     const visObserver = typeof IntersectionObserver !== 'undefined' && stageRef.current
       ? new IntersectionObserver(
           (entries) => {
             inView = entries[0]?.isIntersecting ?? true;
+            setIsInView(inView);
+            if (inView && !document.hidden) {
+              startLoop();
+            } else {
+              stopLoop();
+            }
           },
           { threshold: 0.02 }
         )
       : null;
     if (visObserver && stageRef.current) visObserver.observe(stageRef.current);
 
-    const tick = () => {
-      if (initialized && ((visObserver && !inView) || document.hidden)) {
-        rafId = window.requestAnimationFrame(tick);
+    const onVisibilityChange = () => {
+      const visible = !document.hidden;
+      setIsTabVisible(visible);
+      if (visible && (!visObserver || inView)) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    function tick() {
+      if (isDisposed || (initialized && ((visObserver && !inView) || document.hidden))) {
+        rafId = 0;
         return;
       }
       initialized = true;
@@ -127,12 +163,18 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
         }
       }
 
-      rafId = window.requestAnimationFrame(tick);
-    };
+      if (!isDisposed && (!visObserver || inView) && !document.hidden) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
+    }
 
-    rafId = window.requestAnimationFrame(tick);
+    tick();
     return () => {
-      window.cancelAnimationFrame(rafId);
+      isDisposed = true;
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       if (visObserver) visObserver.disconnect();
     };
   }, [wheelCards.length, services.length]);
@@ -205,20 +247,20 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
       <div className="relative">
         <motion.div
           aria-hidden="true"
-          animate={{ scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] }}
+          animate={isSectionActive ? { scale: [1, 1.08, 1], opacity: [0.35, 0.55, 0.35] } : false}
           transition={{ duration: 8, repeat: Infinity, ease: 'easeInOut' }}
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[360px] sm:w-[560px] h-[280px] sm:h-[380px] rounded-full bg-[radial-gradient(circle,rgba(198,138,43,0.22)_0%,rgba(56,189,248,0.12)_45%,transparent_72%)] blur-3xl"
         />
 
         <motion.div
           aria-hidden="true"
-          animate={{ rotate: 360 }}
+          animate={isSectionActive ? { rotate: 360 } : false}
           transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] sm:w-[520px] h-[340px] sm:h-[520px] rounded-full border border-dashed border-[#C68A2B]/20"
         />
         <motion.div
           aria-hidden="true"
-          animate={{ rotate: -360 }}
+          animate={isSectionActive ? { rotate: -360 } : false}
           transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
           className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] sm:w-[400px] h-[260px] sm:h-[400px] rounded-full border border-sky-400/15"
         />

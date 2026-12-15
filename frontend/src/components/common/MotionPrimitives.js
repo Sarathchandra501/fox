@@ -9,8 +9,6 @@ import {
 } from 'framer-motion';
 
 export const MOTION_EASE = [0.22, 1, 0.36, 1];
-export const SPRING_TACTILE = { type: 'spring', stiffness: 380, damping: 28, mass: 0.8 };
-export const SPRING_GENTLE = { type: 'spring', stiffness: 220, damping: 26 };
 export const SPRING_ELASTIC = { type: 'spring', stiffness: 340, damping: 16, mass: 0.75 };
 
 /**
@@ -272,54 +270,5 @@ export const DepthSurface3D = ({
       />
       <div className="relative z-10 h-full">{children}</div>
     </motion.div>
-  );
-};
-
-/**
- * Scroll-linked 3D depth parallax wrapper.
- */
-export const Parallax3DLayer = ({ children, offset = 24, className = '' }) => {
-  const ref = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ['start end', 'end start']
-  });
-  const y = useTransform(scrollYProgress, [0, 1], [offset, -offset]);
-  const smoothY = useSpring(y, { stiffness: 180, damping: 28 });
-
-  return (
-    <motion.div ref={ref} style={{ y: smoothY }} className={className}>
-      {children}
-    </motion.div>
-  );
-};
-
-/**
- * Subtle floating 3D geometric artifact for dark hero / showcase accents.
- */
-export const FloatingArtifact3D = ({ className = '', size = 56, delay = 0, tone = 'teal' }) => {
-  const borderCls =
-    tone === 'gold'
-      ? 'border-[#C68A2B]/25 bg-[#C68A2B]/5'
-      : 'border-white/10 bg-[#1F4E5F]/15';
-
-  return (
-    <motion.div
-      aria-hidden="true"
-      style={{ width: size, height: size, transformPerspective: 800 }}
-      animate={{
-        y: [-6, 6, -6],
-        rotateX: [12, -12, 12],
-        rotateY: [-16, 16, -16],
-        rotateZ: [0, 8, 0]
-      }}
-      transition={{
-        duration: 7,
-        delay,
-        repeat: Infinity,
-        ease: 'easeInOut'
-      }}
-      className={`pointer-events-none rounded-2xl border backdrop-blur-sm ${borderCls} ${className}`}
-    />
   );
 };

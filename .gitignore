@@ -19,8 +19,11 @@ backend/.env
 .env.*.local
 Antigravity IDE.exe
 
-# Java / Maven build outputs
-backend/target/
+# Build outputs
+dist/
+frontend/dist/
+frontend/build/
+coverage/
 
 # Local runtime SQLite databases & uploaded course videos
 backend/data/

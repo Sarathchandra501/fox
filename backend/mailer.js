@@ -262,6 +262,16 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;');
 }
 
+function closeMailer() {
+  if (transporter && typeof transporter.close === 'function') {
+    try {
+      transporter.close();
+    } catch {
+      // Ignore close errors during shutdown
+    }
+  }
+}
+
 async function verifySmtpConnection() {
   if (!transporter) {
     return {
@@ -1064,6 +1074,7 @@ module.exports = {
     notifyTo: SMTP_NOTIFY_TO
   },
   verifySmtpConnection,
+  closeMailer,
   sendMailSafe,
   queueMailAsync,
   sendEnquiryNotification,

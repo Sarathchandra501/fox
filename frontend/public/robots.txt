@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /services
+Allow: /internships
+Allow: /mous
+Allow: /privacy
+Allow: /terms
+Allow: /cookies
+Allow: /grievance
+
+Disallow: /login
+Disallow: /register
+Disallow: /student/
+Disallow: /teacher/
+Disallow: /evaluator/
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: https://digifoxneotech.online/sitemap.xml

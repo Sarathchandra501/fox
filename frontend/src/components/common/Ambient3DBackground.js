@@ -328,10 +328,69 @@ const Ambient3DBackground = () => {
     let elapsedTime = 0;
     let lastTimestamp = performance.now();
     let frameId = 0;
+    let inView = true;
+    let modalOpen = document.body.dataset.modalOpen === 'true';
+    let isDisposed = false;
 
-    const animate = (now = performance.now()) => {
+    const canRun = () => !isDisposed && inView && !document.hidden && !modalOpen;
+
+    const stopLoop = () => {
+      if (frameId !== 0) {
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+    };
+
+    const startLoop = () => {
+      if (!canRun() || frameId !== 0) return;
+      lastTimestamp = performance.now();
       frameId = requestAnimationFrame(animate);
-      if (document.hidden || document.body.dataset.modalOpen === 'true') {
+    };
+
+    const visObserver = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(
+          (entries) => {
+            inView = entries[0]?.isIntersecting ?? true;
+            if (canRun()) {
+              startLoop();
+            } else {
+              stopLoop();
+            }
+          },
+          { threshold: 0.01 }
+        )
+      : null;
+    if (visObserver) visObserver.observe(container);
+
+    const onVisibilityChange = () => {
+      if (canRun()) {
+        startLoop();
+      } else {
+        stopLoop();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    const modalObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver(() => {
+          modalOpen = document.body.dataset.modalOpen === 'true';
+          if (canRun()) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        })
+      : null;
+    if (modalObserver) {
+      modalObserver.observe(document.body, {
+        attributes: true,
+        attributeFilter: ['data-modal-open']
+      });
+    }
+
+    function animate(now = performance.now()) {
+      if (!canRun()) {
+        frameId = 0;
         lastTimestamp = now;
         return;
       }
@@ -440,12 +499,23 @@ const Ambient3DBackground = () => {
       camera.lookAt(0, -0.25, -2.2);
 
       renderer.render(scene, camera);
-    };
 
-    animate();
+      if (canRun()) {
+        frameId = requestAnimationFrame(animate);
+      } else {
+        frameId = 0;
+      }
+    }
+
+    renderer.render(scene, camera);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(frameId);
+      isDisposed = true;
+      stopLoop();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (visObserver) visObserver.disconnect();
+      if (modalObserver) modalObserver.disconnect();
       resizeObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerMove);
@@ -457,6 +527,9 @@ const Ambient3DBackground = () => {
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
       renderer.dispose();
+      if (typeof renderer.forceContextLoss === 'function') {
+        renderer.forceContextLoss();
+      }
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
