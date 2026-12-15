@@ -143,7 +143,7 @@ const RegisterPage = () => {
           setPreferredTrack(matched || formatted[0]);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   useEffect(() => {
@@ -152,41 +152,41 @@ const RegisterPage = () => {
       setResendCooldown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     const handleEnterDashboard = async () => {
-    setError('');
-    setEnteringPortal(true);
-    const navState = pendingEnrollCourse?.id
-      ? { openCourseRegistrationId: pendingEnrollCourse.id }
-      : undefined;
+      setError('');
+      setEnteringPortal(true);
+      const navState = pendingEnrollCourse?.id
+        ? { openCourseRegistrationId: pendingEnrollCourse.id }
+        : undefined;
 
-    if (verifiedAuthData?.token) {
-      const sess = completeSession(verifiedAuthData);
-      if (sess.success) {
-        navigate('/student/dashboard', { replace: true, state: navState });
-        return;
+      if (verifiedAuthData?.token) {
+        const sess = completeSession(verifiedAuthData);
+        if (sess.success) {
+          navigate('/student/dashboard', { replace: true, state: navState });
+          return;
+        }
       }
-    }
 
-    if (formData.email && formData.passwordHash) {
-      const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
-      if (loginRes.success) {
-        navigate('/student/dashboard', { replace: true, state: navState });
-        return;
+      if (formData.email && formData.passwordHash) {
+        const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
+        if (loginRes.success) {
+          navigate('/student/dashboard', { replace: true, state: navState });
+          return;
+        }
       }
-    }
 
-    setEnteringPortal(false);
-    navigate('/login', {
-      state: {
-        verifiedEmail: formData.email.trim(),
-        role: selectedRole,
-        ...(pendingEnrollCourse
-          ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
-          : {})
-      }
-    });
-  };
+      setEnteringPortal(false);
+      navigate('/login', {
+        state: {
+          verifiedEmail: formData.email.trim(),
+          role: selectedRole,
+          ...(pendingEnrollCourse
+            ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+            : {})
+        }
+      });
+    };
 
-  return () => clearInterval(timer);
+    return () => clearInterval(timer);
   }, [resendCooldown]);
 
   const passwordStrength = useMemo(
@@ -469,8 +469,8 @@ const RegisterPage = () => {
                     {resendingOtp
                       ? 'Sending...'
                       : resendCooldown > 0
-                      ? `Resend in ${resendCooldown}s`
-                      : 'Resend OTP'}
+                        ? `Resend in ${resendCooldown}s`
+                        : 'Resend OTP'}
                   </span>
                 </button>
               </div>
@@ -538,32 +538,32 @@ const RegisterPage = () => {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#041221]/70 p-5 rounded-xl border border-white/10 text-xs sm:text-sm print:bg-slate-50 print:text-slate-900">
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block text-xs">Full Name</span>
-                  <strong className="text-white print:text-slate-900">{formData.name}</strong>
+                  <strong className="text-white print:text-slate-900 break-words block">{formData.name}</strong>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block text-xs">Verified Email</span>
-                  <strong className="text-white print:text-slate-900">{formData.email}</strong>
+                  <strong className="text-white print:text-slate-900 break-all block">{formData.email}</strong>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block text-xs">Assigned Role</span>
-                  <strong className="font-mono text-[#e0a648] print:text-[#0a3d62]">
+                  <strong className="font-mono text-[#e0a648] print:text-[#0a3d62] break-words block">
                     {activeRoleMeta.label} ({hyphenateCode(selectedRole)})
                   </strong>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block text-xs">{activeRoleMeta.orgLabel}</span>
-                  <strong className="text-white print:text-slate-900">{formData.organizationOrCollege}</strong>
+                  <strong className="text-white print:text-slate-900 break-words block">{formData.organizationOrCollege}</strong>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <span className="text-slate-400 block text-xs">{activeRoleMeta.idLabel}</span>
-                  <strong className="font-mono text-[#e0a648] print:text-[#0a3d62]">{formData.enrollmentNumber.toUpperCase()}</strong>
+                  <strong className="font-mono text-[#e0a648] print:text-[#0a3d62] break-all block">{formData.enrollmentNumber.toUpperCase()}</strong>
                 </div>
                 {selectedRole === 'ROLE_STUDENT' && (
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-slate-400 block text-xs">Preferred Track</span>
-                    <strong className="text-[#e0a648] print:text-[#1F4E5F]">{preferredTrack}</strong>
+                    <strong className="text-[#e0a648] print:text-[#1F4E5F] break-words block">{preferredTrack}</strong>
                   </div>
                 )}
               </div>
@@ -590,8 +590,8 @@ const RegisterPage = () => {
                     {enteringPortal
                       ? 'Opening Workspace...'
                       : pendingEnrollCourse
-                      ? 'Continue & Complete Course Registration'
-                      : 'Open My Student Dashboard'}
+                        ? 'Continue & Complete Course Registration'
+                        : 'Open My Student Dashboard'}
                   </span>
                   <ArrowRight className="w-4 h-4" />
                 </button>
@@ -732,41 +732,41 @@ const RegisterPage = () => {
                         const IconComp = roleOpt.icon;
                         const active = selectedRole === roleOpt.code;
                         const handleEnterDashboard = async () => {
-    setError('');
-    setEnteringPortal(true);
-    const navState = pendingEnrollCourse?.id
-      ? { openCourseRegistrationId: pendingEnrollCourse.id }
-      : undefined;
+                          setError('');
+                          setEnteringPortal(true);
+                          const navState = pendingEnrollCourse?.id
+                            ? { openCourseRegistrationId: pendingEnrollCourse.id }
+                            : undefined;
 
-    if (verifiedAuthData?.token) {
-      const sess = completeSession(verifiedAuthData);
-      if (sess.success) {
-        navigate('/student/dashboard', { replace: true, state: navState });
-        return;
-      }
-    }
+                          if (verifiedAuthData?.token) {
+                            const sess = completeSession(verifiedAuthData);
+                            if (sess.success) {
+                              navigate('/student/dashboard', { replace: true, state: navState });
+                              return;
+                            }
+                          }
 
-    if (formData.email && formData.passwordHash) {
-      const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
-      if (loginRes.success) {
-        navigate('/student/dashboard', { replace: true, state: navState });
-        return;
-      }
-    }
+                          if (formData.email && formData.passwordHash) {
+                            const loginRes = await login(formData.email.trim(), formData.passwordHash, selectedRole);
+                            if (loginRes.success) {
+                              navigate('/student/dashboard', { replace: true, state: navState });
+                              return;
+                            }
+                          }
 
-    setEnteringPortal(false);
-    navigate('/login', {
-      state: {
-        verifiedEmail: formData.email.trim(),
-        role: selectedRole,
-        ...(pendingEnrollCourse
-          ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
-          : {})
-      }
-    });
-  };
+                          setEnteringPortal(false);
+                          navigate('/login', {
+                            state: {
+                              verifiedEmail: formData.email.trim(),
+                              role: selectedRole,
+                              ...(pendingEnrollCourse
+                                ? { enrollCourseId: pendingEnrollCourse.id, enrollCourseTitle: pendingEnrollCourse.title }
+                                : {})
+                            }
+                          });
+                        };
 
-  return (
+                        return (
                           <button
                             key={roleOpt.code}
                             type="button"
@@ -774,11 +774,10 @@ const RegisterPage = () => {
                               setSelectedRole(roleOpt.code);
                               setError('');
                             }}
-                            className={`relative p-3.5 rounded-xl border text-left transition flex items-start gap-3 sm:flex-col sm:gap-1.5 ${
-                              active
-                                ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950 shadow-md'
-                                : 'bg-[#041221]/75 hover:bg-white/10 border-white/15 text-slate-200'
-                            }`}
+                            className={`relative p-3.5 rounded-xl border text-left transition flex items-start gap-3 sm:flex-col sm:gap-1.5 ${active
+                              ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950 shadow-md'
+                              : 'bg-[#041221]/75 hover:bg-white/10 border-white/15 text-slate-200'
+                              }`}
                           >
                             <IconComp className={`w-4 h-4 shrink-0 ${active ? 'text-slate-950' : 'text-[#C68A2B]'}`} />
                             <div>
@@ -1008,9 +1007,8 @@ const RegisterPage = () => {
                             {[1, 2, 3, 4].map((level) => (
                               <div
                                 key={level}
-                                className={`h-1 rounded-full transition-colors ${
-                                  passwordStrength.score >= level ? passwordStrength.color : 'bg-white/15'
-                                }`}
+                                className={`h-1 rounded-full transition-colors ${passwordStrength.score >= level ? passwordStrength.color : 'bg-white/15'
+                                  }`}
                               />
                             ))}
                           </div>

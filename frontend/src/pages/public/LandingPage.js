@@ -472,7 +472,7 @@ const LandingPage = () => {
               <DepthSurface3D
                 tiltStrength={3}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 bg-[#081e34] p-6 sm:p-7 shadow-xl shadow-black/30 transition-colors"
+                className="rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 bg-[#081e34] p-6 sm:p-7 shadow-xl shadow-black/30 transition-colors overflow-hidden"
               >
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
@@ -721,11 +721,11 @@ const LandingPage = () => {
                   className={idx === 4 && internships.length === 5 ? 'md:col-span-2 h-full' : 'h-full'}
                 >
                 <PerspectiveCard3D
-                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 p-6 shadow-xl shadow-black/30 transition-colors space-y-5"
+                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 p-6 shadow-xl shadow-black/30 transition-colors space-y-5 overflow-hidden"
                 >
-                  <div className="space-y-3">
+                  <div className="space-y-3 min-w-0">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#0f2942] border border-white/10 text-slate-200">
+                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#0f2942] border border-white/10 text-slate-200 break-words max-w-full">
                         {track.technology}
                       </span>
                       <span className="text-xs font-mono font-medium text-slate-400">
@@ -733,12 +733,12 @@ const LandingPage = () => {
                       </span>
                     </div>
 
-                    <h3 className="text-lg sm:text-xl font-bold text-white">{track.title}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed line-clamp-2">{track.description}</p>
+                    <h3 className="text-lg sm:text-xl font-bold text-white break-words">{track.title}</h3>
+                    <p className="text-sm text-slate-300 leading-relaxed line-clamp-2 break-words">{track.description}</p>
                   </div>
 
                   <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mt-auto">
-                    <div className="flex items-center gap-4 text-slate-300">
+                    <div className="flex flex-wrap items-center gap-4 text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-[#C68A2B]" />
                         <strong>{track.duration}</strong>
@@ -749,7 +749,7 @@ const LandingPage = () => {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2.5">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <button
                         type="button"
                         onClick={() => setOverviewCourse(track)}
@@ -908,34 +908,34 @@ const LandingPage = () => {
               <DepthSurface3D
                 tiltStrength={3}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#081e34] text-white rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/30 border border-white/10 hover:border-[#C68A2B]/45 transition-colors"
+                className="bg-[#081e34] text-white rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/30 border border-white/10 hover:border-[#C68A2B]/45 transition-colors overflow-hidden"
               >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 mb-5">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-bold text-white text-lg">Company Details</h3>
                   <span className="text-xs text-slate-400">Registered Office &amp; Operations</span>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-400/25">
+                <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-400/25 shrink-0">
                   Verified Entity
                 </span>
               </div>
 
               <div className="space-y-3.5 text-sm">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
-                  <span className="text-slate-400 font-medium">Company Name</span>
-                  <span className="font-bold text-white sm:text-right">DIGIFOX NEO TECHNOLOGIES</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
+                  <span className="text-slate-400 font-medium shrink-0">Company Name</span>
+                  <span className="font-bold text-white sm:text-right break-words min-w-0">DIGIFOX NEO TECHNOLOGIES</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
-                  <span className="text-slate-400 font-medium">Focus Areas</span>
-                  <span className="font-semibold text-slate-200 sm:text-right">Software, Growth &amp; Training</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
+                  <span className="text-slate-400 font-medium shrink-0">Focus Areas</span>
+                  <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Software, Growth &amp; Training</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
-                  <span className="text-slate-400 font-medium">UDYAM Registration</span>
-                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right">UDYAM-KR-03-0189421</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
+                  <span className="text-slate-400 font-medium shrink-0">UDYAM Registration</span>
+                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right break-all min-w-0">UDYAM-KR-03-0189421</span>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07]">
-                  <span className="text-slate-400 font-medium">Office Address</span>
-                  <span className="font-semibold text-slate-200 sm:text-right">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
+                  <span className="text-slate-400 font-medium shrink-0">Office Address</span>
+                  <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-1">
                   <span className="text-slate-400 font-medium">College Oversight</span>

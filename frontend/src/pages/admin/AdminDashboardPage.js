@@ -1239,7 +1239,7 @@ const AdminDashboardPage = () => {
                 <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#e0a648]">
                   <Filter className="w-4 h-4" /> Filter Teachers &amp; Students Across Application
                 </div>
-                <div className="flex items-center gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-3 text-xs">
                   <span className="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/30 text-sky-200 font-bold">
                     Matching Teachers: {summary.filteredTeachersCount} / {summary.totalTeachers}
                   </span>
@@ -2381,11 +2381,12 @@ const AdminDashboardPage = () => {
                           </div>
                         </div>
 
-                        <div className="text-xs space-y-2 text-slate-300">
-                          <p className="bg-[#041221]/75 p-3 rounded-xl border border-white/10">{log.taskDescription}</p>
+                        <div className="text-xs space-y-2 text-slate-300 min-w-0">
+                          <p className="bg-[#041221]/75 p-3 rounded-xl border border-white/10 break-words">{log.taskDescription}</p>
                           {proofUrl && (
-                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono hover:underline inline-flex items-center gap-1">
-                              <GitCommit className="w-3.5 h-3.5" /> {proofUrl}
+                            <a href={proofUrl} target="_blank" rel="noreferrer" className="text-[#e0a648] font-mono hover:underline flex items-start gap-1.5 break-all min-w-0">
+                              <GitCommit className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                              <span className="break-all min-w-0">{proofUrl}</span>
                             </a>
                           )}
                         </div>
@@ -2518,13 +2519,13 @@ const AdminDashboardPage = () => {
                   return (
                     <div key={enq.id} className="bg-[#071c30]/85 p-6 rounded-2xl border border-white/15 shadow-lg space-y-4 text-xs">
                       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/10 pb-3">
-                        <div className="space-y-1">
+                        <div className="space-y-1 min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-mono font-bold text-[#e0a648]">{enq.referenceId}</span>
-                            <span className="px-2 py-0.5 rounded bg-white/10 text-slate-200 font-semibold">{enq.serviceTitle}</span>
+                            <span className="px-2 py-0.5 rounded bg-white/10 text-slate-200 font-semibold break-words max-w-full">{enq.serviceTitle}</span>
                           </div>
-                          <div className="text-sm font-bold text-white">{enq.name}</div>
-                          <div className="text-slate-300">{enq.email} {enq.phone ? `• ${enq.phone}` : ''}</div>
+                          <div className="text-sm font-bold text-white break-words">{enq.name}</div>
+                          <div className="text-slate-300 break-all">{enq.email} {enq.phone ? `• ${enq.phone}` : ''}</div>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase ${PIPELINE_BADGE_STYLES[enq.pipelineStatus || 'NEW']}`}>
@@ -2535,7 +2536,7 @@ const AdminDashboardPage = () => {
                           </button>
                         </div>
                       </div>
-                      <div className="bg-[#041221]/80 p-3.5 rounded-xl border border-white/10 text-slate-200">{enq.message}</div>
+                      <div className="bg-[#041221]/80 p-3.5 rounded-xl border border-white/10 text-slate-200 break-words">{enq.message}</div>
                       <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
                         <select
                           value={currentStage}
@@ -2549,15 +2550,15 @@ const AdminDashboardPage = () => {
                           placeholder="Internal CRM notes..."
                           value={currentNotes}
                           onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], adminNotes: e.target.value } }))}
-                          className="md:col-span-4 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white"
+                          className="md:col-span-4 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white min-w-0"
                         />
-                        <div className="md:col-span-5 flex gap-2">
+                        <div className="md:col-span-5 flex gap-2 min-w-0">
                           <input
                             type="text"
                             placeholder="Reply via SMTP email..."
                             value={currentReply}
                             onChange={(e) => setEnquiryEdits((prev) => ({ ...prev, [enq.id]: { ...prev[enq.id], replyMessage: e.target.value } }))}
-                            className="flex-1 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white"
+                            className="flex-1 min-w-0 px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white"
                           />
                           <button
                             type="button"
@@ -2629,9 +2630,9 @@ const AdminDashboardPage = () => {
                 </button>
               </form>
               {issuedCert && (
-                <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2">
+                <div className="bg-[#041221]/75 p-4 rounded-xl border border-emerald-400/35 text-xs space-y-2 overflow-hidden">
                   <div className="text-emerald-300 font-bold">✓ Published {issuedCert.certificateId}</div>
-                  <div className="font-mono text-[10px] break-words text-slate-300">{issuedCert.uniqueHash}</div>
+                  <div className="font-mono text-[10px] break-all text-slate-300">{issuedCert.uniqueHash}</div>
                 </div>
               )}
             </div>
@@ -2995,9 +2996,9 @@ const AdminDashboardPage = () => {
               </button>
               <form onSubmit={handleSendTestEmail} className="space-y-3 pt-2 border-t border-white/10">
                 <label className="block font-bold text-slate-200 uppercase">Dispatch Test Email</label>
-                <div className="flex gap-2">
-                  <input type="email" required value={testEmailTo} onChange={(e) => setTestEmailTo(e.target.value)} className="flex-1 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-xl text-white" />
-                  <button type="submit" disabled={sendingTestMail} className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] text-slate-950 font-bold">{sendingTestMail ? 'Sending...' : 'Send Test'}</button>
+                <div className="flex flex-wrap sm:flex-nowrap gap-2">
+                  <input type="email" required value={testEmailTo} onChange={(e) => setTestEmailTo(e.target.value)} className="flex-1 min-w-0 px-3 py-2 bg-[#041221]/85 border border-white/15 rounded-xl text-white" />
+                  <button type="submit" disabled={sendingTestMail} className="btn-sheen px-4 py-2 rounded-xl bg-[#C68A2B] text-slate-950 font-bold shrink-0">{sendingTestMail ? 'Sending...' : 'Send Test'}</button>
                 </div>
               </form>
             </div>
@@ -3005,13 +3006,13 @@ const AdminDashboardPage = () => {
               <div className="p-5 border-b border-white/10"><h2 className="text-base font-bold text-white">Governance Audit Ledger ({auditLogs.length})</h2></div>
               <div className="divide-y divide-white/10 max-h-[520px] overflow-y-auto text-xs">
                 {auditLogs.map((entry) => (
-                  <div key={entry.id} className="p-4 flex flex-wrap items-start justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-[#C68A2B]/20 border border-[#C68A2B]/35 font-mono text-[10px] font-bold text-[#e0a648]">{hyphenateCode(entry.action)}</span>
-                        <span className="font-semibold text-white">{entry.performedBy}</span>
+                  <div key={entry.id} className="p-4 flex flex-wrap items-start justify-between gap-2 min-w-0">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 min-w-0">
+                        <span className="px-2 py-0.5 rounded bg-[#C68A2B]/20 border border-[#C68A2B]/35 font-mono text-[10px] font-bold text-[#e0a648] max-w-full break-all">{hyphenateCode(entry.action)}</span>
+                        <span className="font-semibold text-white break-all">{entry.performedBy}</span>
                       </div>
-                      <p className="text-slate-300">{entry.details}</p>
+                      <p className="text-slate-300 break-words">{entry.details}</p>
                     </div>
                     <span className="text-[10px] font-mono text-slate-400">{entry.timestamp ? new Date(entry.timestamp).toLocaleString() : ''}</span>
                   </div>

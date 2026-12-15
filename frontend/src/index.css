@@ -48,6 +48,18 @@
     word-wrap: break-word;
   }
 
+  .portal-workspace code,
+  .portal-workspace pre,
+  .break-anywhere {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .portal-workspace select {
+    max-width: 100%;
+    text-overflow: ellipsis;
+  }
+
   .portal-workspace h1 {
     font-size: 1.5rem;
     line-height: 1.2;

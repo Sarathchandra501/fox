@@ -58,13 +58,15 @@ const RoleProfileBanner = ({
                 <Mail className="w-3 h-3 text-[#C68A2B] shrink-0" /> <span className="break-words min-w-0">{user?.email || 'Authenticated Member'}</span>
               </span>
               {user?.organizationOrCollege && (
-                <span className="inline-flex items-center gap-1">
-                  <Building2 className="w-3 h-3 text-slate-400" /> {user.organizationOrCollege}
+                <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
+                  <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
+                  <span className="break-words min-w-0">{user.organizationOrCollege}</span>
                 </span>
               )}
               {user?.enrollmentNumber && (
-                <span className="inline-flex items-center gap-1 font-mono">
-                  <Hash className="w-3 h-3 text-[#C68A2B]" /> {user.enrollmentNumber}
+                <span className="inline-flex items-center gap-1 font-mono min-w-0 max-w-full">
+                  <Hash className="w-3 h-3 text-[#C68A2B] shrink-0" />
+                  <span className="break-all min-w-0">{user.enrollmentNumber}</span>
                 </span>
               )}
               <span className="text-slate-400">• {displayDept}</span>
@@ -109,7 +111,7 @@ const RoleProfileBanner = ({
               {displayPermissions.map((perm) => (
                 <span
                   key={perm}
-                  className="px-2 py-1 rounded bg-[#071c30]/90 border border-white/10 font-mono text-[10px] font-bold text-slate-200 shadow-sm"
+                  className="px-2 py-1 rounded bg-[#071c30]/90 border border-white/10 font-mono text-[10px] font-bold text-slate-200 shadow-sm max-w-full break-all"
                 >
                   {hyphenateCode(perm)}
                 </span>

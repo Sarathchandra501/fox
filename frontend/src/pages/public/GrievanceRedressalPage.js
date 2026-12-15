@@ -64,7 +64,7 @@ const GrievanceRedressalPage = () => {
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          'Unable to submit your grievance ticket right now. Please ensure you are signed in.'
+        'Unable to submit your grievance ticket right now. Please ensure you are signed in.'
       );
     } finally {
       setSubmitting(false);
@@ -161,9 +161,9 @@ const GrievanceRedressalPage = () => {
                     <span className="text-slate-400 font-semibold">Status:</span>
                     <span className="text-emerald-300 font-bold">{hyphenateCode(submittedTicket.status)}</span>
                   </div>
-                  <div className="flex justify-between gap-2">
+                  <div className="flex flex-wrap justify-between gap-2">
                     <span className="text-slate-400 font-semibold">Registered Email:</span>
-                    <span className="text-slate-200">{submittedTicket.requesterEmail || user?.email}</span>
+                    <span className="text-slate-200 break-all min-w-0">{submittedTicket.requesterEmail || user?.email}</span>
                   </div>
                   <div className="pt-1 border-t border-white/[0.08]">
                     <span className="text-slate-400 font-semibold">Subject:</span> {submittedTicket.subject}
@@ -201,10 +201,10 @@ const GrievanceRedressalPage = () => {
                         Share clear details below so our grievance desk can review and respond.
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0f2942] border border-white/10 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0f2942] border border-white/10 text-xs max-w-full min-w-0">
                       <Mail className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
-                      <span className="text-slate-300">Registered Email:</span>
-                      <strong className="text-white">{user?.email}</strong>
+                      <span className="text-slate-300 shrink-0">Registered Email:</span>
+                      <strong className="text-white break-all min-w-0">{user?.email}</strong>
                     </div>
                   </div>
 
@@ -308,11 +308,10 @@ const GrievanceRedressalPage = () => {
                           <strong className="text-white text-sm">{t.subject}</strong>
                         </div>
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                            t.status === 'RESOLVED'
-                              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
-                          }`}
+                          className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${t.status === 'RESOLVED'
+                            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                            : 'bg-amber-500/20 text-amber-300 border border-amber-400/30'
+                            }`}
                         >
                           {hyphenateCode(t.status)}
                         </span>

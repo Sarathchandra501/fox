@@ -386,16 +386,16 @@ const HowWeWork3DCarousel = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_ELASTIC}
             style={{ transform: 'rotateY(18deg) scale(0.92)' }}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer"
+            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
           >
-            <div className="space-y-2">
-              <span className="text-[11px] font-mono font-bold text-[#e0a648]">
+            <div className="space-y-2 min-h-0 overflow-hidden">
+              <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">
                 ← Previous • {pillars[prevIdx]?.number}
               </span>
-              <h4 className="text-sm font-bold text-white leading-snug">
+              <h4 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
                 {pillars[prevIdx]?.title}
               </h4>
-              <p className="text-xs text-slate-400 line-clamp-3">
+              <p className="text-xs text-slate-400 line-clamp-3 break-words">
                 {pillars[prevIdx]?.description}
               </p>
             </div>
@@ -426,22 +426,22 @@ const HowWeWork3DCarousel = ({
                 className="relative overflow-hidden touch-pan-y bg-gradient-to-br from-[#0a233c]/95 via-[#081e34]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-[#C68A2B]/45 shadow-2xl shadow-black/45 flex flex-col justify-between min-h-[320px]"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/12 blur-2xl" />
-                <div className="relative z-10 space-y-4">
-                  <div className="flex items-center justify-between gap-3">
+                <div className="relative z-10 space-y-4 min-w-0">
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="w-12 h-12 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
                       {activePillar.icon}
                     </div>
-                    <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] inline-flex items-center gap-1.5">
-                      <Sparkles className="w-3 h-3" />
-                      <span>{activePillar.tag} • {activeIdx + 1} / {count}</span>
+                    <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] inline-flex items-center gap-1.5 max-w-full">
+                      <Sparkles className="w-3 h-3 shrink-0" />
+                      <span className="truncate">{activePillar.tag} • {activeIdx + 1} / {count}</span>
                     </span>
                   </div>
 
-                  <h3 className="text-xl sm:text-2xl font-extrabold text-white">
+                  <h3 className="text-xl sm:text-2xl font-extrabold text-white break-words">
                     {activePillar.title}
                   </h3>
 
-                  <p className="text-sm text-slate-300 leading-relaxed">
+                  <p className="text-sm text-slate-300 leading-relaxed break-words">
                     {activePillar.description}
                   </p>
 
@@ -501,16 +501,16 @@ const HowWeWork3DCarousel = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_ELASTIC}
             style={{ transform: 'rotateY(-18deg) scale(0.92)' }}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer"
+            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
           >
-            <div className="space-y-2">
-              <span className="text-[11px] font-mono font-bold text-[#e0a648]">
+            <div className="space-y-2 min-h-0 overflow-hidden">
+              <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">
                 Next • {pillars[nextIdx]?.number} →
               </span>
-              <h4 className="text-sm font-bold text-white leading-snug">
+              <h4 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
                 {pillars[nextIdx]?.title}
               </h4>
-              <p className="text-xs text-slate-400 line-clamp-3">
+              <p className="text-xs text-slate-400 line-clamp-3 break-words">
                 {pillars[nextIdx]?.description}
               </p>
             </div>

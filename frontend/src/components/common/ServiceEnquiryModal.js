@@ -119,7 +119,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white">
               {isTraining ? 'Training Enquiry Submitted' : 'Service Enquiry Submitted'}
             </h3>
-            <p className="text-sm text-slate-300 leading-relaxed">
+            <p className="text-sm text-slate-300 leading-relaxed break-words">
               Thank you, <strong className="text-white">{receipt.name}</strong>. Your enquiry for{' '}
               <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> has been registered with reference{' '}
               <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
@@ -132,9 +132,9 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
                 <Phone className="w-4 h-4 text-[#C68A2B]" />
                 <span>Direct Contact: +91 7780376984 / +91 8919254335</span>
               </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#C68A2B]" />
-                <span>digifoxneotech@gmail.com</span>
+              <div className="flex items-center gap-2 min-w-0">
+                <Mail className="w-4 h-4 text-[#C68A2B] shrink-0" />
+                <span className="break-all min-w-0">digifoxneotech@gmail.com</span>
               </div>
             </div>
             <button

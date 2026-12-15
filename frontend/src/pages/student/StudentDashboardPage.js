@@ -720,9 +720,9 @@ const StudentDashboardPage = () => {
           </div>
 
           {enrollments.length > 0 && (
-            <div className="bg-[#071c30]/80 backdrop-blur-xl rounded-xl border border-white/10 px-3.5 py-2 flex items-center gap-2.5 text-xs shrink-0">
+            <div className="bg-[#071c30]/80 backdrop-blur-xl rounded-xl border border-white/10 px-3.5 py-2 flex items-center gap-2.5 text-xs max-w-full min-w-0 shrink-0">
               <Sparkles className="w-3.5 h-3.5 text-[#e0a648] shrink-0" />
-              <span className="text-slate-400 font-medium">Track:</span>
+              <span className="text-slate-400 font-medium shrink-0">Track:</span>
               {enrollments.length > 1 ? (
                 <select
                   aria-label="Switch Active Track"
@@ -731,7 +731,7 @@ const StudentDashboardPage = () => {
                     const found = enrollments.find((item) => String(item.id) === e.target.value);
                     if (found) handleSelectTrack(found);
                   }}
-                  className="bg-[#041221] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white font-semibold focus:outline-none focus:border-[#C68A2B]"
+                  className="bg-[#041221] border border-white/15 rounded-lg px-2.5 py-1 text-xs text-white font-semibold focus:outline-none focus:border-[#C68A2B] min-w-0 max-w-[200px] sm:max-w-[260px]"
                 >
                   {enrollments.map((enr) => (
                     <option className="bg-[#061e33] text-white" key={enr.id} value={enr.id}>
@@ -1413,10 +1413,10 @@ const StudentDashboardPage = () => {
                           </div>
                         </div>
 
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 min-w-0">
                           <span className="text-[11px] font-bold uppercase text-slate-400 block">SHA-256 Verification Hash</span>
-                          <div className="flex items-center gap-2 bg-black/35 p-2.5 rounded-xl border border-white/10">
-                            <code className="text-[11px] font-mono text-[#e0a648] break-words min-w-0 flex-1">{cert.uniqueHash}</code>
+                          <div className="flex items-center gap-2 bg-black/35 p-2.5 rounded-xl border border-white/10 min-w-0 overflow-hidden">
+                            <code className="text-[11px] font-mono text-[#e0a648] break-all min-w-0 flex-1">{cert.uniqueHash}</code>
                             <button
                               type="button"
                               onClick={() => handleCopyHash(cert.uniqueHash)}
@@ -1958,19 +1958,19 @@ const StudentDashboardPage = () => {
               ) : (
                 <div className="space-y-3 text-xs">
                   {myNotes.map((n) => (
-                    <div key={n.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold text-white text-sm">{n.title}</span>
-                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">
+                    <div key={n.id} className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-2 overflow-hidden min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                        <span className="font-bold text-white text-sm break-words min-w-0">{n.title}</span>
+                        <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold shrink-0">
                           {n.category === 'Slide Deck' || n.category === 'Sliding Deck' ? 'PPT' : n.category}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-slate-400 break-words">
                         {n.courseTitle} • Shared by {n.sharedBy}
                         {n.fileSizeBytes > 0 ? ` • ${n.fileSizeBytes < 1024 ? `${n.fileSizeBytes} B` : n.fileSizeBytes < 1048576 ? `${Math.round(n.fileSizeBytes / 1024)} KB` : `${(n.fileSizeBytes / 1048576).toFixed(1)} MB`}` : ''}
                       </div>
-                      {n.content && <p className="text-slate-300 whitespace-pre-line">{n.content}</p>}
-                      <div className="flex flex-wrap gap-2 pt-1">
+                      {n.content && <p className="text-slate-300 whitespace-pre-line break-words">{n.content}</p>}
+                      <div className="flex flex-wrap gap-2 pt-1 min-w-0">
                         {n.fileName && (
                           <button
                             type="button"
@@ -1989,9 +1989,10 @@ const StudentDashboardPage = () => {
                                 setWarningMsg(err.response?.data?.message || 'Unable to download document file.');
                               }
                             }}
-                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30"
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30 max-w-full min-w-0"
                           >
-                            <Download className="w-3.5 h-3.5" /> {n.originalFileName || 'Download File'}
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">{n.originalFileName || 'Download File'}</span>
                           </button>
                         )}
                         {n.resourceUrl && (
