@@ -44,7 +44,7 @@ const TermsOfServicePage = () => {
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
               <h2 className="text-base font-bold text-[#e0a648]">2. Commercial Software &amp; Digital Services</h2>
               <p>
-                Submitting a project brief through <em>Enquire Now</em> or <em>Contact Us</em> initiates an exploratory consultation with our engineering, automation, SEO, digital growth, or branding specialists and does not by itself create a commercial delivery obligation. All paid client projects—including timelines, technical specifications, service-level targets, milestones, and payment schedules—are governed by an independently executed Master Services Agreement (MSA) or Statement of Work (SOW).
+                Submitting a project brief through <em>Enquire Now</em> or <em>Contact Us</em> initiates an exploratory consultation with our engineering, automation, SEO, digital growth, or branding specialists and does not by itself create a commercial delivery obligation. All paid client projects (including timelines, technical specifications, service-level targets, milestones, and payment schedules) are governed by an independently executed Master Services Agreement (MSA) or Statement of Work (SOW).
               </p>
             </section>
 
@@ -56,7 +56,7 @@ const TermsOfServicePage = () => {
               <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
                 <li>Submit authentic daily work logs, original code, and real repository or pull-request links reflecting their own engineering effort.</li>
                 <li>Maintain minimum attendance benchmarks (75% standard threshold unless adjusted in an institutional agreement) and participate honestly in scheduled exams, labs, and reviews.</li>
-                <li>Understand that completion certificates are earned upon meeting curriculum, attendance, and mentor-evaluation criteria—and do not constitute an automatic employment guarantee unless expressly agreed in writing.</li>
+                <li>Understand that completion certificates are earned upon meeting curriculum, attendance, and mentor-evaluation criteria, and do not constitute an automatic employment guarantee unless expressly agreed in writing.</li>
               </ul>
               <p>
                 DigiFox reserves the right to withhold or revoke a completion certificate if plagiarism, fabricated logs, or assessment misconduct is verified.

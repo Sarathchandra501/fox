@@ -46,13 +46,13 @@ const REGISTRATION_ROLES = [
 ];
 
 const DEGREE_OPTIONS = [
-  'B.Tech / B.E. — Computer Science & Engineering (CSE)',
-  'B.Tech / B.E. — Information Technology (IT)',
-  'B.Tech / B.E. — AI, Machine Learning & Data Science',
-  'B.Tech / B.E. — Electronics & Communication (ECE)',
-  'MCA / M.Tech — Postgraduate Computer Applications',
+  'B.Tech / B.E. - Computer Science & Engineering (CSE)',
+  'B.Tech / B.E. - Information Technology (IT)',
+  'B.Tech / B.E. - AI, Machine Learning & Data Science',
+  'B.Tech / B.E. - Electronics & Communication (ECE)',
+  'MCA / M.Tech - Postgraduate Computer Applications',
   'Polytechnic / Engineering Diploma',
-  'B.Sc / BCA — Computer Science & Applications'
+  'B.Sc / BCA - Computer Science & Applications'
 ];
 
 const ACADEMIC_YEAR_OPTIONS = [

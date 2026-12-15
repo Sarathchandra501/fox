@@ -33,7 +33,9 @@ const Footer = () => {
             <div className="flex items-center gap-3">
               <img
                 src="/digifox-icon.jpg"
-                alt="DigiFox Neo"
+                alt="DIGIFOX NEO TECHNOLOGIES corporate emblem"
+                loading="lazy"
+                decoding="async"
                 className="w-10 h-10 rounded-full object-cover border border-[#C68A2B]/60 shadow-sm shrink-0"
               />
               <div>

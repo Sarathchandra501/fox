@@ -85,7 +85,7 @@ const Navbar = () => {
             >
               <img
                 src="/digifox-icon.jpg"
-                alt="DigiFox Neo"
+                alt="DIGIFOX NEO TECHNOLOGIES logo"
                 className="w-10 h-10 rounded-full object-cover border border-[#C68A2B]/60 group-hover:border-[#e0a648] transition-colors shrink-0"
               />
               <div className="leading-tight">

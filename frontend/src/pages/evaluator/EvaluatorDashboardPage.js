@@ -519,7 +519,7 @@ const EvaluatorDashboardPage = () => {
                         Student Audit Dossier • Enrollment #{selectedDossier.enrollment.id}
                       </span>
                       <h3 className="text-lg font-extrabold text-white">
-                        {selectedDossier.enrollment.user?.name} — {selectedDossier.enrollment.internship?.title}
+                        {selectedDossier.enrollment.user?.name} ({selectedDossier.enrollment.internship?.title})
                       </h3>
                       <p className="text-xs text-slate-300">
                         {selectedDossier.enrollment.user?.organizationOrCollege} • Status: {hyphenateCode(selectedDossier.enrollment.status)} • Attendance: {selectedDossier.enrollment.attendancePercentage ?? 100}%
@@ -609,7 +609,7 @@ const EvaluatorDashboardPage = () => {
                         onChange={(e) => setRemarkForm({ ...remarkForm, recommendation: e.target.value })}
                         className="w-full px-3 py-2 border border-white/15 rounded-lg bg-[#041221] text-white focus:outline-none focus:border-[#C68A2B]"
                       >
-                        <option className="bg-[#061e33] text-white" value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory — Performance Verified</option>
+                        <option className="bg-[#061e33] text-white" value="SATISFACTORY_CREDIT_ELIGIBLE">Satisfactory (Performance Verified)</option>
                         <option className="bg-[#061e33] text-white" value="EXCELLENT_DISTINCTION">Commendable / Distinction Recommended</option>
                         <option className="bg-[#061e33] text-white" value="NEEDS_MORE_HOURS">Needs Additional Logged Hours</option>
                         <option className="bg-[#061e33] text-white" value="AUDIT_FLAGGED">Audit Attention Required</option>
@@ -694,7 +694,7 @@ const EvaluatorDashboardPage = () => {
                   {remarksList.map((r) => (
                     <div key={r.id} className="p-4 rounded-xl bg-[#041221]/75 border border-white/10 text-xs space-y-1.5">
                       <div className="flex items-center justify-between">
-                        <strong className="text-white">{r.studentName} — {r.internshipTitle}</strong>
+                        <strong className="text-white">{r.studentName} ({r.internshipTitle})</strong>
                         <button
                           type="button"
                           onClick={() => handleDeleteRemark(r.id)}
@@ -831,7 +831,7 @@ const EvaluatorDashboardPage = () => {
                   <div>
                     <h2 className="text-base font-bold text-white">Student Attendance Compliance Ledger</h2>
                     <p className="text-xs text-slate-400">
-                      Scoped to {attendanceData.assignedCollege} — Present / Late / Excused / Absent breakdown
+                      Scoped to {attendanceData.assignedCollege}: Present / Late / Excused / Absent breakdown
                     </p>
                   </div>
                 </div>

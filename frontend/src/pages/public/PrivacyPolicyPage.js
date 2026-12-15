@@ -82,7 +82,7 @@ const PrivacyPolicyPage = () => {
             <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
               <h2 className="text-base font-bold text-[#e0a648]">5. Security Safeguards &amp; Data Retention</h2>
               <p>
-                We protect data in transit and at rest using HTTPS/TLS encryption, salted cryptographic password hashing, expiring verification passcodes, and strict role-based authorization boundaries. Personal data is kept only for as long as needed to fulfill the service you requested—such as the duration of a consulting engagement, active training mentorship, credential verification, or statutory compliance—after which it is securely deleted or anonymized.
+                We protect data in transit and at rest using HTTPS/TLS encryption, salted cryptographic password hashing, expiring verification passcodes, and strict role-based authorization boundaries. Personal data is kept only for as long as needed to fulfill the service you requested (such as the duration of a consulting engagement, active training mentorship, credential verification, or statutory compliance), after which it is securely deleted or anonymized.
               </p>
             </section>
 
@@ -114,7 +114,7 @@ const PrivacyPolicyPage = () => {
                 If you have questions about this policy, wish to exercise any privacy right, or want to report a concern, please reach out to our Privacy &amp; Grievance Desk:
               </p>
               <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-1 text-xs sm:text-sm">
-                <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES — Privacy &amp; Grievance Office</div>
+                <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES: Privacy &amp; Grievance Office</div>
                 <div className="text-slate-300">Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam - 530029, Andhra Pradesh, India</div>
                 <div className="text-[#e0a648] font-semibold">Email: digifoxneotech@gmail.com</div>
                 <div className="text-slate-400">Phone: +91 7780376984 / +91 8919254335</div>

@@ -490,7 +490,7 @@ const LoginPage = () => {
                     </div>
                     {activePortal.permissions.map((perm, idx) => (
                       <div key={idx} className="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
+                        <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#C68A2B] shrink-0" />
                         <span>{perm}</span>
                       </div>
                     ))}
@@ -678,7 +678,7 @@ const LoginPage = () => {
                             className="mt-0.5 rounded border-white/30 bg-[#041221] text-[#C68A2B] focus:ring-[#C68A2B]"
                           />
                           <span className="leading-relaxed">
-                            <strong className="text-slate-100">Trust this device for 30 days</strong> — skip repeated email OTP verification on future logins from this browser.
+                            <strong className="text-slate-100">Trust this device for 30 days</strong> (skip repeated email OTP verification on future logins from this browser).
                           </span>
                         </label>
                         <label className="flex items-start gap-3 cursor-pointer">

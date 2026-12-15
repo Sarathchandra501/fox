@@ -1622,26 +1622,28 @@ function enrichCourse(course) {
 
 function getCorsHeaders(req) {
   const requestOrigin = req.headers.origin;
-  let allowOrigin = EFFECTIVE_ORIGINS[0] || 'http://localhost:5173';
-  if (requestOrigin && EFFECTIVE_ORIGINS.includes(requestOrigin)) {
-    allowOrigin = requestOrigin;
-  } else if (!IS_PRODUCTION && requestOrigin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(requestOrigin)) {
-    // Allow local dev ports transparently outside production
-    allowOrigin = requestOrigin;
-  }
+  const isAllowedOrigin = Boolean(
+    requestOrigin &&
+    (
+      EFFECTIVE_ORIGINS.includes(requestOrigin) ||
+      (!IS_PRODUCTION && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(requestOrigin))
+    )
+  );
   const headers = {
     'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
-    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Authorization, Content-Type, Accept, Origin, X-Requested-With, X-Device-Id, X-CSRF-Token',
-    'Access-Control-Allow-Credentials': 'true',
-    'Access-Control-Max-Age': '3600',
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=()'
   };
+  if (isAllowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = requestOrigin;
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, PATCH, DELETE, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Authorization, Content-Type, Accept, Origin, X-Requested-With, X-Device-Id, X-CSRF-Token';
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    headers['Access-Control-Max-Age'] = '3600';
+  }
   if (IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https') {
     headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   }
@@ -1775,7 +1777,13 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, getCorsHeaders(req));
+    const corsHeaders = getCorsHeaders(req);
+    if (req.headers.origin && !corsHeaders['Access-Control-Allow-Origin']) {
+      res.writeHead(403, corsHeaders);
+      res.end();
+      return;
+    }
+    res.writeHead(204, corsHeaders);
     res.end();
     return;
   }

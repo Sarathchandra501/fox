@@ -149,7 +149,7 @@ const ServicesPage = () => {
                     <ul className="space-y-2.5">
                       {service.features?.map((feat, i) => (
                         <li key={i} className="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
+                          <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#C68A2B] shrink-0" />
                           <span>{feat}</span>
                         </li>
                       ))}

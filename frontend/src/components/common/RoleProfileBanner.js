@@ -94,7 +94,7 @@ const RoleProfileBanner = ({
             <ul className="space-y-1.5">
               {displayResponsibilities.map((item, idx) => (
                 <li key={idx} className="flex items-start gap-2 text-slate-300">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                  <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#C68A2B] shrink-0" />
                   <span>{item}</span>
                 </li>
               ))}

@@ -1361,7 +1361,9 @@ const StudentDashboardPage = () => {
                           <div className="flex items-center gap-3">
                             <img
                               src="/digifox-icon.jpg"
-                              alt="DIGIFOX NEO"
+                              alt="DIGIFOX NEO TECHNOLOGIES official certificate crest"
+                              loading="lazy"
+                              decoding="async"
                               className="w-10 h-10 rounded-full object-cover border-2 border-[#C68A2B]"
                             />
                             <div>
@@ -1896,7 +1898,7 @@ const StudentDashboardPage = () => {
                               {rec.status}
                             </span>
                           </td>
-                          <td className="py-3 px-5 text-slate-300">{rec.remarks || '—'}</td>
+                          <td className="py-3 px-5 text-slate-300">{rec.remarks || '-'}</td>
                           <td className="py-3 px-5 text-slate-400">{rec.markedByName}</td>
                         </tr>
                       ))}

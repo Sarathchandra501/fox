@@ -244,6 +244,14 @@ async function run() {
       'Health check returns UP without exposing internal counts or config'
     );
 
+    const evilCorsRes = await fetch(`${BASE_URL}/health`, { headers: { Origin: 'https://evil.example' } });
+    const allowedCorsRes = await fetch(`${BASE_URL}/health`, { headers: { Origin: 'https://digifoxneo.com' } });
+    check(
+      !evilCorsRes.headers.get('access-control-allow-origin') &&
+      allowedCorsRes.headers.get('access-control-allow-origin') === 'https://digifoxneo.com',
+      'CORS omits Access-Control-Allow-Origin for unlisted origins and allows allowlisted origins'
+    );
+
     const ready = await apiReq('GET', '/ready');
     check(ready.status === 200 && ready.json.data?.status === 'READY', 'Readiness probe returns READY');
 

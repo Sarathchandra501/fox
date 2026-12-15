@@ -1308,7 +1308,7 @@ const AdminDashboardPage = () => {
             <div className="bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 shadow-xl overflow-hidden">
               <div className="p-5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="text-base font-bold text-white">Courses Breakdown — Teachers &amp; Students per Course</h2>
+                  <h2 className="text-base font-bold text-white">Courses Breakdown: Teachers &amp; Students per Course</h2>
                   <span className="text-xs text-slate-400">
                     Click a course to filter rosters, inspect assigned teachers, or edit/delete courses
                   </span>
@@ -2593,7 +2593,7 @@ const AdminDashboardPage = () => {
                   >
                     {enrollments.map((enr) => (
                       <option className="bg-[#061e33]" key={enr.id} value={String(enr.id)}>
-                        #{enr.id} — {enr.user?.name || 'Student'} ({enr.internship?.title})
+                        #{enr.id} ({enr.user?.name || 'Student'} - {enr.internship?.title})
                       </option>
                     ))}
                   </select>

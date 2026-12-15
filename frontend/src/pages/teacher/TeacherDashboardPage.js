@@ -1622,7 +1622,7 @@ const TeacherDashboardPage = () => {
                       </div>
                     )}
                     <p className="text-[10px] text-slate-400">
-                      Syllabus, Notes &amp; Documents: accepts any safe format (.pdf, .ppt, .pptx, .doc, .docx, .xls, .xlsx, .csv, .txt, .md, .zip, images, code) — executables, scripts, HTML/SVG &amp; macros are blocked (max 25 MB).
+                      Syllabus, Notes &amp; Documents: accepts any safe format (.pdf, .ppt, .pptx, .doc, .docx, .xls, .xlsx, .csv, .txt, .md, .zip, images, code). Executables, scripts, HTML/SVG &amp; macros are blocked (max 25 MB).
                     </p>
                   </div>
                 </div>
@@ -1849,7 +1849,7 @@ const TeacherDashboardPage = () => {
           <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-4xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-2.5">
               <div>
-                <h3 className="text-base font-bold text-white">Course Video Manager — {videoCourse.title}</h3>
+                <h3 className="text-base font-bold text-white">Course Video Manager: {videoCourse.title}</h3>
               </div>
               <button
                 type="button"
@@ -1903,7 +1903,7 @@ const TeacherDashboardPage = () => {
                   videoUploadMode === 'FILE' || editingVideoSourceType !== 'EXTERNAL_URL' ? (
                     <div className="space-y-2">
                       <div className="px-3 py-2 rounded-lg bg-[#071c30] border border-white/10 text-[11px] text-slate-400">
-                        Uploaded lecture file — update metadata or optionally replace the video file below.
+                        Uploaded lecture file: update metadata or optionally replace the video file below.
                       </div>
                       <div>
                         <label className="block font-bold text-slate-300 mb-1">Replace Video File (Optional, .mp4/.webm/.mov)</label>

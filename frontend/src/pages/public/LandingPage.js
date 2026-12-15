@@ -12,7 +12,6 @@ import {
   GraduationCap,
   ChevronDown,
   Terminal,
-  UserCheck,
   School
 } from 'lucide-react';
 import api from '../../services/api';
@@ -20,6 +19,7 @@ import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 const HowWeWork3DCarousel = lazy(() => import('../../components/common/HowWeWork3DCarousel'));
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import ServiceRolodexWheel from '../../components/common/ServiceRolodexWheel';
+import DedicatedPortalsShowcase from '../../components/common/DedicatedPortalsShowcase';
 import CourseOverviewModal from '../../components/common/CourseOverviewModal';
 import { getCourseOverview } from '../../data/courseOverviews';
 import {
@@ -75,7 +75,7 @@ const FIELD_PROFILES = [
     label: 'Training',
     eyebrow: 'Training Centre',
     title: 'Practical Engineering Internships',
-    summary: 'Engineering students train alongside working developers—writing real code, logging daily Git commits, and earning college credit.',
+    summary: 'Engineering students train alongside working developers, writing real code, logging daily Git commits, and earning college credit.',
     highlights: ['Code Reviews', '75%+ Attendance', 'Daily Git Logs'],
     ctaText: 'Explore Training',
     ctaTo: '/internships'
@@ -829,105 +829,12 @@ const LandingPage = () => {
       </section>
 
       {/* 6. ROLE-BASED WORKSPACE PREVIEW */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="text-center max-w-2xl mx-auto mb-8 space-y-2.5"
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.45, ease: MOTION_EASE }}
-          >
-            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-flex items-center gap-1.5">
-              <UserCheck className="w-3.5 h-3.5 text-[#C68A2B]" />
-              Dedicated Portals
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-              <WhipAndSnapText trigger="scroll">
-                One platform for every role
-              </WhipAndSnapText>
-            </h2>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
-              className="text-sm sm:text-base text-slate-300"
-            >
-              Clear views for students, teachers &amp; faculty, college evaluators, and engineering admins.
-            </motion.p>
-          </motion.div>
-
-          <div className="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8">
-            {PORTAL_ROLES.map((role) => {
-              const selected = activeRoleTab === role.id;
-              return (
-                <motion.button
-                  key={role.id}
-                  type="button"
-                  whileTap={{ scale: 0.96 }}
-                  onClick={() => setActiveRoleTab(role.id)}
-                  className={`relative h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition border touch-manipulation ${
-                    selected
-                      ? 'text-slate-950 border-[#C68A2B] shadow-md'
-                      : 'bg-[#0b2136]/90 text-slate-200 border-white/10 hover:border-white/25'
-                  }`}
-                >
-                  {selected && (
-                    <motion.span
-                      layoutId="portal-role-pill"
-                      transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-[#C68A2B]"
-                    />
-                  )}
-                  <span className="relative z-10">{role.label}</span>
-                </motion.button>
-              );
-            })}
-          </div>
-
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentRole.id}
-              onPanEnd={handleRoleSwipe}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.2, ease: MOTION_EASE }}
-              className="touch-pan-y bg-[#081e34] rounded-2xl border border-white/10 shadow-xl shadow-black/30 p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
-            >
-              <div className="lg:col-span-7 space-y-4">
-                <span className="inline-block text-xs font-semibold px-3 py-1 rounded-full bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/30">
-                  {currentRole.badge}
-                </span>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-white">{currentRole.title}</h3>
-                <p className="text-sm text-slate-300 leading-relaxed">{currentRole.summary}</p>
-                <div className="pt-2">
-                  <Link
-                    to={currentRole.ctaLink}
-                    className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-sm font-bold inline-flex items-center gap-2 transition shadow-sm"
-                  >
-                    <span>{currentRole.ctaText}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                </div>
-              </div>
-
-              <div className="lg:col-span-5 pt-6 border-t border-white/[0.08] lg:pt-0 lg:border-t-0 lg:border-l lg:border-white/[0.08] lg:pl-8 space-y-3">
-                <div className="text-xs font-bold text-[#e0a648] uppercase tracking-wider mb-1">
-                  Key Features
-                </div>
-                {currentRole.highlights.map((item, i) => (
-                  <div key={i} className="flex items-start gap-2.5 text-sm text-slate-200 leading-relaxed">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-1" />
-                    <span>{item}</span>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-      </section>
+      <DedicatedPortalsShowcase
+        roles={PORTAL_ROLES}
+        activeRoleTab={activeRoleTab}
+        onSelectRole={setActiveRoleTab}
+        onSwipeRole={handleRoleSwipe}
+      />
 
       {/* 7. COMPANY SNAPSHOT & ACADEMIC PARTNERSHIPS */}
       <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-16 sm:py-24 border-t border-white/[0.08]">
@@ -949,26 +856,26 @@ const LandingPage = () => {
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Students build real engineering habits under experienced developers—while colleges see verified attendance and genuine project output.
+                Students build real engineering habits under experienced developers, while colleges see verified attendance and genuine project output.
               </p>
 
               <div className="space-y-3.5 pt-1">
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
+                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">01</span>
                   <div>
                     <strong className="text-white text-sm block">Daily Git &amp; Work Logs</strong>
                     <span className="text-sm text-slate-300">Every logged hour links to real commits reviewed by technical leads.</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
+                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">02</span>
                   <div>
                     <strong className="text-white text-sm block">College Evaluator Access</strong>
                     <span className="text-sm text-slate-300">Faculty coordinators check student attendance and approved hours anytime.</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <CheckCircle2 className="w-5 h-5 text-[#C68A2B] shrink-0 mt-0.5" />
+                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">03</span>
                   <div>
                     <strong className="text-white text-sm block">Clear College MOUs</strong>
                     <span className="text-sm text-slate-300">Direct partnership agreements built around semester credit calendars.</span>
@@ -1044,7 +951,7 @@ const LandingPage = () => {
         </div>
       </section>
 
-      {/* 8. FAQ ACCORDION — OPEN EDITORIAL DIVIDER ROWS */}
+      {/* 8. FAQ ACCORDION: OPEN EDITORIAL DIVIDER ROWS */}
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center space-y-2.5 mb-12">

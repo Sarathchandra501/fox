@@ -449,7 +449,7 @@ const HowWeWork3DCarousel = ({
                     <ul className="space-y-2 pt-1">
                       {activePillar.points.map((pt, idx) => (
                         <li key={idx} className="flex items-start gap-2 text-xs sm:text-sm text-slate-200">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#e0a648] shrink-0" />
                           <span>{pt}</span>
                         </li>
                       ))}

@@ -336,7 +336,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
         </div>
       </div>
 
-      {/* Focused Front Service Dossier — Stable Outer Shell + Persistent 01-06 Switcher */}
+      {/* Focused Front Service Dossier (Stable Outer Shell + Persistent 01-06 Switcher) */}
       {activeService && (
         <div className="relative bg-gradient-to-br from-[#081e34]/95 via-[#07192c]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 shadow-xl space-y-4 overflow-hidden">
           <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/10 blur-2xl" />
@@ -387,7 +387,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {(activeService.features || []).slice(0, 4).map((feat, idx) => (
                   <div key={idx} className="flex items-start gap-2 text-xs text-slate-200">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#C68A2B] shrink-0" />
                     <span>{feat}</span>
                   </div>
                 ))}

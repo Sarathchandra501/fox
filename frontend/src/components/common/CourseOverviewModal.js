@@ -181,7 +181,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                 <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {overview.outcomes.map((outcome) => (
                     <li key={outcome} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                       <span>{outcome}</span>
                     </li>
                   ))}
@@ -196,7 +196,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                   <ul className="space-y-2">
                     {overview.prerequisites.map((req) => (
                       <li key={req} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
-                        <CheckCircle2 className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                        <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0" />
                         <span>{req}</span>
                       </li>
                     ))}
@@ -255,12 +255,12 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                       {isOpen && (
                         <div className="px-5 pb-4 pt-1 border-t border-white/10 bg-white/[0.03]">
                           <ul className="space-y-2 pt-2">
-                            {mod.topics.map((topic) => (
+                            {mod.topics.map((topic, idx) => (
                               <li
                                 key={topic}
                                 className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200"
                               >
-                                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                                <span className="text-[11px] font-mono text-[#e0a648] shrink-0 mt-0.5">{String(idx + 1).padStart(2, '0')}</span>
                                 <span>{topic}</span>
                               </li>
                             ))}
@@ -297,7 +297,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                     <ul className="space-y-2">
                       {section.items.map((item) => (
                         <li key={item} className="flex items-start gap-2 text-xs text-slate-300">
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[#C68A2B] shrink-0" />
                           <span>{item}</span>
                         </li>
                       ))}

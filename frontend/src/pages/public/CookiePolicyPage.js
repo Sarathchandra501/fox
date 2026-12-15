@@ -58,7 +58,7 @@ const CookiePolicyPage = () => {
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Always Active</span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Essential to keep the website secure and functional—such as authenticating your portal session, preventing cross-site misuse, routing role dashboards safely, and saving your cookie consent choice so we do not re-prompt you on every page.
+                    Essential to keep the website secure and functional, such as authenticating your portal session, preventing cross-site misuse, routing role dashboards safely, and saving your cookie consent choice so we do not re-prompt you on every page.
                   </p>
                 </div>
 
@@ -68,7 +68,7 @@ const CookiePolicyPage = () => {
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional (Consent-Based)</span>
                   </div>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Remembers helpful interface choices—like selected cohort filters, layout views, and display preferences—to make repeat visits smoother. Disabled unless you opt in.
+                    Remembers helpful interface choices, like selected cohort filters, layout views, and display preferences, to make repeat visits smoother. Disabled unless you opt in.
                   </p>
                 </div>
 

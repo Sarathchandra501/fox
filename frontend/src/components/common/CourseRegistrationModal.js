@@ -54,9 +54,9 @@ const ACADEMIC_YEAR_OPTIONS = [
 ];
 
 const SKILL_LEVEL_OPTIONS = [
-  'Beginner — Learning core foundations',
-  'Intermediate — Built academic or mini projects',
-  'Advanced — Looking for production capstone mastery'
+  'Beginner: Learning core foundations',
+  'Intermediate: Built academic or mini projects',
+  'Advanced: Looking for production capstone mastery'
 ];
 
 const SCHEDULE_OPTIONS = [
@@ -345,7 +345,7 @@ const CourseRegistrationModal = ({
                     <input
                       type="text"
                       required
-                      placeholder="e.g., Andhra University — B.Tech CSE"
+                      placeholder="e.g., Andhra University, B.Tech CSE"
                       value={form.collegeAndDepartment}
                       onChange={(e) => setForm({ ...form, collegeAndDepartment: e.target.value })}
                       className="w-full px-3 py-2 bg-[#041221] border border-white/15 rounded-xl text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
