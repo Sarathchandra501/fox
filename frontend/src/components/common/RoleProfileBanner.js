@@ -53,20 +53,21 @@ const RoleProfileBanner = ({
                 {hyphenateCode(user?.status || 'ACTIVE')}
               </span>
             </div>
-            <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
-              <span className="inline-flex items-center gap-1 min-w-0 break-words max-w-full">
-                <Mail className="w-3 h-3 text-[#C68A2B] shrink-0" /> <span className="break-words min-w-0">{user?.email || 'Authenticated Member'}</span>
+            <div className="text-[11px] text-slate-300 mt-1 flex flex-wrap items-center gap-x-4 gap-y-1.5 min-w-0">
+              <span className="inline-flex items-baseline gap-1.5 min-w-0 max-w-full">
+                <Mail className="w-3 h-3 text-[#C68A2B] shrink-0 self-center" />
+                <span className="break-anywhere min-w-0">{user?.email || 'Authenticated Member'}</span>
               </span>
               {user?.organizationOrCollege && (
-                <span className="inline-flex items-center gap-1 min-w-0 max-w-full">
-                  <Building2 className="w-3 h-3 text-slate-400 shrink-0" />
-                  <span className="break-words min-w-0">{user.organizationOrCollege}</span>
+                <span className="inline-flex items-baseline gap-1.5 min-w-0 max-w-full">
+                  <Building2 className="w-3 h-3 text-slate-400 shrink-0 self-center" />
+                  <span className="break-anywhere min-w-0">{user.organizationOrCollege}</span>
                 </span>
               )}
               {user?.enrollmentNumber && (
-                <span className="inline-flex items-center gap-1 font-mono min-w-0 max-w-full">
-                  <Hash className="w-3 h-3 text-[#C68A2B] shrink-0" />
-                  <span className="break-all min-w-0">{user.enrollmentNumber}</span>
+                <span className="inline-flex items-baseline gap-1.5 font-mono min-w-0 max-w-full">
+                  <Hash className="w-3 h-3 text-[#C68A2B] shrink-0 self-center" />
+                  <span className="break-anywhere min-w-0">{user.enrollmentNumber}</span>
                 </span>
               )}
               <span className="text-slate-400">• {displayDept}</span>

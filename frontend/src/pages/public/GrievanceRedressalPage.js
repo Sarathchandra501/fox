@@ -150,7 +150,7 @@ const GrievanceRedressalPage = () => {
                     {submittedTicket.ticketCode || `#${submittedTicket.id}`}
                   </strong>
                   . Confirmation has been logged for your registered email:{' '}
-                  <strong className="text-white">{submittedTicket.requesterEmail || user?.email}</strong>.
+                  <strong className="text-white break-anywhere">{submittedTicket.requesterEmail || user?.email}</strong>.
                 </p>
                 <div className="bg-[#06182b] p-4 rounded-xl text-xs max-w-md mx-auto text-left space-y-2 border border-white/10 text-slate-200">
                   <div className="flex justify-between gap-2">
@@ -263,7 +263,7 @@ const GrievanceRedressalPage = () => {
 
                     <div className="pt-1 flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs text-slate-400">
-                        Updates will be sent to <strong className="text-slate-200">{user?.email}</strong>
+                        Updates will be sent to <strong className="text-slate-200 break-anywhere">{user?.email}</strong>
                       </span>
                       <button
                         type="submit"
@@ -319,7 +319,7 @@ const GrievanceRedressalPage = () => {
                       <p className="text-slate-300">{t.description}</p>
                       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-400">
                         <span>Category: <strong className="text-slate-200">{hyphenateCode(t.category)}</strong></span>
-                        <span>Registered Email: <strong className="text-slate-200">{t.requesterEmail || user?.email}</strong></span>
+                        <span>Registered Email: <strong className="text-slate-200 break-anywhere">{t.requesterEmail || user?.email}</strong></span>
                       </div>
                       {t.adminResponse && (
                         <div className="bg-[#C68A2B]/15 p-3 rounded-lg border border-[#C68A2B]/35 text-slate-200">

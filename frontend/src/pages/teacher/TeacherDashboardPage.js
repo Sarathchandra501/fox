@@ -910,7 +910,7 @@ const TeacherDashboardPage = () => {
                         <tr key={enr.id} className="hover:bg-white/5">
                           <td className="py-3.5 px-5">
                             <div className="font-bold text-white">{enr.user?.name}</div>
-                            <div className="text-[11px] text-slate-400">{enr.user?.email}</div>
+                            <div className="text-[11px] text-slate-400 break-anywhere">{enr.user?.email}</div>
                           </td>
                           <td className="py-3.5 px-5 text-slate-200">{enr.internship?.title}</td>
                           <td className="py-3.5 px-5 min-w-[140px]">
@@ -1062,9 +1062,9 @@ const TeacherDashboardPage = () => {
                         className={`bg-[#041221]/80 rounded-xl border px-4 py-3 grid grid-cols-[minmax(240px,1.35fr)_minmax(170px,0.9fr)_auto] items-center gap-3 ${isLow ? 'border-red-400/35' : 'border-white/10'}`}
                       >
                         <div className="min-w-0">
-                          <div className="font-bold text-sm text-white flex items-center gap-2 min-w-0">
-                            <span className="truncate">{enr.user?.name}</span>
-                            <span className="text-xs font-normal text-slate-400 truncate">({enr.user?.email})</span>
+                          <div className="font-bold text-sm text-white flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+                            <span className="break-words">{enr.user?.name}</span>
+                            <span className="text-xs font-normal text-slate-400 break-anywhere">({enr.user?.email})</span>
                             {dayRecord && (
                               <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                                 dayRecord.status === 'PRESENT'

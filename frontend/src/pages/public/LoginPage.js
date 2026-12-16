@@ -550,14 +550,14 @@ const LoginPage = () => {
                 {successBanner && (
                   <div className="p-4 rounded-xl bg-emerald-500/15 text-emerald-200 text-sm border border-emerald-400/35 flex items-start gap-2.5">
                     <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
-                    <span>{successBanner}</span>
+                    <span className="min-w-0 flex-1 break-anywhere">{successBanner}</span>
                   </div>
                 )}
 
                 {error && (
                   <div className="p-4 rounded-xl bg-red-500/15 text-red-200 text-sm border border-red-400/35 flex items-start gap-2.5 animate-fade-in">
                     <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-                    <span>{error}</span>
+                    <span className="min-w-0 flex-1 break-anywhere">{error}</span>
                   </div>
                 )}
 
@@ -697,7 +697,7 @@ const LoginPage = () => {
                         disabled={submitting || !acknowledgedPolicy}
                         whileHover={acknowledgedPolicy && !submitting ? { scale: 1.01 } : {}}
                         whileTap={acknowledgedPolicy && !submitting ? { scale: 0.99 } : {}}
-                        className="btn-sheen w-full h-11 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:border disabled:border-slate-600 disabled:cursor-not-allowed"
+                        className="btn-sheen w-full min-h-[2.75rem] py-2.5 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:border disabled:border-slate-600 disabled:cursor-not-allowed"
                       >
                         <LogIn className="w-4 h-4" />
                         <span>
@@ -724,8 +724,8 @@ const LoginPage = () => {
                   <form onSubmit={handleVerifyPendingAccount} className="space-y-5">
                     <div className="bg-[#041221]/75 border border-amber-400/30 rounded-xl p-4 text-sm text-slate-200 leading-relaxed flex items-start gap-3">
                       <ShieldAlert className="w-5 h-5 text-[#e0a648] shrink-0 mt-0.5" />
-                      <div>
-                        Enter the 6-digit OTP sent to <strong className="text-[#e0a648]">{pendingVerifyEmail}</strong> to activate your account before signing in.
+                      <div className="min-w-0 flex-1 break-anywhere">
+                        Enter the 6-digit OTP sent to <strong className="text-[#e0a648] break-anywhere">{pendingVerifyEmail}</strong> to activate your account before signing in.
                       </div>
                     </div>
 
@@ -740,7 +740,7 @@ const LoginPage = () => {
                       <button
                         type="submit"
                         disabled={recoveryLoading || pendingVerifyOtp.replace(/\D/g, '').length < 6}
-                        className="btn-sheen flex-1 h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
+                        className="btn-sheen flex-1 min-h-[2.75rem] py-2.5 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>{recoveryLoading ? 'Verifying...' : 'Verify OTP & Activate'}</span>
@@ -806,7 +806,7 @@ const LoginPage = () => {
                         Step 2 of 3 • Verify Recovery Code
                       </span>
                       <p className="text-slate-200">
-                        Account verified for <strong className="text-white">{recoveryAccountInfo?.email || recoveryEmail}</strong>
+                        Account verified for <strong className="text-white break-anywhere">{recoveryAccountInfo?.email || recoveryEmail}</strong>
                         {recoveryAccountInfo?.role ? ` (${hyphenateCode(recoveryAccountInfo.role)})` : ''}. Enter the 6-digit OTP from your email.
                       </p>
                     </div>
@@ -822,7 +822,7 @@ const LoginPage = () => {
                       <button
                         type="submit"
                         disabled={recoveryLoading || recoveryOtp.replace(/\D/g, '').length < 6}
-                        className="btn-sheen flex-1 h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
+                        className="btn-sheen flex-1 min-h-[2.75rem] py-2.5 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
                       >
                         <KeyRound className="w-4 h-4" />
                         <span>{recoveryLoading ? 'Verifying OTP...' : 'Verify OTP & Continue'}</span>
@@ -848,7 +848,7 @@ const LoginPage = () => {
                         Step 3 of 3 • Set New Password
                       </span>
                       <p className="text-sm text-slate-300">
-                        Create a strong new password for <strong className="text-white">{recoveryAccountInfo?.email || recoveryEmail}</strong>.
+                        Create a strong new password for <strong className="text-white break-anywhere">{recoveryAccountInfo?.email || recoveryEmail}</strong>.
                       </p>
                     </div>
 

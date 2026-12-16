@@ -143,6 +143,8 @@ stateDb.exec(`
   CREATE INDEX IF NOT EXISTS idx_auth_sec_user ON auth_security_events(user_id, created_at);
   CREATE INDEX IF NOT EXISTS idx_auth_sec_email ON auth_security_events(email, created_at);
   CREATE INDEX IF NOT EXISTS idx_auth_sec_ip ON auth_security_events(ip_address, created_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_sec_email_type_time ON auth_security_events(email, event_type, created_at);
+  CREATE INDEX IF NOT EXISTS idx_auth_sec_ip_type_time ON auth_security_events(ip_address, event_type, created_at);
 `);
 
 const authStmts = {
@@ -1668,6 +1670,9 @@ function sendJson(req, res, statusCode, success, message, data = null, options =
     persistAllCollections();
   }
   const headers = getCorsHeaders(req);
+  if (options.headers && typeof options.headers === 'object') {
+    Object.assign(headers, options.headers);
+  }
   if (Array.isArray(options.cookies) && options.cookies.length > 0) {
     headers['Set-Cookie'] = options.cookies;
   }
@@ -1678,6 +1683,51 @@ function sendJson(req, res, statusCode, success, message, data = null, options =
     data,
     timestamp: new Date().toISOString()
   }));
+}
+
+function sendCachedJson(req, res, message, data, maxAgeSec = 60) {
+  const payload = {
+    success: true,
+    message,
+    data,
+    timestamp: new Date().toISOString()
+  };
+  const bodyStr = JSON.stringify(payload);
+  const stableHash = crypto.createHash('sha256').update(JSON.stringify(data)).digest('hex').slice(0, 16);
+  const etag = `"${stableHash}"`;
+  const headers = {
+    ...getCorsHeaders(req),
+    'Cache-Control': `public, max-age=${maxAgeSec}, stale-while-revalidate=300`,
+    'ETag': etag
+  };
+  if (req.headers['if-none-match'] === etag) {
+    res.writeHead(304, headers);
+    res.end();
+    return;
+  }
+  res.writeHead(200, headers);
+  res.end(bodyStr);
+}
+
+function sendPaginatedJson(req, res, message, list, query = {}) {
+  const arr = Array.isArray(list) ? list : [];
+  const total = arr.length;
+  const hasPaging = query.page !== undefined || query.limit !== undefined;
+  const rawLimit = query.limit !== undefined ? parseInt(query.limit, 10) : (hasPaging ? 50 : 500);
+  const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 500) : 50;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const rawPage = query.page !== undefined ? parseInt(query.page, 10) : 1;
+  const page = Number.isFinite(rawPage) && rawPage > 0 ? Math.min(rawPage, totalPages) : 1;
+  const start = (page - 1) * limit;
+  const items = arr.slice(start, start + limit);
+  return sendJson(req, res, 200, true, message, items, {
+    headers: {
+      'X-Total-Count': String(total),
+      'X-Page': String(page),
+      'X-Limit': String(limit),
+      'X-Total-Pages': String(totalPages)
+    }
+  });
 }
 
 const COMMERCIAL_SERVICES = [
@@ -1795,6 +1845,14 @@ const server = http.createServer((req, res) => {
   };
   const rawPathname = parsedUrl.pathname || '/';
   const pathname = rawPathname.length > 1 ? rawPathname.replace(/\/+$/, '') : rawPathname;
+  if (
+    pathname.startsWith('/api/') &&
+    pathname !== '/api/v1/health' &&
+    pathname !== '/api/v1/ready' &&
+    isRateLimited(req, 'global-api', 300, 60000)
+  ) {
+    return sendJson(req, res, 429, false, 'Too many API requests. Please slow down and try again shortly.');
+  }
   const reqContentType = String(req.headers['content-type'] || '').toLowerCase();
   const isMultipartRequest = reqContentType.includes('multipart/form-data');
   const isVideoUploadRoute =
@@ -2109,8 +2167,30 @@ const server = http.createServer((req, res) => {
       // 2. PUBLIC CATALOG, VERIFICATION, MOUS & COMMERCIAL ENQUIRIES
       // =======================================================================
       if (pathname === '/api/v1/internships/catalog' && req.method === 'GET') {
-        const activeCourses = internships.filter((c) => c.isActive !== false).map((c) => enrichCourse(c, internships));
-        return sendJson(req, res, 200, true, 'Active programs & interconnections fetched', activeCourses);
+        const courseMap = new Map(internships.map((c) => [c.id, c]));
+        const activeCourses = internships
+          .filter((c) => c.isActive !== false)
+          .map((c) => {
+            const prereqIds = Array.isArray(c.prerequisiteCourseIds) ? c.prerequisiteCourseIds : [];
+            const nextIds = Array.isArray(c.nextCourseIds) ? c.nextCourseIds : [];
+            const prereqTracks = prereqIds.map((pid) => courseMap.get(pid)).filter(Boolean).map((p) => ({
+              id: p.id, curriculumCode: p.curriculumCode, title: p.title, technology: p.technology
+            }));
+            const nextTracks = nextIds.map((nid) => courseMap.get(nid)).filter(Boolean).map((n) => ({
+              id: n.id, curriculumCode: n.curriculumCode, title: n.title, technology: n.technology
+            }));
+            return {
+              ...c,
+              interconnection: {
+                prerequisiteTracks: prereqTracks,
+                nextTracks,
+                linkedService: c.linkedServiceId
+                  ? { id: c.linkedServiceId, title: c.linkedServiceTitle || c.linkedServiceId }
+                  : null
+              }
+            };
+          });
+        return sendCachedJson(req, res, 'Active programs & interconnections fetched', activeCourses, 60);
       }
 
       if (pathname.startsWith('/api/v1/certificates/verify/') && req.method === 'GET') {
@@ -2133,11 +2213,11 @@ const server = http.createServer((req, res) => {
       }
 
       if (pathname === '/api/v1/partnerships/mous' && req.method === 'GET') {
-        return sendJson(req, res, 200, true, 'Institutional MOUs retrieved', collegeMous);
+        return sendCachedJson(req, res, 'Institutional MOUs retrieved', collegeMous, 60);
       }
 
       if (pathname === '/api/v1/company/info' && req.method === 'GET') {
-        return sendJson(req, res, 200, true, 'Company info', {
+        return sendCachedJson(req, res, 'Company info', {
           companyName: 'DIGIFOX NEO TECHNOLOGIES',
           registrationId: 'UDYAM-KR-03-0189421',
           cin: 'UDYAM-KR-03-0189421',
@@ -2147,11 +2227,11 @@ const server = http.createServer((req, res) => {
           phone: '7780376984, 8919254335',
           entityStatus: 'ACTIVE_ENTERPRISE',
           industryDomain: 'Information Technology & Software Services'
-        });
+        }, 300);
       }
 
       if (pathname === '/api/v1/company/services' && req.method === 'GET') {
-        return sendJson(req, res, 200, true, 'Services retrieved', COMMERCIAL_SERVICES);
+        return sendCachedJson(req, res, 'Services retrieved', COMMERCIAL_SERVICES, 300);
       }
 
       // =======================================================================
@@ -3051,7 +3131,7 @@ const server = http.createServer((req, res) => {
           return sendJson(req, res, 403, false, 'Access denied: Cannot access another student’s work logs.');
         }
         const filtered = dailyLogs.filter(l => l.enrollmentId === enrollmentId);
-        return sendJson(req, res, 200, true, 'Logs retrieved', filtered);
+        return sendPaginatedJson(req, res, 'Logs retrieved', filtered, parsedUrl.query);
       }
 
       if (pathname === '/api/v1/student/logs' && req.method === 'POST') {
@@ -5233,7 +5313,7 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/v1/admin/users' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
-      return sendJson(req, res, 200, true, 'User registry retrieved', users.map(sanitizeUser));
+      return sendPaginatedJson(req, res, 'User registry retrieved', users.map(sanitizeUser), parsedUrl.query);
     }
 
     if (pathname === '/api/v1/admin/users' && req.method === 'POST') {
@@ -5990,7 +6070,7 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/v1/grievances/admin/all' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
-      return sendJson(req, res, 200, true, 'All tickets retrieved', grievances);
+      return sendPaginatedJson(req, res, 'All tickets retrieved', grievances, parsedUrl.query);
     }
 
     if (pathname.startsWith('/api/v1/grievances/admin/') && pathname.endsWith('/resolve') && req.method === 'PATCH') {
@@ -6018,7 +6098,7 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/v1/admin/enquiries' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
-      return sendJson(req, res, 200, true, 'Commercial service enquiries retrieved', serviceEnquiries);
+      return sendPaginatedJson(req, res, 'Commercial service enquiries retrieved', serviceEnquiries, parsedUrl.query);
     }
 
     if (pathname.startsWith('/api/v1/admin/enquiries/') && pathname.endsWith('/status') && req.method === 'PATCH') {
@@ -6083,7 +6163,7 @@ const server = http.createServer((req, res) => {
     if (pathname === '/api/v1/admin/audit-logs' && req.method === 'GET') {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
-      return sendJson(req, res, 200, true, 'Audit logs retrieved', auditLogs);
+      return sendPaginatedJson(req, res, 'Audit logs retrieved', auditLogs, parsedUrl.query);
     }
 
     // =========================================================================

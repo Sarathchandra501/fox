@@ -258,6 +258,19 @@ async function run() {
     const catalog = await apiReq('GET', '/internships/catalog');
     check(catalog.status === 200 && Array.isArray(catalog.json.data) && catalog.json.data.length === 5, 'Catalog returns 5 seeded internship tracks');
 
+    const infoRes1 = await fetch(`${BASE_URL}/company/info`);
+    const infoEtag = infoRes1.headers.get('etag');
+    const infoRes304 = await fetch(`${BASE_URL}/company/info`, {
+      headers: infoEtag ? { 'If-None-Match': infoEtag } : {}
+    });
+    check(
+      infoRes1.status === 200 &&
+      Boolean(infoEtag) &&
+      String(infoRes1.headers.get('cache-control') || '').includes('max-age=') &&
+      infoRes304.status === 304,
+      'Rarely-changing /company/info returns Cache-Control, ETag, and 304 Not Modified'
+    );
+
     const badEnqRes = await apiReq('POST', '/company/enquire', {
       name: 'Bad Contact',
       email: 'not-an-email',
@@ -1397,6 +1410,20 @@ async function run() {
       dpdpErasureRes.status === 201 &&
       String(dpdpErasureRes.json.data?.ticketCode || '').startsWith('DFX-DPDP-'),
       'DPDP erasure request creates audited DFX-DPDP ticket'
+    );
+
+    const pagedUsersRes = await fetch(`${BASE_URL}/admin/users?page=1&limit=1`, {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    });
+    const pagedUsersJson = await pagedUsersRes.json();
+    check(
+      pagedUsersRes.status === 200 &&
+      Array.isArray(pagedUsersJson.data) &&
+      pagedUsersJson.data.length === 1 &&
+      Number(pagedUsersRes.headers.get('x-total-count')) >= 2 &&
+      pagedUsersRes.headers.get('x-page') === '1' &&
+      pagedUsersRes.headers.get('x-limit') === '1',
+      'Admin users list supports ?page=1&limit=1 pagination with X-Total-Count headers'
     );
 
     console.log(`\nALL ${passed} BACKEND E2E, RBAC, SECURITY & PERSISTENCE CHECKS PASSED.`);

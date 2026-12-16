@@ -1097,7 +1097,7 @@ const EvaluatorDashboardPage = () => {
                             <tr key={`${st.id}-${st.email}`}>
                               <td className="py-2.5 px-4">
                                 <div className="font-bold text-white">{st.name}</div>
-                                <div className="text-[11px] text-slate-400 font-mono">{st.email} • {st.enrollmentNumber}</div>
+                                <div className="text-[11px] text-slate-400 font-mono break-anywhere">{st.email} • {st.enrollmentNumber}</div>
                               </td>
                               <td className="py-2.5 px-4 text-slate-300">{st.college}</td>
                               <td className="py-2.5 px-4 text-slate-200">{st.courseTitle || 'Account Ready'}</td>

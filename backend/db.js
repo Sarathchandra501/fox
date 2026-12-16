@@ -380,6 +380,17 @@ function createDatabase(dbFilePath) {
       details TEXT DEFAULT '',
       timestamp TEXT DEFAULT (datetime('now'))
     );
+
+    CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email));
+    CREATE INDEX IF NOT EXISTS idx_users_role_status ON users(role, status);
+    CREATE INDEX IF NOT EXISTS idx_users_college ON users(organization_or_college);
+    CREATE INDEX IF NOT EXISTS idx_enrollments_user ON enrollments(user_id);
+    CREATE INDEX IF NOT EXISTS idx_enrollments_internship ON enrollments(internship_id);
+    CREATE INDEX IF NOT EXISTS idx_daily_logs_enrollment ON daily_logs(enrollment_id);
+    CREATE INDEX IF NOT EXISTS idx_daily_logs_status ON daily_logs(approval_status);
+    CREATE INDEX IF NOT EXISTS idx_grievances_user ON grievances(user_id);
+    CREATE INDEX IF NOT EXISTS idx_certificates_enrollment ON certificates(enrollment_id);
+    CREATE INDEX IF NOT EXISTS idx_certificates_lookup ON certificates(lower(certificate_id), lower(unique_hash));
   `);
 
   // Idempotent migration for existing SQLite databases created before ticket workflow upgrade

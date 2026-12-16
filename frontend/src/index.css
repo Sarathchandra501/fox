@@ -5,8 +5,11 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
 
   body {
@@ -14,6 +17,9 @@
     overflow-x: clip;
     overflow-wrap: break-word;
     word-wrap: break-word;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -48,11 +54,20 @@
     word-wrap: break-word;
   }
 
+  .portal-workspace div {
+    min-width: 0;
+  }
+
+  .portal-workspace p,
+  .portal-workspace span,
+  .portal-workspace a,
+  .portal-workspace strong,
+  .portal-workspace td,
   .portal-workspace code,
   .portal-workspace pre,
   .break-anywhere {
     overflow-wrap: anywhere;
-    word-break: break-word;
+    word-break: normal;
   }
 
   .portal-workspace select {
@@ -219,6 +234,28 @@
 @page {
   margin: 2mm;
   size: auto;
+}
+
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+@supports (min-height: 100dvh) {
+  .min-h-screen {
+    min-height: 100dvh;
+  }
+}
+
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  select,
+  textarea,
+  .portal-workspace input:not([type='checkbox']):not([type='radio']):not([type='file']),
+  .portal-workspace select,
+  .portal-workspace textarea {
+    font-size: 16px;
+  }
 }
 
 @media print {

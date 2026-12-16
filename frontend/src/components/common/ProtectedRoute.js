@@ -78,7 +78,7 @@ const FirstLoginPasswordGate = ({ user, onSuccess, onLogout }) => {
         <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
           <div className="p-4 rounded-xl bg-[#041221]/80 border border-white/10 text-slate-200 leading-relaxed space-y-1">
             <p>
-              Welcome <strong className="text-white">{user?.name}</strong> ({user?.email}).
+              Welcome <strong className="text-white">{user?.name}</strong> (<span className="break-anywhere">{user?.email}</span>).
             </p>
             <p className="text-slate-300">
               Before accessing your{' '}
@@ -216,7 +216,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
               Access Restricted for Current Role
             </h1>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Your authenticated account (<strong className="text-white">{user?.email}</strong>) holds role{' '}
+              Your authenticated account (<strong className="text-white break-anywhere">{user?.email}</strong>) holds role{' '}
               <span className="font-mono font-bold text-[#e0a648]">{hyphenateCode(user?.role)}</span>, which is not authorized for this route (Required:{' '}
               <span className="font-mono font-semibold text-slate-100">{allowedRoles.map(hyphenateCode).join(' / ')}</span>).
             </p>

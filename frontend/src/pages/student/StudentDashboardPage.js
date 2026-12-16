@@ -569,7 +569,7 @@ const StudentDashboardPage = () => {
               <p className="text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span>{user?.organizationOrCollege || selectedEnrollment?.user?.organizationOrCollege || 'Registered Engineering Student'}</span>
                 <span className="text-slate-500">•</span>
-                <span className="text-slate-300">{user?.email}</span>
+                <span className="text-slate-300 break-anywhere">{user?.email}</span>
               </p>
             </div>
 

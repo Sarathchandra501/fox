@@ -432,7 +432,7 @@ const LandingPage = () => {
                   }`}
                 >
                   <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-                    <Digifox3DStage />
+                    {heroFoxReady ? <Digifox3DStage /> : null}
                   </Suspense>
                 </div>
 
@@ -555,10 +555,11 @@ const LandingPage = () => {
           </motion.div>
 
           <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-            <HowWeWork3DCarousel
-              layoutGroupId="how-we-work-pill"
-              autoPlayMs={5000}
-              pillars={[
+            {heroFoxReady ? (
+              <HowWeWork3DCarousel
+                layoutGroupId="how-we-work-pill"
+                autoPlayMs={5000}
+                pillars={[
                 {
                   number: '01',
                   tag: 'Delivery',
@@ -608,7 +609,10 @@ const LandingPage = () => {
                   icon: <School className="w-5 h-5 text-[#C68A2B]" />
                 }
               ]}
-            />
+              />
+            ) : (
+              <div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10" />
+            )}
           </Suspense>
         </div>
       </section>
@@ -805,25 +809,29 @@ const LandingPage = () => {
           </motion.div>
 
           <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-            <HowWeWork3DCarousel
-              layoutGroupId="how-it-works-pill"
-              autoPlayMs={5000}
-              pillars={LIFECYCLE_STEPS.map((item) => ({
-                number: item.step,
-                tag: item.title,
-                title: `${item.step}. ${item.title}`,
-                description: item.desc,
-                points: [],
-                footerLabel: item.meta,
-                to: '/internships',
-                cta: 'Explore Training',
-                icon: (
-                  <span className="text-base font-extrabold font-heading text-[#e0a648]">
-                    {item.step}
-                  </span>
-                )
-              }))}
-            />
+            {heroFoxReady ? (
+              <HowWeWork3DCarousel
+                layoutGroupId="how-it-works-pill"
+                autoPlayMs={5000}
+                pillars={LIFECYCLE_STEPS.map((item) => ({
+                  number: item.step,
+                  tag: item.title,
+                  title: `${item.step}. ${item.title}`,
+                  description: item.desc,
+                  points: [],
+                  footerLabel: item.meta,
+                  to: '/internships',
+                  cta: 'Explore Training',
+                  icon: (
+                    <span className="text-base font-extrabold font-heading text-[#e0a648]">
+                      {item.step}
+                    </span>
+                  )
+                }))}
+              />
+            ) : (
+              <div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10" />
+            )}
           </Suspense>
         </div>
       </section>

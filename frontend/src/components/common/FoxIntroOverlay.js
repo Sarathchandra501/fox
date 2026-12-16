@@ -149,12 +149,20 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       SPIN_DURATION_MS + DOCK_DURATION_MS + HANDOFF_FADE_MS + 1100
     );
 
+    const getSize = () => ({
+      w: container.clientWidth || window.innerWidth || 1024,
+      h: Math.max(container.clientHeight || window.innerHeight || 768, 1)
+    });
+
+    const { w: initW, h: initH } = getSize();
+    const isMobileViewport = initW < 768;
+
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isMobileViewport,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isMobileViewport ? 'default' : 'high-performance',
         stencil: false
       });
     } catch {
@@ -166,13 +174,10 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       };
     }
 
-    const getSize = () => ({
-      w: container.clientWidth || window.innerWidth || 1024,
-      h: Math.max(container.clientHeight || window.innerHeight || 768, 1)
-    });
-
-    const { w: initW, h: initH } = getSize();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    let isDisposed = false;
+    let dockTargetDirty = false;
+    let hiddenAt = null;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.25 : 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(initW, initH);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -192,7 +197,9 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       targetCamZ = 7.6 * portraitBoost;
       camera.aspect = aspect;
       camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 768 ? 1.35 : 1.5));
       renderer.setSize(w, h);
+      dockTargetDirty = true;
     };
     syncCameraFraming();
     camera.position.set(0, 0, targetCamZ + 2.0);
@@ -237,16 +244,20 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     const { foxGroup, cyanGlowMat, cyberEdgeMat } = createSculptedFoxCore(trackGeo, trackMat);
     rootGroup.add(foxGroup);
 
+    const ringTubeSegs = isMobileViewport ? 64 : 96;
+    const ringRadSegs = isMobileViewport ? 8 : 10;
+    const shockSegs = isMobileViewport ? 32 : 48;
+
     // Gyroscopic rings matching Digifox3DStage for exact visual continuity
     const outerRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.08, 0.02, 10, 96)),
+      trackGeo(new THREE.TorusGeometry(2.08, 0.02, ringRadSegs, ringTubeSegs)),
       trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.76 }))
     );
     outerRing.rotation.set(Math.PI * 0.36, Math.PI * 0.15, 0);
     rootGroup.add(outerRing);
 
     const goldRing = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(2.5, 0.018, 10, 96)),
+      trackGeo(new THREE.TorusGeometry(2.5, 0.018, ringRadSegs, ringTubeSegs)),
       trackMat(new THREE.MeshBasicMaterial({ color: 0xe0a648, transparent: true, opacity: 0.68 }))
     );
     goldRing.rotation.set(-Math.PI * 0.34, -Math.PI * 0.24, 0);
@@ -257,7 +268,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       new THREE.MeshBasicMaterial({ color: 0xf0b24d, transparent: true, opacity: 0 })
     );
     const pulseRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(1.5, 1.68, 48)),
+      trackGeo(new THREE.RingGeometry(1.5, 1.68, shockSegs)),
       pulseRingMat
     );
     pulseRing.position.set(0, startPosY, 0.3);
@@ -268,7 +279,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0 })
     );
     const dockRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.95, 1.12, 48)),
+      trackGeo(new THREE.RingGeometry(0.95, 1.12, shockSegs)),
       dockRingMat
     );
     scene.add(dockRing);
@@ -305,7 +316,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     }
 
     // Background stardust field
-    const pCount = 190;
+    const pCount = isMobileViewport ? 110 : 190;
     const pPos = new Float32Array(pCount * 3);
     const pCol = new Float32Array(pCount * 3);
     const cCyan = new THREE.Color(0x38bdf8);
@@ -378,6 +389,26 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     const resizeObserver = new ResizeObserver(syncCameraFraming);
     resizeObserver.observe(container);
 
+    const handleVisibilityChange = () => {
+      if (isDisposed || exitingRef.current) return;
+      if (document.hidden) {
+        hiddenAt = performance.now();
+        if (frameId) {
+          cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+      } else {
+        if (hiddenAt !== null && firstFrameTime !== null) {
+          firstFrameTime += performance.now() - hiddenAt;
+        }
+        hiddenAt = null;
+        if (!frameId) {
+          frameId = requestAnimationFrame(animate);
+        }
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     let frameId = 0;
     let firstFrameTime = null;
     let stageMark = 0;
@@ -390,9 +421,8 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       if (firstFrameTime === null) firstFrameTime = now;
       const elapsed = now - firstFrameTime;
 
-      if (exitingRef.current) {
-        renderer.render(scene, camera);
-        frameId = requestAnimationFrame(animate);
+      if (isDisposed || document.hidden || exitingRef.current) {
+        frameId = 0;
         return;
       }
 
@@ -474,7 +504,11 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
         const flyT = Math.min(flyElapsed / DOCK_DURATION_MS, 1);
         const easedFly = easeInOutCubic(flyT);
 
-        const liveTarget = computeHeroDockTarget(camera, targetCamZ) || dockTarget;
+        if (dockTargetDirty) {
+          dockTarget = computeHeroDockTarget(camera, targetCamZ) || dockTarget;
+          dockTargetDirty = false;
+        }
+        const liveTarget = dockTarget;
 
         // Sweeping curved arc: lifts gently & swoops forward toward camera before docking at z=0
         const arcLiftY = Math.sin(flyT * Math.PI) * 0.58;
@@ -563,13 +597,16 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     frameId = requestAnimationFrame(animate);
 
     return () => {
+      isDisposed = true;
       clearTimeout(watchdog);
-      cancelAnimationFrame(frameId);
+      if (frameId) cancelAnimationFrame(frameId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       resizeObserver.disconnect();
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       textures.forEach((t) => t.dispose());
       renderer.dispose();
+      renderer.forceContextLoss?.();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }

@@ -267,7 +267,7 @@ const Digifox3DStage = () => {
     };
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
 
-    const clock = new THREE.Clock();
+    let lastFrameTime = performance.now();
     const tempVec = new THREE.Vector3();
     let elapsedTime = 0;
     let frameId = 0;
@@ -283,7 +283,7 @@ const Digifox3DStage = () => {
 
     const startLoop = () => {
       if (isDisposed || frameId !== 0 || !inView || document.hidden) return;
-      clock.getDelta();
+      lastFrameTime = performance.now();
       frameId = requestAnimationFrame(animate);
     };
 
@@ -315,7 +315,9 @@ const Digifox3DStage = () => {
         frameId = 0;
         return;
       }
-      const dt = Math.min(clock.getDelta(), 0.05);
+      const now = performance.now();
+      const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+      lastFrameTime = now;
       if (!reducedMotion) {
         elapsedTime += dt;
       }

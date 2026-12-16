@@ -52,7 +52,7 @@ const OtpCodeInput = ({ value = '', onChange, disabled = false }) => {
   };
 
   return (
-    <div className="grid grid-cols-6 gap-2 sm:gap-3" onPaste={handlePaste}>
+    <div className="grid grid-cols-6 gap-1.5 sm:gap-3 w-full max-w-sm mx-auto" onPaste={handlePaste}>
       {digits.map((digit, index) => (
         <input
           key={index}
@@ -69,7 +69,7 @@ const OtpCodeInput = ({ value = '', onChange, disabled = false }) => {
           onChange={(e) => updateDigit(index, e.target.value)}
           onKeyDown={(e) => handleKeyDown(index, e)}
           onFocus={(e) => e.target.select()}
-          className="h-12 sm:h-14 w-full text-center font-mono text-xl sm:text-2xl font-extrabold rounded-xl bg-[#041221]/90 border border-white/20 text-[#f3c873] focus:outline-none focus:border-[#C68A2B] focus:ring-2 focus:ring-[#C68A2B]/30 transition disabled:opacity-50"
+          className="h-12 sm:h-14 w-full min-w-0 px-0 text-center font-mono text-lg sm:text-2xl font-extrabold rounded-xl bg-[#041221]/90 border border-white/20 text-[#f3c873] focus:outline-none focus:border-[#C68A2B] focus:ring-2 focus:ring-[#C68A2B]/30 transition disabled:opacity-50"
         />
       ))}
     </div>

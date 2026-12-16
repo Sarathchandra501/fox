@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, Sparkles } from 'lucide-react';
 import { getServiceIcon } from '../../data/catalogData';
 
@@ -16,6 +16,8 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
   const velRef = useRef(IDLE_VEL);
   const draggingRef = useRef(false);
   const lastXRef = useRef(0);
+  const lastYRef = useRef(0);
+  const axisLockRef = useRef(null); // 'x' | 'y' | null
   const totalMoveRef = useRef(0);
   const [selectedSvcIdx, setSelectedSvcIdx] = useState(0);
   const selectedSvcIdxRef = useRef(0);
@@ -45,7 +47,22 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     let inView = false;
     let initialized = false;
     let isDisposed = false;
-    const sortable = Array.from({ length: WHEEL_COUNT }, (_, i) => ({ idx: i, z: 0 }));
+    let lastTickTime = performance.now();
+    let stageW = stageRef.current?.clientWidth || 320;
+    let stageH = stageRef.current?.clientHeight || 460;
+
+    const stageResizeObserver = typeof ResizeObserver !== 'undefined' && stageRef.current
+      ? new ResizeObserver((entries) => {
+          const rect = entries[0]?.contentRect;
+          if (rect && rect.width > 0) {
+            stageW = rect.width;
+            stageH = rect.height || 460;
+          }
+        })
+      : null;
+    if (stageResizeObserver && stageRef.current) {
+      stageResizeObserver.observe(stageRef.current);
+    }
 
     const stopLoop = () => {
       if (rafId !== 0) {
@@ -57,6 +74,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     const startLoop = () => {
       if (isDisposed || rafId !== 0 || document.hidden) return;
       if (visObserver && !inView) return;
+      lastTickTime = performance.now();
       rafId = window.requestAnimationFrame(tick);
     };
 
@@ -93,29 +111,38 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
         return;
       }
       initialized = true;
+      const now = performance.now();
+      const dt = Math.min(Math.max((now - lastTickTime) / 1000, 0.001), 0.05);
+      lastTickTime = now;
+      const frameScale = dt * 60;
+
       if (!draggingRef.current) {
         if (targetRotRef.current !== null) {
-          // Smooth exponential ease directly to clicked target angle (no overshoot/flicker)
+          // Smooth frame-rate-independent ease directly to snapped/clicked target angle
           const diff = targetRotRef.current - rotationRef.current;
-          if (Math.abs(diff) < 0.0025) {
+          if (Math.abs(diff) < 0.0018) {
             rotationRef.current = targetRotRef.current;
             targetRotRef.current = null;
             velRef.current = IDLE_VEL;
           } else {
-            rotationRef.current += diff * 0.14;
+            const snapLerp = 1 - Math.exp(-14 * dt);
+            rotationRef.current += diff * snapLerp;
           }
         } else {
-          rotationRef.current += velRef.current;
-          velRef.current += (IDLE_VEL - velRef.current) * 0.02;
+          rotationRef.current += velRef.current * frameScale;
+          const velLerp = 1 - Math.exp(-1.5 * dt);
+          velRef.current += (IDLE_VEL - velRef.current) * velLerp;
         }
       }
 
       const stage = stageRef.current;
       if (stage) {
-        const w = stage.clientWidth || 320;
-        const h = stage.clientHeight || 460;
-        const R = 0.54 * Math.min(w, h);
+        const w = stageW;
+        const h = stageH;
+        const R = Math.min(w * 0.46, h * 0.54);
         const rot = rotationRef.current;
+        let topIdx = 0;
+        let topZ = -Infinity;
 
         for (let i = 0; i < WHEEL_COUNT; i++) {
           const el = cardRefs.current[i];
@@ -129,32 +156,37 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
           const z = cosA * R;
           const y = -cosA * R * 0.36;
 
-          sortable[i].idx = i;
-          sortable[i].z = z;
+          if (z > topZ) {
+            topZ = z;
+            topIdx = i;
+          }
 
           const depth = (z / R + 1) / 2;
-          const scale = 0.55 + depth * 0.55;
-          const rotDeg = sinA * 14;
-          const opacity = 0.30 + depth * 0.70;
-          const brightness = 0.5 + depth * 0.7;
+          if (depth < 0.14) {
+            if (el.style.visibility !== 'hidden') {
+              el.style.visibility = 'hidden';
+              el.style.pointerEvents = 'none';
+            }
+            continue;
+          }
+          if (el.style.visibility !== 'visible') {
+            el.style.visibility = 'visible';
+          }
 
-          el.style.transform = `translate(-50%, -50%) translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(4)})`;
-          el.style.opacity = opacity.toFixed(3);
-          el.style.filter = `brightness(${brightness.toFixed(3)})`;
+          const scale = 0.56 + depth * 0.52;
+          const rotDeg = sinA * 12;
+          const opacity = depth > 0.82 ? 1 : 0.32 + depth * 0.68;
+
+          el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${rotDeg.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          el.style.opacity = opacity.toFixed(2);
+          el.style.zIndex = String(Math.round(depth * 1000) + 1);
+          el.style.pointerEvents = depth > 0.45 ? 'auto' : 'none';
         }
 
-        // Sort ascending by z every frame so front overlaps back cleanly
-        const ordered = sortable.slice().sort((a, b) => a.z - b.z);
-        for (let i = 0; i < ordered.length; i++) {
-          const el = cardRefs.current[ordered[i].idx];
-          if (el) el.style.zIndex = String(i + 1);
-        }
-
-        // Only update active dossier from idle/drag rotation when NOT animating to a clicked target
-        if (targetRotRef.current === null) {
-          const topCard = ordered[ordered.length - 1];
-          if (topCard) {
-            const nextSvcIdx = topCard.idx % services.length;
+        // Only update active dossier during calm idle rotation (never mid-drag, preventing 01-06 flicker)
+        if (!draggingRef.current && targetRotRef.current === null && Math.abs(velRef.current) <= 0.004) {
+          if (topZ > R * 0.85) {
+            const nextSvcIdx = topIdx % services.length;
             if (nextSvcIdx !== selectedSvcIdxRef.current) {
               selectedSvcIdxRef.current = nextSvcIdx;
               setSelectedSvcIdx(nextSvcIdx);
@@ -176,6 +208,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
       stopLoop();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       if (visObserver) visObserver.disconnect();
+      if (stageResizeObserver) stageResizeObserver.disconnect();
     };
   }, [wheelCards.length, services.length]);
 
@@ -183,32 +216,94 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
     if (e.target.closest('button, a')) return;
     targetRotRef.current = null;
     draggingRef.current = true;
+    axisLockRef.current = e.pointerType === 'touch' ? null : 'x';
     velRef.current = 0;
     lastXRef.current = e.clientX;
+    lastYRef.current = e.clientY;
     totalMoveRef.current = 0;
-    try {
-      stageRef.current?.setPointerCapture(e.pointerId);
-    } catch (err) { }
+    if (e.pointerType !== 'touch') {
+      try {
+        stageRef.current?.setPointerCapture(e.pointerId);
+      } catch (err) { }
+    }
   };
 
   const handlePointerMove = (e) => {
     if (!draggingRef.current) return;
     const dx = e.clientX - lastXRef.current;
+    const dy = e.clientY - lastYRef.current;
+
+    if (axisLockRef.current === null) {
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
+      if (Math.abs(dy) > Math.abs(dx) * 1.15) {
+        // Vertical scroll gesture on mobile: release drag so page scrolls smoothly
+        axisLockRef.current = 'y';
+        draggingRef.current = false;
+        velRef.current = IDLE_VEL;
+        return;
+      }
+      axisLockRef.current = 'x';
+      try {
+        stageRef.current?.setPointerCapture(e.pointerId);
+      } catch (err) { }
+    }
+
     lastXRef.current = e.clientX;
-    totalMoveRef.current += Math.abs(dx);
-    const step = dx * 0.0045;
+    lastYRef.current = e.clientY;
+    const clampedDx = Math.max(-48, Math.min(48, dx));
+    totalMoveRef.current += Math.abs(clampedDx);
+    const sensitivity = e.pointerType === 'touch' ? 0.0055 : 0.0045;
+    const step = Math.max(-0.18, Math.min(0.18, clampedDx * sensitivity));
     rotationRef.current += step;
     velRef.current = step;
   };
 
   const handlePointerEnd = (e) => {
-    if (!draggingRef.current) return;
+    if (!draggingRef.current) {
+      axisLockRef.current = null;
+      return;
+    }
     draggingRef.current = false;
+    axisLockRef.current = null;
     try {
       if (stageRef.current?.hasPointerCapture(e.pointerId)) {
         stageRef.current.releasePointerCapture(e.pointerId);
       }
     } catch (err) { }
+
+    // Smooth magnetic snap to the card the user dragged/flicked toward
+    if (services.length > 0 && totalMoveRef.current >= 3) {
+      const projectedRot = rotationRef.current + Math.max(-0.45, Math.min(0.45, velRef.current * 8));
+      let bestWheelIdx = 0;
+      let bestTarget = projectedRot;
+      let bestAbsDiff = Infinity;
+
+      for (let i = 0; i < WHEEL_COUNT; i++) {
+        const baseAngle = -((i / WHEEL_COUNT) * TAU);
+        let diff = (baseAngle - projectedRot) % TAU;
+        if (diff > Math.PI) diff -= TAU;
+        if (diff < -Math.PI) diff += TAU;
+        if (Math.abs(diff) < bestAbsDiff) {
+          bestAbsDiff = Math.abs(diff);
+          bestWheelIdx = i;
+          bestTarget = projectedRot + diff;
+        }
+      }
+
+      // Compute shortest path from current rotationRef.current to bestTarget
+      let snapDiff = (bestTarget - rotationRef.current) % TAU;
+      if (snapDiff > Math.PI) snapDiff -= TAU;
+      if (snapDiff < -Math.PI) snapDiff += TAU;
+
+      targetRotRef.current = rotationRef.current + snapDiff;
+      velRef.current = 0;
+
+      const snappedSvcIdx = bestWheelIdx % services.length;
+      if (snappedSvcIdx !== selectedSvcIdxRef.current) {
+        selectedSvcIdxRef.current = snappedSvcIdx;
+        setSelectedSvcIdx(snappedSvcIdx);
+      }
+    }
   };
 
   const spinToServiceIndex = (svcIndex, specificWheelIndex = null) => {
@@ -271,8 +366,9 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={handlePointerEnd}
           aria-label="Our Services Interactive 3D Rolodex Wheel"
-          className="relative w-full h-[460px] sm:h-[520px] lg:h-[560px] overflow-visible cursor-grab active:cursor-grabbing select-none touch-none"
+          className="relative w-full h-[460px] sm:h-[520px] lg:h-[560px] overflow-visible cursor-grab active:cursor-grabbing select-none touch-pan-y"
         >
           {wheelCards.map(({ wheelIndex, svcIndex, service }) => (
             <div
@@ -288,9 +384,12 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
               style={{
                 left: '50%',
                 top: '50%',
-                willChange: 'transform, opacity, filter'
+                willChange: 'transform',
+                contain: 'layout style paint',
+                backfaceVisibility: 'hidden',
+                WebkitBackfaceVisibility: 'hidden'
               }}
-              className="absolute w-[212px] sm:w-[244px] lg:w-[264px] h-[272px] sm:h-[296px] lg:h-[314px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743]/95 via-[#081e34]/95 to-[#041323]/95 border border-white/15 hover:border-[#C68A2B]/55 shadow-2xl flex flex-col justify-between gap-2 overflow-hidden transition-colors cursor-pointer"
+              className="absolute w-[212px] sm:w-[244px] lg:w-[264px] h-[272px] sm:h-[296px] lg:h-[314px] rounded-2xl p-4 sm:p-5 bg-gradient-to-br from-[#0b2743] via-[#081e34] to-[#041323] border border-white/15 hover:border-[#C68A2B]/55 shadow-2xl flex flex-col justify-between gap-2 overflow-hidden cursor-pointer"
             >
               <div className="min-h-0 flex-1 overflow-hidden">
                 <div className="flex items-center justify-between gap-2 mb-2">
@@ -341,31 +440,31 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
         <div className="relative bg-gradient-to-br from-[#081e34]/95 via-[#07192c]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl border border-white/15 p-5 sm:p-6 shadow-xl space-y-4 overflow-hidden">
           <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/10 blur-2xl" />
 
-          {/* Smooth Cross-Fade Content */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeService.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-4"
-            >
-              <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+          {/* Smooth Dossier Transition Below */}
+          <motion.div
+            key={activeService.id}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-4 min-h-[250px] sm:min-h-[195px]"
+          >
+              <div className="relative z-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-white/10 pb-4">
+                <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
                   <div className="w-11 h-11 rounded-xl bg-[#0f2942] border border-white/10 flex items-center justify-center shrink-0">
                     {getServiceIcon(activeService.id)}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="text-[11px] font-mono font-bold text-[#e0a648] uppercase tracking-wider flex items-center gap-1.5 flex-wrap">
                       <Sparkles className="w-3 h-3 shrink-0" />
-                      <span className="break-words">Featured In Front • {activeService.number ? `${activeService.number} · ` : ''}{activeService.category}</span>
+                      <span className="break-anywhere">
+                        {activeService.number || String(selectedSvcIdx + 1).padStart(2, '0')} In Front . {activeService.category}
+                      </span>
                     </div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-white break-words">{activeService.title}</h3>
+                    <h3 className="text-base sm:text-xl font-extrabold text-white leading-snug mt-0.5 break-anywhere">{activeService.title}</h3>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <Link
                     to={`/services#${activeService.id}`}
                     className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
@@ -392,15 +491,14 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                   </div>
                 ))}
               </div>
-            </motion.div>
-          </AnimatePresence>
+          </motion.div>
 
           {/* Persistent Numbered 01–06 Switcher (Never Unmounts -> Zero Flicker) */}
-          <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
               Select Service Track (01–0{services.length})
             </span>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-6 gap-1 sm:gap-1.5 w-full sm:w-auto sm:flex sm:flex-wrap">
               {services.map((svc, idx) => {
                 const isFrontSvc = activeService.id === svc.id;
                 return (
@@ -408,7 +506,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                     key={svc.id}
                     type="button"
                     onClick={() => spinToServiceIndex(idx)}
-                    className={`relative px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                    className={`relative px-0 sm:px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors text-center ${
                       isFrontSvc
                         ? 'text-slate-950 border-[#C68A2B]'
                         : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'

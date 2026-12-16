@@ -422,7 +422,7 @@ const RegisterPage = () => {
             <form onSubmit={handleVerifyOtp} className="p-6 sm:p-8 space-y-6">
               <div className="bg-[#041221]/75 border border-white/10 rounded-xl p-4 text-sm text-slate-200 leading-relaxed">
                 We dispatched an exclusive 6-digit verification code to{' '}
-                <strong className="text-[#e0a648]">{formData.email}</strong>. Enter the code below within{' '}
+                <strong className="text-[#e0a648] break-anywhere">{formData.email}</strong>. Enter the code below within{' '}
                 <strong className="text-white">10 minutes</strong> to activate your{' '}
                 <strong className="text-white">{activeRoleMeta.label}</strong> account.
               </div>
@@ -430,14 +430,14 @@ const RegisterPage = () => {
               {smtpNotice && (
                 <div className="p-4 rounded-xl bg-amber-500/15 text-amber-100 text-xs sm:text-sm border border-amber-400/35 flex items-start gap-2.5">
                   <Mail className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
-                  <span>{smtpNotice}</span>
+                  <span className="min-w-0 flex-1 break-anywhere">{smtpNotice}</span>
                 </div>
               )}
 
               {error && (
                 <div className="p-4 rounded-xl bg-red-500/15 text-red-200 text-sm border border-red-400/35 flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                  <span>{error}</span>
+                  <span className="min-w-0 flex-1 break-anywhere">{error}</span>
                 </div>
               )}
 
@@ -452,7 +452,7 @@ const RegisterPage = () => {
                 <button
                   type="submit"
                   disabled={verifyingOtp || otpCode.replace(/\D/g, '').length < 6}
-                  className="btn-sheen flex-1 h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed"
+                  className="btn-sheen flex-1 min-h-[2.75rem] py-2.5 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{verifyingOtp ? 'Verifying OTP...' : 'Verify OTP & Activate Account'}</span>
@@ -462,7 +462,7 @@ const RegisterPage = () => {
                   type="button"
                   onClick={handleResendOtp}
                   disabled={resendingOtp || resendCooldown > 0}
-                  className="h-11 px-4 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="min-h-[2.75rem] py-2.5 px-4 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-white/15 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${resendingOtp ? 'animate-spin' : ''}`} />
                   <span>
@@ -718,7 +718,7 @@ const RegisterPage = () => {
                   {error && (
                     <div className="p-4 rounded-xl bg-red-500/15 text-red-200 text-sm border border-red-400/35 flex items-start gap-2.5 animate-fade-in">
                       <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                      <span>{error}</span>
+                      <span className="min-w-0 flex-1 break-anywhere">{error}</span>
                     </div>
                   )}
 
@@ -1114,7 +1114,7 @@ const RegisterPage = () => {
                       disabled={submitting || !allDeclared}
                       whileHover={allDeclared && !submitting ? { scale: 1.01 } : {}}
                       whileTap={allDeclared && !submitting ? { scale: 0.99 } : {}}
-                      className="btn-sheen w-full h-11 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:border disabled:border-slate-600 disabled:cursor-not-allowed"
+                      className="btn-sheen w-full min-h-[2.75rem] py-2.5 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:border disabled:border-slate-600 disabled:cursor-not-allowed"
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>

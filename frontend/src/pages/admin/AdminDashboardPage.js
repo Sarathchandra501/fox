@@ -1460,8 +1460,8 @@ const AdminDashboardPage = () => {
                   <div className="divide-y divide-white/10 max-h-96 overflow-y-auto text-xs">
                     {filteredTeachersOverview.map((t) => (
                       <div key={t.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-white/5">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
                             <strong className="text-white text-sm">{t.name}</strong>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               t.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'
@@ -1472,12 +1472,12 @@ const AdminDashboardPage = () => {
                           <div className="text-slate-300">
                             {t.designation || 'Faculty'} {t.departmentName ? `• ${t.departmentName}` : ''}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-mono">
+                          <div className="text-[11px] text-slate-400 font-mono break-anywhere">
                             {t.email} • {(t.assignedCourses || []).length} Courses • {t.studentsCovered || 0} Students
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <button
                             type="button"
                             onClick={() => openUserProfileModal(t.id)}
@@ -1519,8 +1519,8 @@ const AdminDashboardPage = () => {
                   <div className="divide-y divide-white/10 max-h-96 overflow-y-auto text-xs">
                     {filteredStudentsOverview.map((s) => (
                       <div key={s.id} className="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-white/5">
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
+                        <div className="space-y-1 min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
                             <strong className="text-white text-sm">{s.name}</strong>
                             <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                               s.status === 'ACTIVE' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-200'
@@ -1531,7 +1531,7 @@ const AdminDashboardPage = () => {
                           <div className="text-slate-300">
                             {s.organizationOrCollege || 'College'} {s.enrollmentNumber ? `• ${s.enrollmentNumber}` : ''}
                           </div>
-                          <div className="text-[11px] text-slate-400 font-mono">
+                          <div className="text-[11px] text-slate-400 font-mono break-anywhere">
                             {s.email} • {s.enrollmentsCount} Track(s) • Attendance: {s.avgAttendance}%
                           </div>
                         </div>
@@ -1539,7 +1539,7 @@ const AdminDashboardPage = () => {
                         <button
                           type="button"
                           onClick={() => openUserProfileModal(s.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648] hover:bg-[#C68A2B]/25 font-bold inline-flex items-center gap-1"
+                          className="px-3 py-1.5 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/40 text-[#e0a648] hover:bg-[#C68A2B]/25 font-bold inline-flex items-center gap-1 shrink-0"
                         >
                           <Eye className="w-3.5 h-3.5" /> View Profile
                         </button>
@@ -1929,7 +1929,7 @@ const AdminDashboardPage = () => {
                       <tr key={u.id} className="hover:bg-white/5">
                         <td className="py-3.5 px-4">
                           <div className="font-bold text-white">{u.name}</div>
-                          <div className="text-[11px] text-slate-400 font-mono">{u.email}</div>
+                          <div className="text-[11px] text-slate-400 font-mono break-anywhere">{u.email}</div>
                           {(u.designation || u.departmentName || u.role === 'ROLE_EVALUATOR') && (
                             <div className="text-[10px] text-[#e0a648] mt-0.5">
                               {u.role === 'ROLE_EVALUATOR'
