@@ -1775,8 +1775,8 @@ const TeacherDashboardPage = () => {
 
       {/* EDIT ASSIGNED COURSE MODAL */}
       {editingCourse && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-lg w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-3.5 shadow-2xl">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+          <div className="modal-panel-fullscreen modal-scroll-body bg-[#071c30] border-0 sm:border sm:border-white/20 sm:rounded-2xl sm:max-w-lg w-full p-4 sm:p-5 space-y-3.5 shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-2.5">
               <h3 className="text-base font-bold text-white">Manage Course: {editingCourse.curriculumCode}</h3>
               <button type="button" onClick={() => setEditingCourse(null)} className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white text-xs font-semibold inline-flex items-center gap-1">
@@ -1845,8 +1845,8 @@ const TeacherDashboardPage = () => {
 
       {/* COURSE VIDEO MANAGER MODAL */}
       {videoCourse && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-4xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+          <div className="modal-panel-fullscreen modal-scroll-body bg-[#071c30] border-0 sm:border sm:border-white/20 sm:rounded-2xl sm:max-w-4xl w-full p-4 sm:p-5 space-y-4 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-2.5">
               <div>
                 <h3 className="text-base font-bold text-white">Course Video Manager: {videoCourse.title}</h3>
@@ -2045,8 +2045,8 @@ const TeacherDashboardPage = () => {
 
       {/* STUDENT PROFILE & PROGRESS CONTROL MODAL */}
       {studentProfileData && (
-        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#071c30] border border-white/20 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 shadow-2xl">
+        <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+          <div className="modal-panel-fullscreen modal-scroll-body bg-[#071c30] border-0 sm:border sm:border-white/20 sm:rounded-2xl sm:max-w-2xl w-full p-4 sm:p-5 space-y-4 shadow-2xl">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-3">
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-white">{studentProfileData.profile?.name}</h3>

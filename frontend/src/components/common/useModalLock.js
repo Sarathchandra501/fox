@@ -15,6 +15,8 @@ export function useModalLock(isOpen, onClose) {
   useEffect(() => {
     if (!isOpen) return;
 
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && onClose) {
         onClose();
@@ -59,6 +61,9 @@ export function useModalLock(isOpen, onClose) {
         htmlEl.style.overscrollBehavior = savedHtmlOverscroll;
         bodyEl.style.overscrollBehavior = savedBodyOverscroll;
         delete bodyEl.dataset.modalOpen;
+      }
+      if (previousFocus && document.contains(previousFocus)) {
+        previousFocus.focus();
       }
     };
   }, [isOpen, onClose]);

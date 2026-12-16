@@ -25,7 +25,7 @@ const ContactUsModal = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
           onClick={onClose}
         >
           <motion.div
@@ -35,25 +35,25 @@ const ContactUsModal = ({
             exit={{ opacity: 0, scale: 0.95, y: 12, rotateX: -3 }}
             transition={{ duration: 0.28, ease: MOTION_EASE }}
             style={{ transformPerspective: 1100 }}
-            className="bg-[#071c30]/95 backdrop-blur-xl rounded-3xl border border-white/10 shadow-2xl w-full max-w-lg overflow-hidden overscroll-contain text-slate-100"
+            className="modal-panel-fullscreen bg-[#071c30]/95 backdrop-blur-xl sm:rounded-3xl border-0 sm:border sm:border-white/10 shadow-2xl w-full sm:max-w-lg overscroll-contain text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="bg-[#041221]/85 border-b border-white/10 text-white px-6 py-5 relative">
+            <div className="bg-[#041221]/85 border-b border-white/10 text-white px-4 py-4 sm:px-6 sm:py-5 pr-14 relative shrink-0">
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close contact dialog"
-                className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
+                className="absolute right-3 top-3 sm:right-4 sm:top-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
               >
                 <X className="w-4 h-4" />
               </button>
 
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#e0a648] mb-1">
-                <ShieldCheck className="w-4 h-4" />
+                <ShieldCheck className="w-4 h-4 shrink-0" />
                 <span>DIGIFOX NEO TECHNOLOGIES</span>
               </div>
-              <h2 id="contact-us-modal-title" className="text-2xl font-extrabold font-heading">
+              <h2 id="contact-us-modal-title" className="text-xl sm:text-2xl font-extrabold font-heading">
                 {title}
               </h2>
               <p className="text-xs text-slate-300 mt-1">
@@ -61,8 +61,8 @@ const ContactUsModal = ({
               </p>
             </div>
 
-            {/* Contact Details */}
-            <div className="p-6 space-y-4 bg-[#071c30]/50">
+            {/* Contact Details (Scrollable) */}
+            <div className="modal-scroll-body p-4 sm:p-6 space-y-3.5 sm:space-y-4 bg-[#071c30]/50">
               {/* Registered Address */}
               <div className="bg-[#041221]/75 rounded-2xl border border-white/[0.08] p-4 flex items-start gap-3.5 shadow-sm">
                 <div className="w-10 h-10 rounded-xl bg-white/[0.04] border border-white/[0.08] flex items-center justify-center shrink-0">
@@ -112,35 +112,35 @@ const ContactUsModal = ({
                 <div className="w-10 h-10 rounded-xl bg-[#C68A2B]/15 border border-[#C68A2B]/30 text-[#C68A2B] flex items-center justify-center shrink-0">
                   <Mail className="w-5 h-5" />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
                     Email Address
                   </div>
-                  <div className="text-sm font-bold font-mono text-[#e0a648] group-hover:text-white break-words min-w-0 mt-0.5 transition">
+                  <div className="text-xs sm:text-sm font-bold font-mono text-[#e0a648] group-hover:text-white break-words min-w-0 mt-0.5 transition">
                     digifoxneotech@gmail.com
                   </div>
                 </div>
               </a>
+            </div>
 
-              {/* Actions */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <a
-                  href="https://wa.me/917780376984"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-sheen inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition shadow-sm"
-                >
-                  <MessageSquare className="w-4 h-4" />
-                  <span>WhatsApp Us</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="h-10 px-4 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs transition"
-                >
-                  Close
-                </button>
-              </div>
+            {/* Actions (Pinned Footer) */}
+            <div className="shrink-0 bg-[#041221]/90 sm:bg-[#071c30]/50 border-t border-white/10 sm:border-t-0 px-4 py-3 sm:px-6 sm:pt-0 sm:pb-6 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <a
+                href="https://wa.me/917780376984"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-sheen inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition shadow-sm"
+              >
+                <MessageSquare className="w-4 h-4" />
+                <span>WhatsApp Us</span>
+              </a>
+              <button
+                type="button"
+                onClick={onClose}
+                className="min-h-[2.75rem] px-4 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs transition"
+              >
+                Close
+              </button>
             </div>
           </motion.div>
         </motion.div>

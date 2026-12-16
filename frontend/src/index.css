@@ -247,6 +247,49 @@
   }
 }
 
+/* Responsive Fullscreen Mobile Modal System (<640px fullscreen 100dvh, >=640px centered) */
+.modal-panel-fullscreen {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  max-height: 100vh;
+  border-radius: 0;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+@supports (height: 100dvh) {
+  .modal-panel-fullscreen {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
+}
+
+@media (min-width: 640px) {
+  .modal-panel-fullscreen {
+    height: auto;
+    max-height: 90vh;
+    max-height: 90dvh;
+    padding-top: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
+
+.modal-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
 @media (max-width: 767px) {
   input:not([type='checkbox']):not([type='radio']):not([type='file']),
   select,

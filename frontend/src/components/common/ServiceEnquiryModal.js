@@ -89,7 +89,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 overscroll-contain"
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
           onClick={onClose}
         >
           <motion.div
@@ -99,17 +99,20 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             exit={{ opacity: 0, scale: 0.95, y: 12, rotateX: -3 }}
             transition={{ duration: 0.28, ease: MOTION_EASE }}
             style={{ transformPerspective: 1100 }}
-            className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-white/15 shadow-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto overscroll-contain p-6 sm:p-8 relative text-slate-100"
+            className="modal-panel-fullscreen bg-[#071c30]/95 backdrop-blur-xl sm:rounded-2xl border-0 sm:border sm:border-white/15 shadow-2xl w-full sm:max-w-lg overscroll-contain relative text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close enquiry modal"
-          className="absolute right-4 top-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="flex items-center justify-end px-4 pt-3 pb-1 sm:p-0 sm:block shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close enquiry modal"
+            className="sm:absolute sm:right-4 sm:top-4 w-10 h-10 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition z-10"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="modal-scroll-body px-4 pb-6 pt-1 sm:p-8">
 
         {receipt ? (
           <div className="space-y-4 py-2">
@@ -134,7 +137,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               </div>
               <div className="flex items-center gap-2 min-w-0">
                 <Mail className="w-4 h-4 text-[#C68A2B] shrink-0" />
-                <span className="break-all min-w-0">digifoxneotech@gmail.com</span>
+                <span className="break-words min-w-0 flex-1">digifoxneotech@gmail.com</span>
               </div>
             </div>
             <button
@@ -250,6 +253,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             </button>
           </form>
         )}
+        </div>
           </motion.div>
         </motion.div>
       )}

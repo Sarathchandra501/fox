@@ -2038,8 +2038,8 @@ const StudentDashboardPage = () => {
 
         {/* Modal: Create / Edit Daily Work Log */}
         {showLogModal && createPortal(
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overscroll-contain">
-            <div className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto overscroll-contain p-6 sm:p-8 shadow-2xl border border-white/15 space-y-6 relative text-slate-100">
+          <div className="fixed inset-0 z-[100] flex items-stretch sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in overscroll-contain">
+            <div className="modal-panel-fullscreen modal-scroll-body bg-[#071c30]/95 backdrop-blur-xl sm:rounded-2xl sm:max-w-lg w-full overscroll-contain p-4 sm:p-8 shadow-2xl border-0 sm:border sm:border-white/15 space-y-6 relative text-slate-100">
               <div className="flex items-center justify-between border-b border-white/10 pb-4">
                 <div>
                   <h3 className="text-lg font-bold text-white">

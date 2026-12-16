@@ -511,8 +511,8 @@ const EvaluatorDashboardPage = () => {
 
             {/* Detailed Audit Dossier & Evaluation Remarks Modal (Compact Isolated Workspace) */}
             {selectedDossier && (
-              <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-                <div className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/55 shadow-2xl max-w-3xl w-full max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-5 animate-fade-in">
+              <div className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain">
+                <div className="modal-panel-fullscreen modal-scroll-body bg-[#071c30]/95 backdrop-blur-xl sm:rounded-2xl border-0 sm:border sm:border-[#C68A2B]/55 shadow-2xl sm:max-w-3xl w-full p-4 sm:p-5 space-y-5 animate-fade-in">
                   <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-3">
                     <div>
                       <span className="text-[10px] font-mono font-bold uppercase text-[#e0a648]">

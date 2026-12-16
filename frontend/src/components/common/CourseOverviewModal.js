@@ -62,7 +62,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overscroll-contain"
+          className="fixed inset-0 z-[100] bg-slate-950/80 backdrop-blur-sm flex items-stretch sm:items-center justify-center p-0 sm:p-5 overscroll-contain"
           onClick={onClose}
         >
           <motion.div
@@ -72,7 +72,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
             exit={{ opacity: 0, scale: 0.96, y: 12, rotateX: -2 }}
             transition={{ duration: 0.28, ease: MOTION_EASE }}
             style={{ transformPerspective: 1200 }}
-            className="bg-[#071c30]/95 backdrop-blur-xl rounded-3xl border border-white/15 shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden overscroll-contain text-slate-100"
+            className="modal-panel-fullscreen bg-[#071c30]/95 backdrop-blur-xl sm:rounded-3xl border-0 sm:border sm:border-white/15 shadow-2xl w-full sm:max-w-4xl overscroll-contain text-slate-100"
             onClick={(e) => e.stopPropagation()}
           >
         {/* Top Modal Header */}

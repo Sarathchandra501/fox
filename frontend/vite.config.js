@@ -22,11 +22,9 @@ export default defineConfig(({ mode }) => {
     .map((h) => h.trim())
     .filter((h) => h && h !== 'true' && !h.startsWith('.'));
 
-  // Keep Vite's DNS-rebinding protection enabled by only allowing explicit,
-  // exact tunnel hostnames (never `allowedHosts: true` or broad wildcards).
-  const allowedHosts = Array.from(
-    new Set(['disallow-unenvied-strongly.ngrok-free.dev', ...envAllowedHosts])
-  );
+  // Keep Vite's DNS-rebinding protection enabled by only allowing explicit
+  // hostnames configured via VITE_ALLOWED_HOSTS (never broad wildcards).
+  const allowedHosts = envAllowedHosts.length > 0 ? Array.from(new Set(envAllowedHosts)) : undefined;
 
   return {
     plugins: [jsAsJsxPlugin(), react()],
@@ -60,7 +58,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       host: true,
-      allowedHosts,
+      ...(allowedHosts ? { allowedHosts } : {}),
       proxy: {
         '/api': {
           target: 'http://localhost:8080',

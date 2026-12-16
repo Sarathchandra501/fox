@@ -3027,11 +3027,11 @@ const AdminDashboardPage = () => {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overscroll-contain"
+            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
             onClick={() => setProfileModalData(null)}
           >
             <div
-              className="bg-[#071c30]/95 backdrop-blur-xl rounded-2xl border border-[#C68A2B]/45 max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl p-4 sm:p-5 space-y-4 text-slate-100"
+              className="modal-panel-fullscreen modal-scroll-body bg-[#071c30]/95 backdrop-blur-xl sm:rounded-2xl border-0 sm:border sm:border-[#C68A2B]/45 sm:max-w-2xl w-full shadow-2xl p-4 sm:p-5 space-y-4 text-slate-100"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
@@ -3224,11 +3224,11 @@ const AdminDashboardPage = () => {
           <div
             role="dialog"
             aria-modal="true"
-            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overscroll-contain"
+            className="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-md flex items-stretch sm:items-center justify-center p-0 sm:p-4 overscroll-contain"
             onClick={() => setVideoModalCourse(null)}
           >
             <div
-              className="bg-[#071c30] rounded-2xl border border-white/15 shadow-2xl w-full max-w-4xl max-h-[88vh] overflow-y-auto p-4 sm:p-5 space-y-4 text-slate-100"
+              className="modal-panel-fullscreen modal-scroll-body bg-[#071c30] sm:rounded-2xl border-0 sm:border sm:border-white/15 shadow-2xl w-full sm:max-w-4xl p-4 sm:p-5 space-y-4 text-slate-100"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-4 border-b border-white/10 pb-4">
