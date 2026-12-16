@@ -9,22 +9,25 @@ import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import FoxIntroOverlay from './components/common/FoxIntroOverlay';
 import PageSkeleton from './components/common/PageSkeleton';
+import ErrorPageView from './components/common/ErrorPageView';
+import BreadcrumbNav from './components/common/BreadcrumbNav';
+import { initSearchConsoleMeta, trackPageView } from './utils/seoAnalytics';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
 const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
 
-// Public Pages
+// Public Pages (LandingPage eager for instant /, secondary routes lazy-loaded)
 import LandingPage from './pages/public/LandingPage';
-import ServicesPage from './pages/public/ServicesPage';
-import InternshipCatalogPage from './pages/public/InternshipCatalogPage';
-import MOUAccreditationPage from './pages/public/MOUAccreditationPage';
-import GrievanceRedressalPage from './pages/public/GrievanceRedressalPage';
-import LoginPage from './pages/public/LoginPage';
-import RegisterPage from './pages/public/RegisterPage';
-import TermsOfServicePage from './pages/public/TermsOfServicePage';
-import PrivacyPolicyPage from './pages/public/PrivacyPolicyPage';
-import CookiePolicyPage from './pages/public/CookiePolicyPage';
-import NotFoundPage from './pages/public/NotFoundPage';
+const ServicesPage = lazy(() => import('./pages/public/ServicesPage'));
+const InternshipCatalogPage = lazy(() => import('./pages/public/InternshipCatalogPage'));
+const MOUAccreditationPage = lazy(() => import('./pages/public/MOUAccreditationPage'));
+const GrievanceRedressalPage = lazy(() => import('./pages/public/GrievanceRedressalPage'));
+const LoginPage = lazy(() => import('./pages/public/LoginPage'));
+const RegisterPage = lazy(() => import('./pages/public/RegisterPage'));
+const TermsOfServicePage = lazy(() => import('./pages/public/TermsOfServicePage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPolicyPage'));
+const CookiePolicyPage = lazy(() => import('./pages/public/CookiePolicyPage'));
+const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
 import CookieConsentBanner from './components/common/CookieConsentBanner';
 
 // Role-Based Dashboards (lazy-loaded)
@@ -127,11 +130,75 @@ const ROUTE_SEO_META = {
     title: 'Admin Operations Console | DIGIFOX NEO TECHNOLOGIES',
     description: 'Administrative user, course, certificate, CRM, and audit console.',
     robots: 'noindex, nofollow'
+  },
+  '/error/400': {
+    title: '400 Bad Request | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The submitted request was invalid.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/401': {
+    title: '401 Authentication Required | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Sign in required to access this workspace.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/403': {
+    title: '403 Access Restricted | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Access restricted for the current session.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/404': {
+    title: '404 Page Not Found | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The requested page could not be found on DIGIFOX NEO TECHNOLOGIES.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/405': {
+    title: '405 Method Not Allowed | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The requested method is not permitted.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/408': {
+    title: '408 Request Timeout | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The request timed out.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/413': {
+    title: '413 Payload Too Large | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The uploaded payload exceeds the maximum limit.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/429': {
+    title: '429 Rate Limit Reached | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Too many requests sent in a short window.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/500': {
+    title: '500 Application Fault | DIGIFOX NEO TECHNOLOGIES',
+    description: 'An unexpected application error occurred.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/502': {
+    title: '502 Bad Gateway | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Upstream service temporarily unavailable.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/503': {
+    title: '503 Service Unavailable | DIGIFOX NEO TECHNOLOGIES',
+    description: 'The service is temporarily unavailable.',
+    robots: 'noindex, nofollow'
+  },
+  '/error/504': {
+    title: '504 Gateway Timeout | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Upstream service response timed out.',
+    robots: 'noindex, nofollow'
   }
 };
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    initSearchConsoleMeta();
+  }, []);
 
   useEffect(() => {
     const seo = ROUTE_SEO_META[pathname] || {
@@ -141,6 +208,9 @@ function ScrollManager() {
     };
     document.title = seo.title;
 
+    const cleanPath = pathname === '/' ? '/' : pathname;
+    const canonicalHref = `https://digifoxneotech.online${cleanPath}`;
+
     const descTag = document.querySelector('meta[name="description"]');
     if (descTag) descTag.setAttribute('content', seo.description);
 
@@ -148,10 +218,18 @@ function ScrollManager() {
     if (robotsTag) robotsTag.setAttribute('content', seo.robots);
 
     const canonicalTag = document.querySelector('link[rel="canonical"]');
-    if (canonicalTag) {
-      const cleanPath = pathname === '/' ? '/' : pathname;
-      canonicalTag.setAttribute('href', `https://digifoxneotech.online${cleanPath}`);
-    }
+    if (canonicalTag) canonicalTag.setAttribute('href', canonicalHref);
+
+    const ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute('content', seo.title);
+
+    const ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute('content', seo.description);
+
+    const ogUrl = document.querySelector('meta[property="og:url"]');
+    if (ogUrl) ogUrl.setAttribute('content', canonicalHref);
+
+    trackPageView(cleanPath, seo.title);
   }, [pathname]);
 
   useEffect(() => {
@@ -238,8 +316,20 @@ function AnimatedRoutes() {
             }
           />
 
-          {/* 404 Not Found */}
-          <Route path="*" element={<NotFoundPage />} />
+          {/* Error Routes & 404 Not Found */}
+          <Route path="/error/400" element={<NotFoundPage code="400" />} />
+          <Route path="/error/401" element={<NotFoundPage code="401" />} />
+          <Route path="/error/403" element={<NotFoundPage code="403" />} />
+          <Route path="/error/404" element={<NotFoundPage code="404" />} />
+          <Route path="/error/405" element={<NotFoundPage code="405" />} />
+          <Route path="/error/408" element={<NotFoundPage code="408" />} />
+          <Route path="/error/413" element={<NotFoundPage code="413" />} />
+          <Route path="/error/429" element={<NotFoundPage code="429" />} />
+          <Route path="/error/500" element={<NotFoundPage code="500" />} />
+          <Route path="/error/502" element={<NotFoundPage code="502" />} />
+          <Route path="/error/503" element={<NotFoundPage code="503" />} />
+          <Route path="/error/504" element={<NotFoundPage code="504" />} />
+          <Route path="*" element={<NotFoundPage code="404" />} />
           </Routes>
         </Suspense>
       </PageTransition>
@@ -279,6 +369,7 @@ function AppShell() {
         )}
         {!isIsolatedModule && <Navbar />}
         <main id="main-content" tabIndex={-1} className="flex-grow relative z-10 outline-none">
+          {!isIsolatedModule && <BreadcrumbNav />}
           <AnimatedRoutes />
         </main>
         {!isIsolatedModule && <Footer />}
@@ -291,41 +382,32 @@ function AppShell() {
 class PortalErrorBoundary extends Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false };
   }
 
-  static getDerivedStateFromError(error) {
-    return { hasError: true, message: error?.message || 'Unexpected rendering error.' };
+  static getDerivedStateFromError() {
+    return { hasError: true };
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#041221] text-slate-100 flex items-center justify-center p-4">
-          <div className="max-w-md w-full bg-[#071c30] border border-white/15 rounded-2xl p-6 text-center space-y-4 shadow-2xl">
-            <h2 className="text-lg font-bold text-white">Portal View Interrupted</h2>
-            <p className="text-xs text-slate-300">{this.state.message}</p>
-            <div className="flex items-center justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold transition"
-              >
-                Reload Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  localStorage.removeItem('digifox_token');
-                  localStorage.removeItem('digifox_user');
-                  window.location.href = '/login';
-                }}
-                className="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition"
-              >
-                Sign In Again
-              </button>
-            </div>
-          </div>
+        <div className="min-h-screen bg-[#041221] text-slate-100 flex items-center justify-center">
+          <ErrorPageView
+            code="500"
+            homePath="/"
+            homeLabel="Back to Home"
+            useRouterLinks={false}
+            onRetry={() => {
+              this.setState({ hasError: false });
+              window.location.reload();
+            }}
+            onSwitchAccount={() => {
+              localStorage.removeItem('digifox_token');
+              localStorage.removeItem('digifox_user');
+              window.location.href = '/login';
+            }}
+          />
         </div>
       );
     }

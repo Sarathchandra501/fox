@@ -115,7 +115,7 @@ export const AuthProvider = ({ children }) => {
       if (!error.response) {
         return {
           success: false,
-          message: 'Unable to reach the authentication server on port 8080. Ensure the backend service is running.'
+          message: 'Unable to reach the authentication service right now. Please check your connection and try again.'
         };
       }
       const message = error.response?.data?.message || 'Login failed. Please verify credentials.';

@@ -12,6 +12,7 @@ const API_BASE_URL = (rawEnvUrl && isValidApiUrl) ? rawEnvUrl : '/api/v1';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 30000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',
@@ -46,6 +47,9 @@ api.interceptors.request.use(
       }
     }
     if (config.data instanceof FormData && config.headers) {
+      if (!config.timeout || config.timeout < 300000) {
+        config.timeout = 300000;
+      }
       if (typeof config.headers.delete === 'function') {
         config.headers.delete('Content-Type');
       } else {
@@ -61,7 +65,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const status = error.response?.status;
+    const msg = String(error.response?.data?.message || '');
+    const isAccountBlocked = status === 403 && /account is (suspended|disabled)|account activation pending/i.test(msg);
+    if (status === 401 || isAccountBlocked) {
       if (!window.location.pathname.includes('/login')) {
         localStorage.removeItem('digifox_user');
         window.dispatchEvent(new Event('digifox:auth-expired'));

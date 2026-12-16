@@ -7,17 +7,31 @@ import { DEFAULT_SERVICES, DEFAULT_COURSES } from '../../data/catalogData';
 import { useModalLock } from './useModalLock';
 import { MOTION_EASE } from './MotionPrimitives';
 
+const ENQUIRY_DRAFT_KEY = 'digifox_enquiry_draft';
+
+const readEnquiryDraft = () => {
+  try {
+    const raw = sessionStorage.getItem(ENQUIRY_DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
 const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [], mode = 'SERVICE' }) => {
   const isTraining = mode === 'TRAINING';
   const fallbackList = isTraining ? DEFAULT_COURSES : DEFAULT_SERVICES;
   const activeOptions = servicesList.length > 0 ? servicesList : fallbackList;
 
-  const [form, setForm] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    serviceTitle: initialService || activeOptions[0]?.title || DEFAULT_SERVICES[0].title,
-    message: ''
+  const [form, setForm] = useState(() => {
+    const draft = readEnquiryDraft();
+    return {
+      name: draft?.name || '',
+      email: draft?.email || '',
+      phone: draft?.phone || '',
+      serviceTitle: initialService || activeOptions[0]?.title || DEFAULT_SERVICES[0].title,
+      message: draft?.message || ''
+    };
   });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
@@ -33,6 +47,19 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
       }));
     }
   }, [isOpen, initialService, servicesList, isTraining]);
+
+  useEffect(() => {
+    if (isOpen && !receipt) {
+      try {
+        sessionStorage.setItem(ENQUIRY_DRAFT_KEY, JSON.stringify({
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          message: form.message
+        }));
+      } catch {}
+    }
+  }, [isOpen, receipt, form.name, form.email, form.phone, form.message]);
 
   useModalLock(isOpen, onClose);
 
@@ -66,6 +93,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
         message: form.message.trim()
       });
       setReceipt(res.data?.data);
+      try { sessionStorage.removeItem(ENQUIRY_DRAFT_KEY); } catch {}
       setForm({ name: '', email: '', phone: '', serviceTitle: form.serviceTitle, message: '' });
     } catch (err) {
       setError(
