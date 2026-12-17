@@ -374,19 +374,14 @@ const LandingPage = () => {
                 </WhipAndSnapText>
               </h1>
 
-              <motion.div
+              <motion.p
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
-                className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
+                className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
               >
-                <p>
-                  We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems.
-                </p>
-                <p>
-                  Alongside client delivery, our training centre mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.
-                </p>
-              </motion.div>
+                We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems. Alongside client delivery, our training centre mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.
+              </motion.p>
 
               {/* Hero CTA Buttons */}
               <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">

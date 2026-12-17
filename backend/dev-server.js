@@ -2214,7 +2214,16 @@ const server = http.createServer((req, res) => {
           : null;
         if (cert) {
           return sendJson(req, res, 200, true, 'Certificate authenticity verified from DIGIFOX database', {
-            ...cert,
+            certificateId: cert.certificateId,
+            studentName: cert.studentName,
+            internshipTitle: cert.internshipTitle,
+            collegeName: cert.collegeName,
+            duration: cert.duration,
+            issuedAt: cert.issuedAt,
+            uniqueHash: cert.uniqueHash,
+            isRevoked: Boolean(cert.isRevoked),
+            revokedAt: cert.revokedAt || null,
+            revocationReason: cert.revocationReason || null,
             verified: !cert.isRevoked
           });
         }
@@ -2466,12 +2475,12 @@ const server = http.createServer((req, res) => {
             phone: (parsedBody.phone || '').trim(),
             organizationOrCollege: (parsedBody.organizationOrCollege || '').trim(),
             enrollmentNumber: (parsedBody.enrollmentNumber || '').trim(),
-            designation: (parsedBody.designation || '').trim(),
-            qualification: (parsedBody.qualification || '').trim(),
-            departmentName: (parsedBody.departmentName || '').trim(),
-            experienceYears: parseInt(parsedBody.experienceYears, 10) || 0,
+            designation: '',
+            qualification: '',
+            departmentName: '',
+            experienceYears: 0,
             bio: (parsedBody.bio || '').trim(),
-            assignedCourseIds: Array.isArray(parsedBody.assignedCourseIds) ? parsedBody.assignedCourseIds.map(Number) : []
+            assignedCourseIds: []
           };
           users.push(targetUser);
         }
