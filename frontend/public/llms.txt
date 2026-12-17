@@ -1,0 +1,37 @@
+# DIGIFOX NEO TECHNOLOGIES
+
+> Enterprise Software Engineering, Digital Growth, Workflow Automation, and Applied Technical Training Centre based in Visakhapatnam, Andhra Pradesh, India.
+
+## Canonical Overview
+- Official Website: https://digifoxneotech.online/
+- Location: Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India
+- Support Email: digifoxneotech@gmail.com
+- Support Phone: +91 7780376984 / +91 8919254335
+
+## Commercial Services
+- [Our Services](https://digifoxneotech.online/services):
+  1. Website & Software Development (`web-software-dev`) — Full-stack web applications, internal portals, REST APIs, and cloud deployments.
+  2. Digital Marketing (`digital-marketing`) — Performance campaigns, analytics, and measurable lead generation.
+  3. SEO & Search Visibility (`seo-visibility`) — Technical SEO, schema markup, and organic search ranking optimization.
+  4. Social Media Management (`social-media`) — Brand storytelling, content calendars, and audience growth.
+  5. Branding & Graphic Design (`branding-identity`) — Visual identity systems, UI graphics, and brand guidelines.
+  6. Business Automation & Integration (`automation-integration`) — CRM pipelines, API orchestration, and repetitive workflow automation.
+
+## Technical Training & Cohorts
+- [Technical Training Catalog](https://digifoxneotech.online/internships):
+  - Enterprise Full Stack Java & Cloud Development (`DFX-CSE-INT-2026-01`, 16 Weeks)
+  - Python Development & Applied AI/ML (`DFX-CSE-INT-2026-02`, 12 Weeks)
+  - MERN Stack Enterprise Web Engineering (12 Weeks)
+  - Cloud Computing, DevOps & CI/CD Pipelines (12 Weeks)
+  - Front-End Development & UI Engineering (FDE) (12 Weeks)
+  - Includes instructor-led labs, daily Git-evidenced work logs, attendance tracking, mentor evaluation, and SHA-256 verifiable completion certificates.
+
+## Institutional Partnerships & Compliance
+- [College MOUs & Partnerships](https://digifoxneotech.online/mous): Academic training collaborations and institutional evaluator consoles.
+- [Privacy Policy](https://digifoxneotech.online/privacy): Aligned with India's Digital Personal Data Protection (DPDP) Act 2023.
+- [Terms of Service](https://digifoxneotech.online/terms)
+- [Cookie Policy](https://digifoxneotech.online/cookies)
+- [Grievance Redressal](https://digifoxneotech.online/grievance)
+
+## Private Portals (Do Not Index)
+- Authenticated student, teacher, evaluator, and admin dashboards (`/login`, `/register`, `/student/`, `/teacher/`, `/evaluator/`, `/admin/`, `/api/`) require role-based authorization and are excluded from indexing.

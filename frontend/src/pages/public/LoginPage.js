@@ -681,11 +681,11 @@ const LoginPage = () => {
                           />
                           <span className="leading-relaxed">
                             I agree to the{' '}
-                            <Link to="/terms" target="_blank" className="text-[#e0a648] font-semibold hover:underline">
+                            <Link to="/terms" target="_blank" rel="noopener noreferrer" className="text-[#e0a648] font-semibold hover:underline">
                               Terms of Service
                             </Link>{' '}
                             and{' '}
-                            <Link to="/privacy" target="_blank" className="text-[#e0a648] font-semibold hover:underline">
+                            <Link to="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#e0a648] font-semibold hover:underline">
                               Privacy Policy
                             </Link>.
                           </span>
@@ -695,6 +695,7 @@ const LoginPage = () => {
                       <motion.button
                         type="submit"
                         disabled={submitting || !acknowledgedPolicy}
+                        title={!acknowledgedPolicy ? 'Accept the acknowledgement checkbox above to enable Sign In' : ''}
                         whileHover={acknowledgedPolicy && !submitting ? { scale: 1.01 } : {}}
                         whileTap={acknowledgedPolicy && !submitting ? { scale: 0.99 } : {}}
                         className="btn-sheen w-full min-h-[2.75rem] py-2.5 px-4 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-md inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:border disabled:border-slate-600 disabled:cursor-not-allowed"
@@ -704,6 +705,11 @@ const LoginPage = () => {
                           {submitting ? 'Signing in...' : `Sign In to ${activePortal.title}`}
                         </span>
                       </motion.button>
+                      {!acknowledgedPolicy && !submitting && (
+                        <p className="text-[11px] text-amber-300/90 text-center">
+                          Check the acknowledgement box above to enable Sign In.
+                        </p>
+                      )}
                     </form>
 
                     <div className="pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
@@ -740,7 +746,8 @@ const LoginPage = () => {
                       <button
                         type="submit"
                         disabled={recoveryLoading || pendingVerifyOtp.replace(/\D/g, '').length < 6}
-                        className="btn-sheen flex-1 min-h-[2.75rem] py-2.5 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300"
+                        title={pendingVerifyOtp.replace(/\D/g, '').length < 6 ? 'Enter all 6 OTP digits to activate' : ''}
+                        className="btn-sheen flex-1 min-h-[2.75rem] py-2.5 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition inline-flex items-center justify-center gap-2 disabled:bg-slate-700 disabled:text-slate-300 disabled:cursor-not-allowed"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         <span>{recoveryLoading ? 'Verifying...' : 'Verify OTP & Activate'}</span>

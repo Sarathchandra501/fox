@@ -51,6 +51,24 @@ const Footer = () => {
             <p className="text-sm leading-relaxed text-slate-300">
               Full-stack software engineering, digital growth, and mentor-led technical training for engineering students.
             </p>
+
+            {!isAuthenticated && (
+              <div className="rounded-xl bg-[#041526]/85 border border-white/10 p-4 space-y-2.5 max-w-[240px]">
+                <h4 className="font-heading text-xs font-bold text-white uppercase tracking-wider border-l-2 border-[#C68A2B] pl-2">
+                  College MOUs
+                </h4>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  Semester-aligned academic partnerships &amp; evaluator oversight.
+                </p>
+                <Link
+                  to="/mous"
+                  className="btn-sheen h-8 px-3 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
+                >
+                  <span>Explore MOUs</span>
+                  <ExternalLink className="w-3 h-3" />
+                </Link>
+              </div>
+            )}
           </div>
 
           {/* Column 2: Services (public view) / Workspace (authenticated view) */}
@@ -122,11 +140,6 @@ const Footer = () => {
                 <li>
                   <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
                     Training Centre Courses
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/mous" className="hover:text-[#e0a648] transition-colors">
-                    College Partnerships (MOUs)
                   </Link>
                 </li>
                 <li>

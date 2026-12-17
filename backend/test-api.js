@@ -585,6 +585,48 @@ async function run() {
     const teacherExamList = await apiReq('GET', '/teacher/exams', null, teacherToken);
     check(teacherExamList.status === 200 && teacherExamList.json.data?.some(e => e.id === examId), 'Teacher retrieved scheduled exams list');
 
+    const examWithSyllabusFd = new FormData();
+    examWithSyllabusFd.append('courseId', '1');
+    examWithSyllabusFd.append('title', 'Final Practical Exam');
+    examWithSyllabusFd.append('examType', 'Practical');
+    examWithSyllabusFd.append('examDate', '2026-12-28');
+    examWithSyllabusFd.append('startTime', '14:00');
+    examWithSyllabusFd.append('durationMinutes', '90');
+    examWithSyllabusFd.append('maxMarks', '100');
+    examWithSyllabusFd.append('syllabus', new Blob(['%PDF-1.4\nExam Syllabus Modules 1-4'], { type: 'application/pdf' }), 'final-exam-syllabus.pdf');
+    const examWithSyllabusRes = await fetch(`${BASE_URL}/teacher/exams`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: examWithSyllabusFd
+    });
+    const examWithSyllabusJson = await examWithSyllabusRes.json();
+    check(
+      examWithSyllabusRes.status === 201 && Boolean(examWithSyllabusJson.data?.syllabusFileName),
+      'Teacher scheduled exam with sanitized syllabus document'
+    );
+    const examWithSyllabusId = examWithSyllabusJson.data.id;
+
+    const unsafeExamSyllabusFd = new FormData();
+    unsafeExamSyllabusFd.append('courseId', '1');
+    unsafeExamSyllabusFd.append('title', 'Unsafe Syllabus Exam');
+    unsafeExamSyllabusFd.append('examDate', '2026-12-29');
+    unsafeExamSyllabusFd.append('syllabus', new Blob([Buffer.from([0x4d, 0x5a, 0x90, 0x00])], { type: 'application/pdf' }), 'disguised-syllabus.pdf');
+    const unsafeExamSyllabusRes = await fetch(`${BASE_URL}/teacher/exams`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${teacherToken}` },
+      body: unsafeExamSyllabusFd
+    });
+    check(unsafeExamSyllabusRes.status === 400, 'Disguised PE binary (MZ header) blocked during exam syllabus upload');
+
+    const studentExamSyllabusRes = await fetch(`${BASE_URL}/exams/${examWithSyllabusId}/syllabus/download`, {
+      headers: { Authorization: `Bearer ${stuToken}` }
+    });
+    check(
+      studentExamSyllabusRes.status === 200 &&
+      studentExamSyllabusRes.headers.get('x-content-type-options') === 'nosniff',
+      'Student downloaded exam syllabus document with nosniff header'
+    );
+
     const noteFd = new FormData();
     noteFd.append('courseId', '1');
     noteFd.append('title', 'Architecture Cheat Sheet');

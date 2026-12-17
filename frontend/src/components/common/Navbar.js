@@ -19,7 +19,6 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/services', label: 'Services' },
   { to: '/internships', label: 'Training' },
-  { to: '/mous', label: 'College MOUs' },
   { to: '/grievance', label: 'Grievance' }
 ];
 

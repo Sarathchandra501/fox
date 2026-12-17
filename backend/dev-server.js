@@ -1869,8 +1869,8 @@ const server = http.createServer((req, res) => {
     (req.method === 'POST' && pathname.startsWith('/api/v1/admin/internships/') && pathname.endsWith('/videos/upload')) ||
     (req.method === 'PUT' && isMultipartRequest && /^\/api\/v1\/admin\/internships\/\d+\/videos\/\d+$/.test(pathname));
   const isNoteUploadRoute =
-    (req.method === 'POST' && (pathname === '/api/v1/teacher/notes/upload' || pathname === '/api/v1/evaluator/students/import')) ||
-    (req.method === 'PUT' && isMultipartRequest && /^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname));
+    (req.method === 'POST' && (pathname === '/api/v1/teacher/notes/upload' || pathname === '/api/v1/evaluator/students/import' || (isMultipartRequest && pathname === '/api/v1/teacher/exams'))) ||
+    (req.method === 'PUT' && isMultipartRequest && (/^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname) || /^\/api\/v1\/teacher\/exams\/\d+$/.test(pathname)));
   const effectiveMaxBytes = isVideoUploadRoute
     ? MAX_VIDEO_UPLOAD_BYTES
     : isNoteUploadRoute
@@ -2432,6 +2432,9 @@ const server = http.createServer((req, res) => {
         }
         if (rawPhone && !isValidTenDigitPhone(rawPhone)) {
           return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
+        }
+        if (parsedBody.consentAccepted === false || parsedBody.consentAccepted === 'false') {
+          return sendJson(req, res, 400, false, 'Privacy and DPDP data-processing consent is required to create an account.');
         }
 
         let targetUser = users.find(u => u.email.toLowerCase() === email.toLowerCase());
@@ -3321,6 +3324,42 @@ const server = http.createServer((req, res) => {
             belowThreshold: overallPercentage < 75 || courseBreakdown.some(c => c.belowThreshold)
           }
         });
+      }
+
+      if (/^\/api\/v1\/exams\/\d+\/syllabus\/download$/.test(pathname) && req.method === 'GET') {
+        const currentUser = getCurrentUser(req);
+        if (!currentUser) {
+          return sendJson(req, res, 401, false, 'Authentication required to download exam syllabus.');
+        }
+        const examId = parseInt(pathname.match(/^\/api\/v1\/exams\/(\d+)\/syllabus\/download$/)[1], 10);
+        const exam = exams.find(ex => ex.id === examId);
+        if (!exam || !exam.syllabusFileName) {
+          return sendJson(req, res, 404, false, 'Exam syllabus document not found.');
+        }
+        if (currentUser.role === 'ROLE_TEACHER' && !canManageCourse(currentUser, exam.courseId)) {
+          return sendJson(req, res, 403, false, 'Access denied for this exam syllabus.');
+        }
+        if (currentUser.role === 'ROLE_STUDENT') {
+          const isEnrolled = enrollments.some(e => e.user?.id === currentUser.id && e.internship?.id === exam.courseId);
+          if (!isEnrolled) {
+            return sendJson(req, res, 403, false, 'Enroll in this course to download its exam syllabus.');
+          }
+        }
+        const filePath = path.join(NOTE_UPLOAD_DIR, path.basename(exam.syllabusFileName));
+        if (!fs.existsSync(filePath)) {
+          return sendJson(req, res, 404, false, 'Stored syllabus file is missing on server.');
+        }
+        const rawOriginal = (exam.syllabusOriginalFileName || exam.syllabusFileName).replace(/[\r\n"]/g, '');
+        const asciiFallback = rawOriginal.replace(/[^\x20-\x7e]/g, '_');
+        res.writeHead(200, {
+          ...getCorsHeaders(req),
+          'Content-Type': exam.syllabusMimeType || 'application/octet-stream',
+          'Content-Disposition': `attachment; filename="${asciiFallback}"; filename*=UTF-8''${encodeURIComponent(rawOriginal)}`,
+          'X-Content-Type-Options': 'nosniff',
+          'Cache-Control': 'private, max-age=31536000, immutable'
+        });
+        fs.createReadStream(filePath).pipe(res);
+        return;
       }
 
       if (/^\/api\/v1\/notes\/\d+\/download$/.test(pathname) && req.method === 'GET') {
@@ -4382,22 +4421,30 @@ const server = http.createServer((req, res) => {
         const currentUser = requireAuth(req, res, ['ROLE_TEACHER', 'ROLE_ADMIN']);
         if (!currentUser) return;
 
-        const courseId = parseInt(parsedBody.courseId, 10);
-        const title = String(parsedBody.title || '').trim();
-        const examDate = String(parsedBody.examDate || '').trim();
+        const contentType = String(req.headers['content-type'] || '');
+        const isMultipart = contentType.includes('multipart/form-data');
+        const parsedForm = isMultipart ? parseMultipartFormData(rawBuffer, contentType) : null;
+        const fields = isMultipart ? (parsedForm?.fields || {}) : parsedBody;
+        const uploadedSyllabus = isMultipart
+          ? (parsedForm?.files?.syllabus || parsedForm?.files?.file || parsedForm?.files?.document)
+          : null;
+
+        const courseId = parseInt(fields.courseId, 10);
+        const title = String(fields.title || '').trim();
+        const examDate = String(fields.examDate || '').trim();
         if (!courseId || title.length < 2 || title.length > 160 || !examDate) {
           return sendJson(req, res, 400, false, 'Course, valid exam title (2-160 chars), and exam date are required.');
         }
-        const parsedDuration = parsedBody.durationMinutes !== undefined ? Number(parsedBody.durationMinutes) : 60;
-        const parsedMaxMarks = parsedBody.maxMarks !== undefined ? Number(parsedBody.maxMarks) : 100;
+        const parsedDuration = fields.durationMinutes !== undefined ? Number(fields.durationMinutes) : 60;
+        const parsedMaxMarks = fields.maxMarks !== undefined ? Number(fields.maxMarks) : 100;
         if (!Number.isFinite(parsedDuration) || parsedDuration < 10 || parsedDuration > 480) {
           return sendJson(req, res, 400, false, 'Exam duration must be between 10 and 480 minutes.');
         }
         if (!Number.isFinite(parsedMaxMarks) || parsedMaxMarks < 1 || parsedMaxMarks > 1000) {
           return sendJson(req, res, 400, false, 'Exam max marks must be between 1 and 1000.');
         }
-        const venueOrLink = String(parsedBody.venueOrLink || 'Online Proctored Portal').trim();
-        const instructions = String(parsedBody.instructions || '').trim();
+        const venueOrLink = String(fields.venueOrLink || 'Online Proctored Portal').trim();
+        const instructions = String(fields.instructions || '').trim();
         if (venueOrLink.length > 300 || instructions.length > 4000) {
           return sendJson(req, res, 400, false, 'Exam venue/link or instructions exceed maximum allowed length.');
         }
@@ -4409,19 +4456,45 @@ const server = http.createServer((req, res) => {
           return sendJson(req, res, 404, false, 'Course track not found.');
         }
 
+        let syllabusMeta = {};
+        if (uploadedSyllabus && uploadedSyllabus.buffer && uploadedSyllabus.buffer.length > 0) {
+          const originalFileName = path.basename(uploadedSyllabus.filename || 'syllabus');
+          const safety = inspectUploadedFileSafety(uploadedSyllabus.buffer, originalFileName);
+          if (!safety.safe) {
+            return sendJson(req, res, 400, false, safety.reason);
+          }
+          const processed = await optimizeUploadedImage(
+            uploadedSyllabus.buffer,
+            originalFileName,
+            uploadedSyllabus.contentType
+          );
+          const ext = processed.ext;
+          fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
+          const safeBase = path.basename(processed.originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'syllabus';
+          const storedFileName = `exam-syllabus-${courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
+          syllabusMeta = {
+            syllabusFileName: storedFileName,
+            syllabusOriginalFileName: processed.originalFileName,
+            syllabusMimeType: processed.mimeType,
+            syllabusFileSizeBytes: processed.buffer.length
+          };
+        }
+
         const maxExamId = exams.reduce((max, ex) => Math.max(max, ex.id || 0), 0);
         const created = {
           id: maxExamId + 1,
           courseId,
           courseTitle: course.title,
           title,
-          examType: String(parsedBody.examType || 'Assessment').trim().slice(0, 60),
+          examType: String(fields.examType || 'Assessment').trim().slice(0, 60),
           examDate,
-          startTime: String(parsedBody.startTime || '10:00').trim().slice(0, 20),
+          startTime: String(fields.startTime || '10:00').trim().slice(0, 20),
           durationMinutes: Math.round(parsedDuration),
           maxMarks: Math.round(parsedMaxMarks),
           venueOrLink,
           instructions,
+          ...syllabusMeta,
           status: 'SCHEDULED',
           scheduledBy: currentUser.name,
           createdAt: new Date().toISOString()
@@ -4443,29 +4516,95 @@ const server = http.createServer((req, res) => {
           return sendJson(req, res, 403, false, 'Access denied for this course exam.');
         }
 
-        if (parsedBody.title && String(parsedBody.title).trim().length >= 2) exam.title = String(parsedBody.title).trim();
-        if (parsedBody.examType) exam.examType = String(parsedBody.examType).trim();
-        if (parsedBody.examDate) exam.examDate = String(parsedBody.examDate).trim();
-        if (parsedBody.startTime !== undefined) exam.startTime = String(parsedBody.startTime || '').trim();
-        if (parsedBody.durationMinutes !== undefined) {
-          const d = Number(parsedBody.durationMinutes);
+        const contentType = String(req.headers['content-type'] || '');
+        const isMultipart = contentType.includes('multipart/form-data');
+        const parsedForm = isMultipart ? parseMultipartFormData(rawBuffer, contentType) : null;
+        const fields = isMultipart ? (parsedForm?.fields || {}) : parsedBody;
+        const uploadedSyllabus = isMultipart
+          ? (parsedForm?.files?.syllabus || parsedForm?.files?.file || parsedForm?.files?.document)
+          : null;
+
+        if (fields.title !== undefined) {
+          const nextTitle = String(fields.title || '').trim();
+          if (nextTitle.length < 2 || nextTitle.length > 160) {
+            return sendJson(req, res, 400, false, 'Exam title must be between 2 and 160 characters.');
+          }
+          exam.title = nextTitle;
+        }
+        if (fields.examType) exam.examType = String(fields.examType).trim().slice(0, 60);
+        if (fields.examDate) exam.examDate = String(fields.examDate).trim();
+        if (fields.startTime !== undefined) exam.startTime = String(fields.startTime || '').trim().slice(0, 20);
+        if (fields.durationMinutes !== undefined) {
+          const d = Number(fields.durationMinutes);
           if (!Number.isFinite(d) || d < 10 || d > 480) {
             return sendJson(req, res, 400, false, 'Exam duration must be between 10 and 480 minutes.');
           }
           exam.durationMinutes = Math.round(d);
         }
-        if (parsedBody.maxMarks !== undefined) {
-          const m = Number(parsedBody.maxMarks);
+        if (fields.maxMarks !== undefined) {
+          const m = Number(fields.maxMarks);
           if (!Number.isFinite(m) || m < 1 || m > 1000) {
             return sendJson(req, res, 400, false, 'Exam max marks must be between 1 and 1000.');
           }
           exam.maxMarks = Math.round(m);
         }
-        if (parsedBody.venueOrLink !== undefined) exam.venueOrLink = String(parsedBody.venueOrLink || '').trim();
-        if (parsedBody.instructions !== undefined) exam.instructions = String(parsedBody.instructions || '').trim();
-        if (parsedBody.status && ['SCHEDULED', 'COMPLETED', 'CANCELLED'].includes(String(parsedBody.status).toUpperCase())) {
-          exam.status = String(parsedBody.status).toUpperCase();
+        if (fields.venueOrLink !== undefined) {
+          const nextVenue = String(fields.venueOrLink || '').trim();
+          if (nextVenue.length > 300) {
+            return sendJson(req, res, 400, false, 'Exam venue/link exceeds maximum allowed length (300 chars).');
+          }
+          exam.venueOrLink = nextVenue;
         }
+        if (fields.instructions !== undefined) {
+          const nextInstructions = String(fields.instructions || '').trim();
+          if (nextInstructions.length > 4000) {
+            return sendJson(req, res, 400, false, 'Exam instructions exceed maximum allowed length (4000 chars).');
+          }
+          exam.instructions = nextInstructions;
+        }
+        if (fields.status && ['SCHEDULED', 'COMPLETED', 'CANCELLED'].includes(String(fields.status).toUpperCase())) {
+          exam.status = String(fields.status).toUpperCase();
+        }
+
+        if (uploadedSyllabus && uploadedSyllabus.buffer && uploadedSyllabus.buffer.length > 0) {
+          const originalFileName = path.basename(uploadedSyllabus.filename || 'syllabus');
+          const safety = inspectUploadedFileSafety(uploadedSyllabus.buffer, originalFileName);
+          if (!safety.safe) {
+            return sendJson(req, res, 400, false, safety.reason);
+          }
+          const processed = await optimizeUploadedImage(
+            uploadedSyllabus.buffer,
+            originalFileName,
+            uploadedSyllabus.contentType
+          );
+          const ext = processed.ext;
+          if (exam.syllabusFileName) {
+            try {
+              const oldPath = path.join(NOTE_UPLOAD_DIR, path.basename(exam.syllabusFileName));
+              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            } catch (e) {}
+          }
+          fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
+          const safeBase = path.basename(processed.originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'syllabus';
+          const storedFileName = `exam-syllabus-${exam.courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
+          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
+          exam.syllabusFileName = storedFileName;
+          exam.syllabusOriginalFileName = processed.originalFileName;
+          exam.syllabusMimeType = processed.mimeType;
+          exam.syllabusFileSizeBytes = processed.buffer.length;
+        } else if (fields.removeSyllabus === 'true' || fields.removeSyllabus === true) {
+          if (exam.syllabusFileName) {
+            try {
+              const oldPath = path.join(NOTE_UPLOAD_DIR, path.basename(exam.syllabusFileName));
+              if (fs.existsSync(oldPath)) fs.unlinkSync(oldPath);
+            } catch (e) {}
+          }
+          delete exam.syllabusFileName;
+          delete exam.syllabusOriginalFileName;
+          delete exam.syllabusMimeType;
+          delete exam.syllabusFileSizeBytes;
+        }
+
         exam.updatedAt = new Date().toISOString();
         saveSqliteCollection('exams', exams);
         recordAudit('EXAM_UPDATED', currentUser, `Updated exam #${examId} (${exam.title})`, req);
@@ -4483,6 +4622,12 @@ const server = http.createServer((req, res) => {
           return sendJson(req, res, 403, false, 'Access denied for this course exam.');
         }
         const [removed] = exams.splice(idx, 1);
+        if (removed?.syllabusFileName) {
+          try {
+            const p = path.join(NOTE_UPLOAD_DIR, path.basename(removed.syllabusFileName));
+            if (fs.existsSync(p)) fs.unlinkSync(p);
+          } catch (e) {}
+        }
         saveSqliteCollection('exams', exams);
         recordAudit('EXAM_DELETED', currentUser, `Removed exam "${removed.title}"`, req);
         return sendJson(req, res, 200, true, `Exam "${removed.title}" removed`);

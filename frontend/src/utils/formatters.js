@@ -30,11 +30,22 @@ const BLOCKED_UPLOAD_EXTENSIONS = new Set([
   '.xlsm', '.docm', '.pptm', '.dotm', '.xltm', '.potm'
 ]);
 
+const ALLOWED_DOCUMENT_EXTENSIONS = new Set([
+  '.pdf', '.doc', '.docx', '.dotx', '.odt', '.rtf', '.pages',
+  '.ppt', '.pptx', '.pps', '.ppsx', '.potx', '.odp', '.key',
+  '.xls', '.xlsx', '.ods', '.numbers', '.csv', '.tsv',
+  '.txt', '.md', '.json', '.xml', '.yaml', '.yml', '.sql', '.epub', '.zip',
+  '.png', '.jpg', '.jpeg', '.webp', '.gif'
+]);
+
 export function validateSafeDocumentFile(file, { excelOnly = false } = {}) {
   if (!file) return { valid: false, error: 'No file selected.' };
   const name = String(file.name || '').trim();
   const dotIdx = name.lastIndexOf('.');
   const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+  if (file.size === 0) {
+    return { valid: false, error: 'Selected file is empty (0 bytes).' };
+  }
   if (ext && BLOCKED_UPLOAD_EXTENSIONS.has(ext)) {
     return {
       valid: false,
@@ -45,6 +56,12 @@ export function validateSafeDocumentFile(file, { excelOnly = false } = {}) {
     return {
       valid: false,
       error: 'Unsupported spreadsheet format. Only .xlsx, .csv, .tsv, or XML .xls files are permitted.'
+    };
+  }
+  if (!excelOnly && (!ext || !ALLOWED_DOCUMENT_EXTENSIONS.has(ext))) {
+    return {
+      valid: false,
+      error: 'Unsupported file type. Allowed: PDF, Word, PowerPoint, Excel, CSV, TXT, MD, SQL, ZIP, or PNG/JPG/WEBP images.'
     };
   }
   return { valid: true, ext };

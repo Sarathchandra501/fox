@@ -45,6 +45,22 @@
   }
 }
 
+/* Ensure keyboard focus remains visible even when Tailwind outline-none is present */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  box-shadow: 0 0 0 2px rgba(224, 166, 72, 0.55);
+}
+
+@media (max-width: 639px) {
+  .portal-workspace table button,
+  .portal-workspace table a {
+    min-height: 36px;
+  }
+}
+
 @layer components {
   /* Standardized Portal Typography, Form Controls & Button Hierarchy */
   .portal-workspace {

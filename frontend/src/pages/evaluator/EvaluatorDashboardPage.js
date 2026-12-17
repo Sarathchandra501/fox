@@ -21,6 +21,9 @@ import {
 import api from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
+import PageSkeleton from '../../components/common/PageSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import DashboardToast from '../../components/common/DashboardToast';
 import { hyphenateCode, validateSafeDocumentFile } from '../../utils/formatters';
 
 const EvaluatorDashboardPage = () => {
@@ -61,6 +64,8 @@ const EvaluatorDashboardPage = () => {
   const [importDefaultCourseId, setImportDefaultCourseId] = useState('');
   const [importSendEmail, setImportSendEmail] = useState(false);
   const [importingExcel, setImportingExcel] = useState(false);
+  const [excelUploadProgress, setExcelUploadProgress] = useState(0);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [importResult, setImportResult] = useState(null);
 
   // Drill-down dossier + Remark CRUD state
@@ -72,6 +77,7 @@ const EvaluatorDashboardPage = () => {
   const [editingRemarkId, setEditingRemarkId] = useState(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
+  const [confirmAction, setConfirmAction] = useState(null);
 
   useEffect(() => {
     setFeatureLock(selectedDossier ? 'Student Audit Dossier' : null);
@@ -114,6 +120,7 @@ const EvaluatorDashboardPage = () => {
     if (attRes.status === 'fulfilled' && attRes.value.data?.data) {
       setAttendanceData(attRes.value.data.data);
     }
+    setInitialLoading(false);
   }, [attendanceFilters]);
 
   useEffect(() => {
@@ -168,22 +175,30 @@ const EvaluatorDashboardPage = () => {
     }
   };
 
-  const handleDeleteRemark = async (remarkId) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/evaluator/remarks/${remarkId}`);
-      setRemarksList(remarksList.filter((r) => r.id !== remarkId));
-      if (selectedDossier) {
-        setSelectedDossier((prev) => ({
-          ...prev,
-          remarks: (prev.remarks || []).filter((r) => r.id !== remarkId)
-        }));
+  const handleDeleteRemark = (remarkId) => {
+    setConfirmAction({
+      title: 'Delete Evaluation Remark',
+      message: `Delete evaluation remark #${remarkId}? This action cannot be undone.`,
+      confirmLabel: 'Delete Remark',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/evaluator/remarks/${remarkId}`);
+          setRemarksList(remarksList.filter((r) => r.id !== remarkId));
+          if (selectedDossier) {
+            setSelectedDossier((prev) => ({
+              ...prev,
+              remarks: (prev.remarks || []).filter((r) => r.id !== remarkId)
+            }));
+          }
+          setStatusMessage(`Evaluation remark #${remarkId} removed.`);
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to delete evaluation remark.');
+        }
       }
-      setStatusMessage(`Evaluation remark #${remarkId} removed.`);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to delete evaluation remark.');
-    }
+    });
   };
 
   const handleDownloadExcelTemplate = async () => {
@@ -217,12 +232,17 @@ const EvaluatorDashboardPage = () => {
     setErrorMessage('');
     setStatusMessage('');
     setImportingExcel(true);
+    setExcelUploadProgress(0);
     try {
       const fd = new FormData();
       fd.append('file', excelFile);
       if (importDefaultCourseId) fd.append('defaultCourseId', importDefaultCourseId);
       fd.append('sendWelcomeEmail', importSendEmail ? 'true' : 'false');
-      const res = await api.post('/evaluator/students/import', fd);
+      const res = await api.post('/evaluator/students/import', fd, {
+        onUploadProgress: (evt) => {
+          if (evt.total) setExcelUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+        }
+      });
       setImportResult(res.data?.data || null);
       setStatusMessage(res.data?.message || 'College student spreadsheet imported cleanly.');
       setExcelFile(null);
@@ -244,6 +264,10 @@ const EvaluatorDashboardPage = () => {
         (record.internshipTitle || '').toLowerCase().includes(q)
       );
     }) || [];
+
+  if (initialLoading) {
+    return <PageSkeleton variant="workspace" />;
+  }
 
   return (
     <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace print:bg-[#041221] print:py-2">
@@ -542,7 +566,7 @@ const EvaluatorDashboardPage = () => {
                     </h4>
                     {selectedDossier.logs.length === 0 ? (
                       <div className="p-4 rounded-xl bg-[#041221]/75 border border-white/10 text-xs text-slate-400">
-                        No daily work logs submitted yet for this enrollment.
+                        No daily work logs submitted yet for this enrollment. Ask the student to submit logs from their workspace.
                       </div>
                     ) : (
                       <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
@@ -1026,14 +1050,32 @@ const EvaluatorDashboardPage = () => {
                 </span>
               </label>
 
+              {importingExcel && excelUploadProgress > 0 && (
+                <div className="space-y-1">
+                  <div className="flex justify-between text-[11px] text-slate-300">
+                    <span>Uploading spreadsheet...</span>
+                    <span>{excelUploadProgress}%</span>
+                  </div>
+                  <div className="h-1.5 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div className="h-full bg-[#C68A2B] transition-all" style={{ width: `${excelUploadProgress}%` }} />
+                  </div>
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={importingExcel || !excelFile}
-                className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow disabled:opacity-50"
+                title={!excelFile ? 'Select an .xlsx spreadsheet file above to enable import' : ''}
+                className="btn-sheen w-full py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <Upload className="w-4 h-4" />
-                <span>{importingExcel ? 'Importing Excel Rows...' : 'Upload & Import College Students'}</span>
+                <span>{importingExcel ? (excelUploadProgress > 0 ? `Importing (${excelUploadProgress}%)...` : 'Importing Excel Rows...') : 'Upload & Import College Students'}</span>
               </button>
+              {!excelFile && !importingExcel && (
+                <p className="text-[11px] text-slate-400 text-center">
+                  Select an `.xlsx` spreadsheet above to enable import.
+                </p>
+              )}
             </form>
 
             <div className="lg:col-span-7 bg-[#071c30]/85 backdrop-blur-xl rounded-2xl border border-white/15 p-6 shadow-xl space-y-4 text-xs">
@@ -1189,6 +1231,22 @@ const EvaluatorDashboardPage = () => {
           </div>
         )}
       </div>
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onConfirm={() => confirmAction?.onConfirm?.()}
+        onCancel={() => setConfirmAction(null)}
+      />
+      <DashboardToast
+        message={errorMessage || statusMessage}
+        type={errorMessage ? 'error' : 'success'}
+        onClose={() => {
+          setErrorMessage('');
+          setStatusMessage('');
+        }}
+      />
     </div>
   );
 };

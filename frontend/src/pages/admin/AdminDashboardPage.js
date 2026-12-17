@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
+import PageSkeleton from '../../components/common/PageSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import DashboardToast from '../../components/common/DashboardToast';
 import {
   Briefcase,
   CheckCircle,
@@ -113,6 +116,8 @@ const AdminDashboardPage = () => {
   // Profile Inspection Modal State (Teacher or Student)
   const [profileModalData, setProfileModalData] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
+  const [confirmAction, setConfirmAction] = useState(null);
   const [modalCourseIds, setModalCourseIds] = useState([]);
   const [savingModalCourses, setSavingModalCourses] = useState(false);
 
@@ -317,17 +322,25 @@ const AdminDashboardPage = () => {
     }
   };
 
-  const handleDeleteCourseVideo = async (videoId) => {
+  const handleDeleteCourseVideo = (videoId) => {
     if (!videoModalCourse) return;
-    setErrorMessage('');
-    try {
-      const res = await api.delete(`/admin/internships/${videoModalCourse.id}/videos/${videoId}`);
-      setStatusMessage(res.data?.message || 'Course video removed.');
-      if (editingVideoId === videoId) resetVideoForm();
-      await Promise.all([fetchCourseVideos(videoModalCourse.id), refreshAdminWorkspace()]);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to delete video.');
-    }
+    setConfirmAction({
+      title: 'Delete Course Video',
+      message: 'Remove this video from the course library? This action cannot be undone.',
+      confirmLabel: 'Delete Video',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        try {
+          const res = await api.delete(`/admin/internships/${videoModalCourse.id}/videos/${videoId}`);
+          setStatusMessage(res.data?.message || 'Course video removed.');
+          if (editingVideoId === videoId) resetVideoForm();
+          await Promise.all([fetchCourseVideos(videoModalCourse.id), refreshAdminWorkspace()]);
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to delete video.');
+        }
+      }
+    });
   };
 
   const fetchOverview = useCallback(async (filters = overviewFilters) => {
@@ -393,6 +406,7 @@ const AdminDashboardPage = () => {
     if (attRes.status === 'fulfilled') setAttendanceRecords(attRes.value.data?.data || []);
 
     await fetchOverview(filtersOverride || overviewFilters);
+    setInitialLoading(false);
   }, [enrollmentIdToCertify, fetchOverview, overviewFilters]);
 
   const handleMarkAdminAttendance = async (targetUser, status) => {
@@ -585,15 +599,23 @@ const AdminDashboardPage = () => {
     }
   };
 
-  const handleRevokeUserSessions = async (targetUser) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      const res = await api.post(`/admin/users/${targetUser.id}/revoke-sessions`, {});
-      setStatusMessage(res.data?.message || `Revoked active sessions and trusted devices for ${targetUser.email}.`);
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to revoke user sessions.');
-    }
+  const handleRevokeUserSessions = (targetUser) => {
+    setConfirmAction({
+      title: 'Revoke Active Sessions & Devices',
+      message: `Force sign-out all active sessions and revoke trusted devices for ${targetUser.email}?`,
+      confirmLabel: 'Revoke Sessions',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          const res = await api.post(`/admin/users/${targetUser.id}/revoke-sessions`, {});
+          setStatusMessage(res.data?.message || `Revoked active sessions and trusted devices for ${targetUser.email}.`);
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to revoke user sessions.');
+        }
+      }
+    });
   };
 
   const handleToggleUserStatus = async (targetUser) => {
@@ -709,16 +731,24 @@ const AdminDashboardPage = () => {
     }
   };
 
-  const handleDeleteEnquiry = async (enquiry) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/admin/enquiries/${enquiry.id}`);
-      setStatusMessage(`Service lead ${enquiry.referenceId} removed.`);
-      await refreshAdminWorkspace();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to delete service lead.');
-    }
+  const handleDeleteEnquiry = (enquiry) => {
+    setConfirmAction({
+      title: 'Delete Service Enquiry',
+      message: `Permanently delete service lead ${enquiry.referenceId} (${enquiry.email})?`,
+      confirmLabel: 'Delete Enquiry',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/admin/enquiries/${enquiry.id}`);
+          setStatusMessage(`Service lead ${enquiry.referenceId} removed.`);
+          await refreshAdminWorkspace();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to delete service lead.');
+        }
+      }
+    });
   };
 
   // COURSES & INTERCONNECTIONS CRUD
@@ -826,16 +856,24 @@ const AdminDashboardPage = () => {
     }
   };
 
-  const handleDeleteCourse = async (courseId) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/admin/internships/${courseId}`);
-      setStatusMessage(`Course #${courseId} deleted.`);
-      await refreshAdminWorkspace();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to delete course.');
-    }
+  const handleDeleteCourse = (courseId) => {
+    setConfirmAction({
+      title: 'Delete Training Track',
+      message: `Delete course track #${courseId}? This removes it from the public catalog.`,
+      confirmLabel: 'Delete Course',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/admin/internships/${courseId}`);
+          setStatusMessage(`Course #${courseId} deleted.`);
+          await refreshAdminWorkspace();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to delete course.');
+        }
+      }
+    });
   };
 
   // CERTIFICATES CRUD
@@ -903,15 +941,23 @@ const AdminDashboardPage = () => {
     }
   };
 
-  const handleDeleteMou = async (mouId) => {
-    setErrorMessage('');
-    try {
-      await api.delete(`/admin/mous/${mouId}`);
-      setStatusMessage(`Institutional MOU #${mouId} removed.`);
-      await refreshAdminWorkspace();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to remove MOU.');
-    }
+  const handleDeleteMou = (mouId) => {
+    setConfirmAction({
+      title: 'Delete Institutional MOU',
+      message: `Remove institutional MOU #${mouId}? This action cannot be undone.`,
+      confirmLabel: 'Remove MOU',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        try {
+          await api.delete(`/admin/mous/${mouId}`);
+          setStatusMessage(`Institutional MOU #${mouId} removed.`);
+          await refreshAdminWorkspace();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to remove MOU.');
+        }
+      }
+    });
   };
 
   // GRIEVANCES
@@ -1042,6 +1088,10 @@ const AdminDashboardPage = () => {
         return 0;
     }
   };
+
+  if (initialLoading) {
+    return <PageSkeleton variant="workspace" />;
+  }
 
   return (
     <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
@@ -1942,6 +1992,7 @@ const AdminDashboardPage = () => {
                           <select
                             aria-label={`Role for ${u.email}`}
                             disabled={u.id === user?.id}
+                            title={u.id === user?.id ? 'You cannot change your own active admin role' : ''}
                             value={u.role}
                             onChange={(e) => handleRoleChange(u, e.target.value)}
                             className="px-2 py-1 rounded bg-[#041221] border border-white/15 font-mono text-[10px] font-bold text-slate-200 disabled:opacity-60"
@@ -1995,6 +2046,7 @@ const AdminDashboardPage = () => {
                             <button
                               type="button"
                               disabled={u.id === user?.id}
+                              title={u.id === user?.id ? 'You cannot suspend your own active admin account' : ''}
                               onClick={() => handleToggleUserStatus(u)}
                               className={`px-2 py-1 rounded-lg text-[10px] font-bold border transition disabled:opacity-40 ${
                                 u.status === 'ACTIVE'
@@ -2019,7 +2071,7 @@ const AdminDashboardPage = () => {
                               disabled={u.id === user?.id}
                               onClick={() => handleDeleteUser(u)}
                               className="p-1.5 rounded-lg border border-red-400/35 bg-red-500/10 text-red-300 hover:bg-red-500/20 disabled:opacity-40"
-                              title="Delete Account"
+                              title={u.id === user?.id ? 'You cannot delete your own active admin account' : 'Delete Account'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -2430,7 +2482,9 @@ const AdminDashboardPage = () => {
                 <h3 className="text-base font-bold text-white">Active Cohort Enrollments ({enrollments.length})</h3>
               </div>
               {enrollments.length === 0 ? (
-                <div className="p-8 text-center text-xs text-slate-400">No students enrolled yet.</div>
+                <div className="p-8 text-center text-xs text-slate-400">
+                  No students enrolled yet. Students can enroll from the Training Catalog or be imported via the Evaluator spreadsheet tool.
+                </div>
               ) : (
                 <div className="divide-y divide-white/10 max-h-[540px] overflow-y-auto">
                   {enrollments.map((enr) => (
@@ -3501,6 +3555,22 @@ const AdminDashboardPage = () => {
         )}
 
       </div>
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onConfirm={() => confirmAction?.onConfirm?.()}
+        onCancel={() => setConfirmAction(null)}
+      />
+      <DashboardToast
+        message={errorMessage || statusMessage}
+        type={errorMessage ? 'error' : 'success'}
+        onClose={() => {
+          setErrorMessage('');
+          setStatusMessage('');
+        }}
+      />
     </div>
   );
 };

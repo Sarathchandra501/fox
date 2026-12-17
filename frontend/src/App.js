@@ -11,6 +11,7 @@ import FoxIntroOverlay from './components/common/FoxIntroOverlay';
 import PageSkeleton from './components/common/PageSkeleton';
 import ErrorPageView from './components/common/ErrorPageView';
 import BreadcrumbNav from './components/common/BreadcrumbNav';
+import OfflineBanner from './components/common/OfflineBanner';
 import { initSearchConsoleMeta, trackPageView } from './utils/seoAnalytics';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
@@ -367,6 +368,7 @@ function AppShell() {
             Skip to main content
           </a>
         )}
+        {!isIsolatedModule && <OfflineBanner />}
         {!isIsolatedModule && <Navbar />}
         <main id="main-content" tabIndex={-1} className="flex-grow relative z-10 outline-none">
           {!isIsolatedModule && <BreadcrumbNav />}

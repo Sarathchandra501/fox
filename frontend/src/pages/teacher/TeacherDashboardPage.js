@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { motion } from 'framer-motion';
+import PageSkeleton from '../../components/common/PageSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import DashboardToast from '../../components/common/DashboardToast';
 import {
   BookOpen,
   Users,
@@ -70,6 +73,8 @@ const TeacherDashboardPage = () => {
   const [videoFile, setVideoFile] = useState(null);
   const [videoFileInputKey, setVideoFileInputKey] = useState(0);
   const [savingVideo, setSavingVideo] = useState(false);
+  const [videoUploadProgress, setVideoUploadProgress] = useState(0);
+  const [initialLoading, setInitialLoading] = useState(true);
 
   // Student Profile & Progress Editor state
   const [studentProfileData, setStudentProfileData] = useState(null);
@@ -102,6 +107,11 @@ const TeacherDashboardPage = () => {
     status: 'SCHEDULED'
   });
   const [savingExam, setSavingExam] = useState(false);
+  const [examSyllabusFile, setExamSyllabusFile] = useState(null);
+  const [examSyllabusInputKey, setExamSyllabusInputKey] = useState(0);
+  const [editingExamSyllabusName, setEditingExamSyllabusName] = useState('');
+  const [removeExamSyllabus, setRemoveExamSyllabus] = useState(false);
+  const [downloadingExamId, setDownloadingExamId] = useState(null);
 
   // Document & Note Sharing state
   const [noteMode, setNoteMode] = useState('TEXT');
@@ -117,6 +127,8 @@ const TeacherDashboardPage = () => {
   const [noteFile, setNoteFile] = useState(null);
   const [noteFileInputKey, setNoteFileInputKey] = useState(0);
   const [savingNote, setSavingNote] = useState(false);
+  const [noteUploadProgress, setNoteUploadProgress] = useState(0);
+  const [confirmAction, setConfirmAction] = useState(null);
   const [downloadingNoteId, setDownloadingNoteId] = useState(null);
 
   // Attendance Marking state
@@ -147,6 +159,8 @@ const TeacherDashboardPage = () => {
       setDashboardData(res.data?.data || {});
     } catch (err) {
       setErrorMessage(err.response?.data?.message || 'Unable to load faculty workspace.');
+    } finally {
+      setInitialLoading(false);
     }
   }, []);
 
@@ -256,7 +270,12 @@ const TeacherDashboardPage = () => {
         fd.append('durationLabel', videoForm.durationLabel);
         fd.append('moduleId', videoForm.moduleId);
         fd.append('video', videoFile);
-        await api.post(`/admin/internships/${videoCourse.id}/videos/upload`, fd);
+        setVideoUploadProgress(0);
+        await api.post(`/admin/internships/${videoCourse.id}/videos/upload`, fd, {
+          onUploadProgress: (evt) => {
+            if (evt.total) setVideoUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+          }
+        });
         setStatusMessage(`Video "${videoForm.title}" uploaded.`);
       } else {
         await api.post(`/admin/internships/${videoCourse.id}/videos`, videoForm);
@@ -273,6 +292,7 @@ const TeacherDashboardPage = () => {
       setErrorMessage(err.response?.data?.message || 'Unable to save course video.');
     } finally {
       setSavingVideo(false);
+      setVideoUploadProgress(0);
     }
   };
 
@@ -289,26 +309,34 @@ const TeacherDashboardPage = () => {
     });
   };
 
-  const handleDeleteVideo = async (videoId) => {
+  const handleDeleteVideo = (videoId) => {
     if (!videoCourse) return;
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/admin/internships/${videoCourse.id}/videos/${videoId}`);
-      setStatusMessage('Course video removed.');
-      if (editingVideoId === videoId) {
-        setEditingVideoId(null);
-        setEditingVideoSourceType('EXTERNAL_URL');
-        setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
+    setConfirmAction({
+      title: 'Remove Course Video',
+      message: 'Remove this lecture video from the course library? Enrolled students will no longer see it.',
+      confirmLabel: 'Remove Video',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/admin/internships/${videoCourse.id}/videos/${videoId}`);
+          setStatusMessage('Course video removed.');
+          if (editingVideoId === videoId) {
+            setEditingVideoId(null);
+            setEditingVideoSourceType('EXTERNAL_URL');
+            setVideoForm({ title: '', videoUrl: '', durationLabel: 'Recorded Session', moduleId: '', description: '' });
+          }
+          if (previewVideo?.id === videoId) {
+            setPreviewVideo(null);
+          }
+          await loadCourseVideos(videoCourse);
+          await loadTeacherDashboard();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to delete video.');
+        }
       }
-      if (previewVideo?.id === videoId) {
-        setPreviewVideo(null);
-      }
-      await loadCourseVideos(videoCourse);
-      await loadTeacherDashboard();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to remove course video.');
-    }
+    });
   };
 
   // Student Profile & Progress Handlers
@@ -400,22 +428,119 @@ const TeacherDashboardPage = () => {
   };
 
   // Exam Scheduling Handlers
+  const handleExamSyllabusChange = (file) => {
+    setErrorMessage('');
+    if (!file) {
+      setExamSyllabusFile(null);
+      return;
+    }
+    const safety = validateSafeDocumentFile(file);
+    if (!safety.valid) {
+      setExamSyllabusFile(null);
+      setExamSyllabusInputKey((k) => k + 1);
+      setErrorMessage(safety.error);
+      return;
+    }
+    if (file.size > 25 * 1024 * 1024) {
+      setExamSyllabusFile(null);
+      setExamSyllabusInputKey((k) => k + 1);
+      setErrorMessage('Syllabus document size must not exceed 25 MB.');
+      return;
+    }
+    setRemoveExamSyllabus(false);
+    setExamSyllabusFile(file);
+  };
+
+  const handleDownloadExamSyllabus = async (ex) => {
+    if (!ex?.id) return;
+    setDownloadingExamId(ex.id);
+    setErrorMessage('');
+    try {
+      const res = await api.get(`/exams/${ex.id}/syllabus/download`, { responseType: 'blob' });
+      const blobUrl = window.URL.createObjectURL(res.data);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = ex.syllabusOriginalFileName || ex.syllabusFileName || `exam-${ex.id}-syllabus`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err) {
+      setErrorMessage(err.response?.data?.message || 'Unable to download exam syllabus.');
+    } finally {
+      setDownloadingExamId(null);
+    }
+  };
+
   const handleSaveExam = async (e) => {
     e.preventDefault();
+    const trimmedTitle = String(examForm.title || '').trim();
+    const durationNum = Number(examForm.durationMinutes);
+    const marksNum = Number(examForm.maxMarks);
+    if (trimmedTitle.length < 2 || trimmedTitle.length > 160) {
+      setErrorMessage('Exam title must be between 2 and 160 characters.');
+      return;
+    }
+    if (!examForm.examDate) {
+      setErrorMessage('Please select an exam date.');
+      return;
+    }
+    if (!Number.isFinite(durationNum) || durationNum < 10 || durationNum > 480) {
+      setErrorMessage('Exam duration must be between 10 and 480 minutes.');
+      return;
+    }
+    if (!Number.isFinite(marksNum) || marksNum < 1 || marksNum > 1000) {
+      setErrorMessage('Exam max marks must be between 1 and 1000.');
+      return;
+    }
+    if (String(examForm.venueOrLink || '').trim().length > 300) {
+      setErrorMessage('Venue / Assessment Link must not exceed 300 characters.');
+      return;
+    }
+    if (String(examForm.instructions || '').trim().length > 4000) {
+      setErrorMessage('Instructions must not exceed 4000 characters.');
+      return;
+    }
     setSavingExam(true);
     setErrorMessage('');
     setStatusMessage('');
     try {
       const targetCourseId = examForm.courseId || assignedCourses[0]?.id;
-      const payload = { ...examForm, courseId: Number(targetCourseId) };
-      if (editingExamId) {
-        await api.put(`/teacher/exams/${editingExamId}`, payload);
-        setStatusMessage(`Exam "${examForm.title}" updated.`);
+      let requestPayload;
+      if (examSyllabusFile || removeExamSyllabus) {
+        const fd = new FormData();
+        fd.append('courseId', String(Number(targetCourseId)));
+        fd.append('title', trimmedTitle);
+        fd.append('examType', examForm.examType);
+        fd.append('examDate', examForm.examDate);
+        fd.append('startTime', examForm.startTime);
+        fd.append('durationMinutes', String(durationNum));
+        fd.append('maxMarks', String(marksNum));
+        fd.append('venueOrLink', examForm.venueOrLink);
+        fd.append('instructions', examForm.instructions);
+        fd.append('status', examForm.status);
+        if (examSyllabusFile) {
+          fd.append('syllabus', examSyllabusFile);
+        } else if (removeExamSyllabus) {
+          fd.append('removeSyllabus', 'true');
+        }
+        requestPayload = fd;
       } else {
-        await api.post('/teacher/exams', payload);
-        setStatusMessage(`Exam "${examForm.title}" scheduled.`);
+        requestPayload = { ...examForm, title: trimmedTitle, courseId: Number(targetCourseId) };
+      }
+
+      if (editingExamId) {
+        await api.put(`/teacher/exams/${editingExamId}`, requestPayload);
+        setStatusMessage(`Exam "${trimmedTitle}" updated.`);
+      } else {
+        await api.post('/teacher/exams', requestPayload);
+        setStatusMessage(`Exam "${trimmedTitle}" scheduled.`);
       }
       setEditingExamId(null);
+      setExamSyllabusFile(null);
+      setExamSyllabusInputKey((k) => k + 1);
+      setEditingExamSyllabusName('');
+      setRemoveExamSyllabus(false);
       setExamForm({
         courseId: assignedCourses[0]?.id ? String(assignedCourses[0].id) : '',
         title: '',
@@ -436,17 +561,25 @@ const TeacherDashboardPage = () => {
     }
   };
 
-  const handleDeleteExam = async (examId) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/teacher/exams/${examId}`);
-      setStatusMessage('Scheduled exam removed.');
-      if (editingExamId === examId) setEditingExamId(null);
-      await loadTeacherDashboard();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to remove exam.');
-    }
+  const handleDeleteExam = (examId) => {
+    setConfirmAction({
+      title: 'Remove Scheduled Exam',
+      message: 'Remove this scheduled exam? Students will no longer see it in their exam schedule.',
+      confirmLabel: 'Remove Exam',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/teacher/exams/${examId}`);
+          setStatusMessage('Scheduled exam removed.');
+          if (editingExamId === examId) setEditingExamId(null);
+          await loadTeacherDashboard();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to remove exam.');
+        }
+      }
+    });
   };
 
   const BLOCKED_NOTE_EXTENSIONS = useMemo(
@@ -559,7 +692,12 @@ const TeacherDashboardPage = () => {
         fd.append('category', noteForm.category);
         fd.append('content', noteForm.content);
         fd.append('file', noteFile);
-        await api.post('/teacher/notes/upload', fd);
+        setNoteUploadProgress(0);
+        await api.post('/teacher/notes/upload', fd, {
+          onUploadProgress: (evt) => {
+            if (evt.total) setNoteUploadProgress(Math.round((evt.loaded * 100) / evt.total));
+          }
+        });
         setStatusMessage(`Document "${effectiveTitle || noteFile.name}" shared.`);
       } else {
         await api.post('/teacher/notes', { ...noteForm, title: effectiveTitle, courseId: Number(targetCourseId) });
@@ -584,20 +722,28 @@ const TeacherDashboardPage = () => {
     }
   };
 
-  const handleDeleteNote = async (noteId) => {
-    setErrorMessage('');
-    setStatusMessage('');
-    try {
-      await api.delete(`/teacher/notes/${noteId}`);
-      setStatusMessage('Shared note removed.');
-      if (editingNoteId === noteId) {
-        setEditingNoteId(null);
-        setEditingNoteFileName('');
+  const handleDeleteNote = (noteId) => {
+    setConfirmAction({
+      title: 'Remove Shared Note / Document',
+      message: 'Remove this shared study note or syllabus document? Students will no longer be able to download it.',
+      confirmLabel: 'Remove Document',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setErrorMessage('');
+        setStatusMessage('');
+        try {
+          await api.delete(`/teacher/notes/${noteId}`);
+          setStatusMessage('Shared note removed.');
+          if (editingNoteId === noteId) {
+            setEditingNoteId(null);
+            setEditingNoteFileName('');
+          }
+          await loadTeacherDashboard();
+        } catch (err) {
+          setErrorMessage(err.response?.data?.message || 'Unable to remove note.');
+        }
       }
-      await loadTeacherDashboard();
-    } catch (err) {
-      setErrorMessage(err.response?.data?.message || 'Unable to remove note.');
-    }
+    });
   };
 
   // Student Attendance Marking Handler
@@ -689,6 +835,10 @@ const TeacherDashboardPage = () => {
   const scheduledExams = dashboardData?.exams || [];
   const sharedNotes = dashboardData?.notes || [];
   const pendingLogs = cohortLogs.filter((l) => l.approvalStatus === 'PENDING');
+
+  if (initialLoading) {
+    return <PageSkeleton variant="workspace" />;
+  }
 
   return (
     <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
@@ -1452,6 +1602,54 @@ const TeacherDashboardPage = () => {
                 />
               </div>
 
+              <div>
+                <label className="block font-bold text-slate-300 mb-1">
+                  Syllabus Document (Optional, Sanitized)
+                </label>
+                {editingExamId && editingExamSyllabusName && !removeExamSyllabus && !examSyllabusFile && (
+                  <div className="mb-2 px-3 py-2 rounded-lg bg-[#041221] border border-white/10 text-[11px] text-slate-200 flex items-center justify-between gap-2">
+                    <span className="truncate">
+                      Current: <strong>{editingExamSyllabusName}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveExamSyllabus(true)}
+                      className="text-red-300 hover:underline font-semibold shrink-0"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
+                {removeExamSyllabus && !examSyllabusFile && (
+                  <div className="mb-2 px-3 py-2 rounded-lg bg-amber-500/10 border border-amber-400/30 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+                    <span>Existing syllabus will be removed on save.</span>
+                    <button
+                      type="button"
+                      onClick={() => setRemoveExamSyllabus(false)}
+                      className="text-[#e0a648] hover:underline font-semibold shrink-0"
+                    >
+                      Undo
+                    </button>
+                  </div>
+                )}
+                <input
+                  key={examSyllabusInputKey}
+                  type="file"
+                  accept=".pdf,.doc,.docx,.dotx,.odt,.rtf,.pages,.ppt,.pptx,.pps,.ppsx,.potx,.odp,.key,.xls,.xlsx,.ods,.numbers,.csv,.tsv,.txt,.md,.json,.xml,.yaml,.yml,.sql,.epub,.zip,.png,.jpg,.jpeg,.webp,.gif"
+                  onChange={(e) => handleExamSyllabusChange(e.target.files?.[0] || null)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#041221] border border-white/15 text-xs text-slate-200 file:mr-3 file:py-1 file:px-2.5 file:rounded-md file:border-0 file:bg-[#C68A2B] file:text-slate-950 file:font-bold"
+                />
+                {examSyllabusFile && (
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-emerald-300 bg-emerald-500/10 border border-emerald-400/20 px-2.5 py-1.5 rounded-lg">
+                    <span className="truncate font-semibold">{examSyllabusFile.name}</span>
+                    <span className="shrink-0 font-mono text-slate-300">{formatBytesLabel(examSyllabusFile.size)}</span>
+                  </div>
+                )}
+                <p className="mt-1 text-[10px] text-slate-400 leading-relaxed">
+                  Accepts sanitized documents of any safe format (.pdf, .docx, .pptx, .xlsx, .csv, .txt, .md, .zip, images). Executables, scripts, HTML/SVG &amp; macros are blocked (max 25 MB).
+                </p>
+              </div>
+
               <button
                 type="submit"
                 disabled={savingExam || assignedCourses.length === 0}
@@ -1490,11 +1688,31 @@ const TeacherDashboardPage = () => {
                     </div>
                     <div className="text-slate-400">Venue/Link: {ex.venueOrLink}</div>
                     {ex.instructions && <p className="text-slate-300 bg-[#041221]/70 p-2.5 rounded-lg border border-white/10">{ex.instructions}</p>}
+                    {ex.syllabusFileName && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 bg-[#041221]/70 px-3 py-2 rounded-lg border border-white/10">
+                        <span className="text-slate-200 truncate min-w-0">
+                          Syllabus: <strong>{ex.syllabusOriginalFileName || ex.syllabusFileName}</strong>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadExamSyllabus(ex)}
+                          disabled={downloadingExamId === ex.id}
+                          className="px-2.5 py-1 rounded-md bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-[11px] inline-flex items-center gap-1 shrink-0"
+                        >
+                          <Download className="w-3 h-3" />
+                          {downloadingExamId === ex.id ? 'Downloading...' : 'Download Syllabus'}
+                        </button>
+                      </div>
+                    )}
                     <div className="pt-2 border-t border-white/10 flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setEditingExamId(ex.id);
+                          setExamSyllabusFile(null);
+                          setExamSyllabusInputKey((k) => k + 1);
+                          setEditingExamSyllabusName(ex.syllabusOriginalFileName || ex.syllabusFileName || '');
+                          setRemoveExamSyllabus(false);
                           setExamForm({
                             courseId: String(ex.courseId),
                             title: ex.title || '',
@@ -1662,10 +1880,11 @@ const TeacherDashboardPage = () => {
                 <button
                   type="submit"
                   disabled={savingNote || assignedCourses.length === 0}
-                  className="flex-1 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5"
+                  title={assignedCourses.length === 0 ? 'No courses assigned to your faculty profile yet' : ''}
+                  className="flex-1 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <Upload className="w-3.5 h-3.5" />
-                  {savingNote ? 'Sharing...' : editingNoteId ? 'Update Note' : 'Share with Students'}
+                  {savingNote ? (noteUploadProgress > 0 ? `Uploading ${noteUploadProgress}%...` : 'Sharing...') : editingNoteId ? 'Update Note' : 'Share with Students'}
                 </button>
                 {editingNoteId && (
                   <button
@@ -1991,9 +2210,9 @@ const TeacherDashboardPage = () => {
                 </div>
 
                 <div className="flex gap-2">
-                  <button type="submit" disabled={savingVideo} className="flex-1 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5">
+                  <button type="submit" disabled={savingVideo} className="flex-1 py-2.5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold inline-flex items-center justify-center gap-1.5 disabled:opacity-50">
                     <Plus className="w-3.5 h-3.5" />
-                    {savingVideo ? 'Saving...' : editingVideoId ? 'Update Video' : 'Add Video'}
+                    {savingVideo ? (videoUploadProgress > 0 ? `Uploading ${videoUploadProgress}%...` : 'Saving...') : editingVideoId ? 'Update Video' : 'Add Video'}
                   </button>
                   {editingVideoId && (
                     <button
@@ -2194,6 +2413,22 @@ const TeacherDashboardPage = () => {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onConfirm={() => confirmAction?.onConfirm?.()}
+        onCancel={() => setConfirmAction(null)}
+      />
+      <DashboardToast
+        message={errorMessage || statusMessage}
+        type={errorMessage ? 'error' : 'success'}
+        onClose={() => {
+          setErrorMessage('');
+          setStatusMessage('');
+        }}
+      />
     </div>
   );
 };

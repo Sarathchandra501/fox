@@ -1,6 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
+import PageSkeleton from '../../components/common/PageSkeleton';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
+import DashboardToast from '../../components/common/DashboardToast';
 import {
   Clock,
   CheckCircle2,
@@ -114,12 +117,14 @@ const StudentDashboardPage = () => {
 
   const [feedbackMsg, setFeedbackMsg] = useState('');
   const [warningMsg, setWarningMsg] = useState('');
+  const [confirmAction, setConfirmAction] = useState(null);
   const [copiedHash, setCopiedHash] = useState('');
 
   // Registered Course Lecture Videos State
   const [courseVideos, setCourseVideos] = useState([]);
   const [activeVideo, setActiveVideo] = useState(null);
   const [videosLoading, setVideosLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [videoModuleFilter, setVideoModuleFilter] = useState('ALL');
 
   useModalLock(showLogModal, () => setShowLogModal(false));
@@ -209,6 +214,8 @@ const StudentDashboardPage = () => {
     } catch (err) {
       setEnrollments([]);
       setSelectedEnrollment(null);
+    } finally {
+      setInitialLoading(false);
     }
   }, [loadEnrollmentDetails]);
 
@@ -360,20 +367,28 @@ const StudentDashboardPage = () => {
     }
   };
 
-  const handleDeleteLog = async (logId) => {
-    setWarningMsg('');
-    setFeedbackMsg('');
-    try {
-      await api.delete(`/student/logs/${logId}`);
-      if (selectedEnrollment) {
-        await loadEnrollmentDetails(selectedEnrollment.id);
-      } else {
-        setLogs(logs.filter((l) => l.id !== logId));
+  const handleDeleteLog = (logId) => {
+    setConfirmAction({
+      title: 'Delete Pending Daily Log',
+      message: `Remove pending daily log #${logId}? This action cannot be undone.`,
+      confirmLabel: 'Delete Log',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setWarningMsg('');
+        setFeedbackMsg('');
+        try {
+          await api.delete(`/student/logs/${logId}`);
+          if (selectedEnrollment) {
+            await loadEnrollmentDetails(selectedEnrollment.id);
+          } else {
+            setLogs(logs.filter((l) => l.id !== logId));
+          }
+          setFeedbackMsg(`Pending daily log #${logId} removed.`);
+        } catch (err) {
+          setWarningMsg(err.response?.data?.message || 'Unable to delete daily log.');
+        }
       }
-      setFeedbackMsg(`Pending daily log #${logId} removed.`);
-    } catch (err) {
-      setWarningMsg(err.response?.data?.message || 'Unable to delete daily log.');
-    }
+    });
   };
 
   const openRegistrationModal = (courseOrId) => {
@@ -430,16 +445,24 @@ const StudentDashboardPage = () => {
     }
   };
 
-  const handleWithdrawEnrollment = async (enrollmentId) => {
-    setWarningMsg('');
-    setFeedbackMsg('');
-    try {
-      await api.delete(`/student/enrollments/${enrollmentId}`);
-      setFeedbackMsg(`Withdrawn from enrollment #${enrollmentId}.`);
-      await fetchStudentData();
-    } catch (err) {
-      setWarningMsg(err.response?.data?.message || 'Unable to withdraw from track.');
-    }
+  const handleWithdrawEnrollment = (enrollmentId) => {
+    setConfirmAction({
+      title: 'Withdraw From Course Track',
+      message: `Withdraw from enrollment #${enrollmentId}? All associated pending/unapproved daily logs for this enrollment will also be removed.`,
+      confirmLabel: 'Withdraw Enrollment',
+      onConfirm: async () => {
+        setConfirmAction(null);
+        setWarningMsg('');
+        setFeedbackMsg('');
+        try {
+          await api.delete(`/student/enrollments/${enrollmentId}`);
+          setFeedbackMsg(`Withdrawn from enrollment #${enrollmentId}.`);
+          await fetchStudentData();
+        } catch (err) {
+          setWarningMsg(err.response?.data?.message || 'Unable to withdraw from track.');
+        }
+      }
+    });
   };
 
   const handleGrievanceSubmit = async (e) => {
@@ -543,6 +566,10 @@ const StudentDashboardPage = () => {
     if (tabId === 'credentials') return myCertificates.length;
     return myGrievances.length;
   };
+
+  if (initialLoading) {
+    return <PageSkeleton variant="workspace" />;
+  }
 
   return (
     <div className="min-h-screen bg-transparent py-8 sm:py-10 text-slate-100 portal-workspace">
@@ -1939,6 +1966,32 @@ const StudentDashboardPage = () => {
                       </div>
                       <div className="text-slate-400">Venue / Link: {ex.venueOrLink}</div>
                       {ex.instructions && <p className="text-slate-300 pt-1">{ex.instructions}</p>}
+                      {ex.syllabusFileName && (
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                const res = await api.get(`/exams/${ex.id}/syllabus/download`, { responseType: 'blob' });
+                                const blobUrl = window.URL.createObjectURL(res.data);
+                                const link = document.createElement('a');
+                                link.href = blobUrl;
+                                link.download = ex.syllabusOriginalFileName || ex.syllabusFileName || `exam-${ex.id}-syllabus`;
+                                document.body.appendChild(link);
+                                link.click();
+                                link.remove();
+                                window.URL.revokeObjectURL(blobUrl);
+                              } catch (err) {
+                                setWarningMsg(err.response?.data?.message || 'Unable to download exam syllabus.');
+                              }
+                            }}
+                            className="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-400/30 text-emerald-300 font-semibold inline-flex items-center gap-1.5 hover:bg-emerald-600/30 max-w-full min-w-0"
+                          >
+                            <Download className="w-3.5 h-3.5 shrink-0" />
+                            <span className="truncate">Syllabus: {ex.syllabusOriginalFileName || 'Download File'}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -2140,6 +2193,22 @@ const StudentDashboardPage = () => {
           document.body
         )}
       </div>
+      <ConfirmDialog
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.title}
+        message={confirmAction?.message}
+        confirmLabel={confirmAction?.confirmLabel}
+        onConfirm={() => confirmAction?.onConfirm?.()}
+        onCancel={() => setConfirmAction(null)}
+      />
+      <DashboardToast
+        message={warningMsg || feedbackMsg}
+        type={warningMsg ? 'error' : 'success'}
+        onClose={() => {
+          setWarningMsg('');
+          setFeedbackMsg('');
+        }}
+      />
     </div>
   );
 };

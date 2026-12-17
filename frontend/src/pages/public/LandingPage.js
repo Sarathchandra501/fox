@@ -44,8 +44,8 @@ const FIELD_PROFILES = [
     id: 'software',
     label: 'Software',
     eyebrow: 'Engineering',
-    title: 'Web Platforms, APIs & Cloud Systems',
-    summary: 'We design and ship dependable websites, internal tools, and backend APIs using React, Spring Boot, Node.js, and AWS.',
+    title: 'Web Applications, APIs & Cloud Systems',
+    summary: 'We architect and deliver production web applications, internal portals, and backend APIs using React, Spring Boot, Node.js, and AWS.',
     highlights: ['Websites & SaaS Apps', 'Custom Admin Portals', 'Cloud APIs'],
     ctaText: 'Explore Services',
     ctaTo: '/services#web-software-dev'
@@ -54,8 +54,8 @@ const FIELD_PROFILES = [
     id: 'growth',
     label: 'Growth',
     eyebrow: 'Marketing & SEO',
-    title: 'Search Visibility & Paid Acquisition',
-    summary: 'Reach the right buyers through technical SEO fixes, fast landing pages, and well-measured Google and Meta campaigns.',
+    title: 'Search Visibility & Measured Growth',
+    summary: 'Technical SEO, conversion-focused landing pages, and Google and Meta campaigns backed by transparent lead attribution.',
     highlights: ['Google & Meta Ads', 'Technical SEO', 'Lead Tracking'],
     ctaText: 'Explore Growth',
     ctaTo: '/services#digital-marketing'
@@ -64,8 +64,8 @@ const FIELD_PROFILES = [
     id: 'creative',
     label: 'Brand',
     eyebrow: 'Design & Automation',
-    title: 'Branding & Workflow Automation',
-    summary: 'Consistent brand systems paired with automated WhatsApp, booking, and CRM integrations that save your team hours.',
+    title: 'Brand Systems & Workflow Automation',
+    summary: 'Cohesive visual identities paired with automated WhatsApp, booking, and CRM integrations that eliminate manual handoffs.',
     highlights: ['Branding & Graphic Design', 'WhatsApp & CRM Sync', 'Workflow Tools'],
     ctaText: 'Explore Design',
     ctaTo: '/services#branding-identity'
@@ -74,8 +74,8 @@ const FIELD_PROFILES = [
     id: 'training',
     label: 'Training',
     eyebrow: 'Training Centre',
-    title: 'Practical Engineering Internships',
-    summary: 'Engineering students train alongside working developers, writing real code, logging daily Git commits, and earning college credit.',
+    title: 'Industry-Led Engineering Cohorts',
+    summary: 'Engineering students work alongside practicing developers, maintain daily Git commit logs, meet the 75% attendance standard, and earn real-time experience.',
     highlights: ['Code Reviews', '75%+ Attendance', 'Daily Git Logs'],
     ctaText: 'Explore Training',
     ctaTo: '/internships'
@@ -86,31 +86,31 @@ const LIFECYCLE_STEPS = [
   {
     step: '01',
     title: 'Register',
-    desc: 'Create your student profile with your college USN and select an engineering track that fits your semester.',
+    desc: 'Create your student profile with your college ID and select the engineering track aligned with your semester.',
     meta: 'Onboarding'
   },
   {
     step: '02',
     title: 'Set Up',
-    desc: 'Join your cohort workspace, set up Git repositories, and review module milestones with your mentor.',
+    desc: 'Join your cohort workspace, configure your Git repository, and review module milestones with your assigned mentor.',
     meta: 'Lab Access'
   },
   {
     step: '03',
     title: 'Build Daily',
-    desc: 'Write code, ship features, and submit short daily logs linking your commits or pull requests.',
+    desc: 'Write production-style code, ship features incrementally, and submit daily logs linked to your commits or pull requests.',
     meta: 'Real Commits'
   },
   {
     step: '04',
     title: 'Review',
-    desc: 'Mentors check your work and approve hours while college coordinators monitor live attendance.',
+    desc: 'Mentors evaluate your code and approve logged hours while college coordinators monitor live attendance.',
     meta: 'Mentor Feedback'
   },
   {
     step: '05',
     title: 'Complete',
-    desc: 'Present your final project and receive verified hours and evaluation records for university credit.',
+    desc: 'Present your final capstone project and receive verified hours and evaluation records for university credit.',
     meta: 'Credit Ready'
   }
 ];
@@ -121,7 +121,7 @@ const PORTAL_ROLES = [
     label: 'Students',
     badge: 'Student Workspace',
     title: 'Daily Work Logs, Attendance & Mentor Feedback',
-    summary: 'A focused workspace where interns track modules, log daily commits, and see attendance clearly.',
+    summary: 'Track module completion, submit daily Git commit logs, and monitor your 75% attendance standing in real time.',
     highlights: [
       'Live attendance indicator aligned with the 75% college standard',
       'Fast daily log form for hours, tasks, and Git commit links',
@@ -135,8 +135,8 @@ const PORTAL_ROLES = [
     id: 'teacher',
     label: 'Teachers & Faculty',
     badge: 'Faculty Workspace',
-    title: 'Assigned Courses, Attendance & Student Mentorship',
-    summary: 'A dedicated teaching console to manage assigned courses, upload lecture videos, mark attendance, and inspect student progress.',
+    title: 'Assigned Courses, Lectures & Student Progress',
+    summary: 'Manage assigned tracks, publish lecture sessions, record daily attendance, and review student Git submissions from one console.',
     highlights: [
       'Edit assigned courses and add/update/remove course videos',
       'Track student enrollments, module progress, and student profiles',
@@ -150,8 +150,8 @@ const PORTAL_ROLES = [
     id: 'evaluator',
     label: 'College Evaluators',
     badge: 'Evaluator Console',
-    title: 'Direct Visibility for Deans & Faculty Coordinators',
-    summary: 'Built for partner colleges to check student attendance, approved technical hours, and evaluation remarks anytime.',
+    title: 'Live Oversight for Deans & Faculty Coordinators',
+    summary: 'Verify student attendance, mentor-approved hours, and evaluation remarks at any time with print-ready audit records.',
     highlights: [
       'Live summary of enrolled students and active tracks',
       'Quick search by college, student name, or technology',
@@ -165,8 +165,8 @@ const PORTAL_ROLES = [
     id: 'admin',
     label: 'Mentors & Admins',
     badge: 'Operations Console',
-    title: 'Log Approvals, Cohort Management & Student Support',
-    summary: 'One clean console for technical leads to review student logs, manage MOUs, and resolve support tickets.',
+    title: 'Log Approvals, Cohort Management & Support',
+    summary: 'Inspect daily student commits before approving hours, manage college MOUs, and resolve student support tickets within 72 hours.',
     highlights: [
       'Inspect daily student logs and Git links before approving hours',
       'Update course tracks, rosters, and college partnerships',
@@ -180,40 +180,40 @@ const PORTAL_ROLES = [
 
 const FAQS = [
   {
-    q: '01. Who qualifies to join the training programs?',
-    a: 'There are varied criteria that determine whether a participant qualifies for a particular program. It is important for the applicant to review the course criteria and required technical background before joining.'
+    q: '01. Who is eligible to join the training programs?',
+    a: 'Eligibility varies by track. Review the prerequisites listed on each course card before registering to ensure the curriculum matches your current background.'
   },
   {
-    q: '02. Can the programs cater to beginners?',
-    a: 'There are different technical backgrounds that are needed for each program. Programs that address basic concepts can be good for beginners, while others might need previous experience in programming or related technologies.'
+    q: '02. Are the programs suitable for beginners?',
+    a: 'Foundational tracks start from core programming principles, while specialized tracks such as Cloud DevOps or Applied AI require prior coding familiarity.'
   },
   {
-    q: '03. What technologies are offered in the programs?',
-    a: 'Every program involves a set technical curriculum. Programming languages, frameworks and other tools used in the program are stated in detail in the courses.'
+    q: '03. Which technologies are covered in the curriculum?',
+    a: 'Each track lists its complete stack upfront, spanning Java, Spring Boot, Python, React, Node.js, Docker, Kubernetes, and AWS.'
   },
   {
-    q: '04. What is the training methodology?',
-    a: 'This may involve various training sessions such as instructor-led training, technical demonstration, exercises, assignments and assessments. The training method and schedule will be outlined during the registration process.'
+    q: '04. How is the training delivered?',
+    a: 'Sessions combine instructor-led walkthroughs, live technical demonstrations, hands-on assignments, and daily Git reviews. Schedules are shared during onboarding.'
   },
   {
-    q: '05. Is there a certification?',
-    a: 'Participation in any of the courses is expected to yield a certificate from DIGIFOX NEO TECHNOLOGIES provided the participant meets the relevant criteria.'
+    q: '05. Do participants receive a certificate?',
+    a: 'Yes. Participants who meet the 75% attendance requirement and complete their mentor-reviewed capstone receive a verifiable certificate from DIGIFOX NEO TECHNOLOGIES.'
   },
   {
-    q: '06. Does DIGIFOX offer placement support?',
-    a: 'Career preparation may involve technical interview preparation, resume help, and mock interviews, among others. Placement support is not to be seen as a promise of employment.'
+    q: '06. Does DIGIFOX provide placement support?',
+    a: 'We provide resume reviews, technical interview preparation, and mock interviews. While we do not guarantee job placement, graduates leave with documented project work.'
   },
   {
-    q: '07. How can educational institutions initiate a partnership?',
-    a: 'Authorized representatives from the institution can make an inquiry from the College Partnerships page. The suggested training services and cooperation conditions may be further discussed using the official channels of communication.'
+    q: '07. How can colleges initiate an academic partnership?',
+    a: 'Authorized faculty or placement representatives can submit a request on the College MOUs page to discuss cohort schedules and partnership terms.'
   },
   {
-    q: '08. How can students raise program-related issues?',
-    a: 'Students are advised to contact the official Student Support channel or file a complaint using the official submission facility. Information on the enrollment will be useful for the consideration.'
+    q: '08. How can students raise program or portal issues?',
+    a: 'Enrolled students can submit a ticket directly through the Grievance Cell in their workspace; tickets are tracked and addressed within 72 hours.'
   },
   {
-    q: '09. How can businesses make inquiries about software development services?',
-    a: 'The requirements of businesses may be submitted using the Services inquiry page. The requirements will be considered to determine the scope of the service offered.'
+    q: '09. How can businesses enquire about software development services?',
+    a: 'Use the Enquire Now button or visit the Services page to share your project requirements, and our engineering team will follow up to scope the engagement.'
   }
 ];
 
@@ -381,10 +381,10 @@ const LandingPage = () => {
                 className="space-y-3 text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
               >
                 <p>
-                  DIGIFOX NEO TECHNOLOGIES offers a range of services in technology training, software development, and digital solutions in line with modern technological advancements and business needs.
+                  We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems.
                 </p>
                 <p>
-                  These include services in software engineering, website development, cloud technologies, digital marketing, and business automation. We focus on technical expertise, process management, and practical application in our services.
+                  Alongside client delivery, our training centre mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.
                 </p>
               </motion.div>
 
@@ -544,12 +544,12 @@ const LandingPage = () => {
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               <ElasticText trigger="scroll">
-                Built on clear execution and real accountability
+                Structured execution. Transparent accountability.
               </ElasticText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               <ElasticText trigger="scroll" delay={0.08}>
-                Every engagement follows transparent milestones across engineering delivery, mentorship, and brand growth.
+                Every engagement runs on defined milestones, documented handoffs, and measurable progress across engineering, training, and digital growth.
               </ElasticText>
             </p>
           </motion.div>
@@ -565,7 +565,7 @@ const LandingPage = () => {
                   tag: 'Delivery',
                   title: '01. SOFTWARE DEVELOPMENT',
                   description:
-                    'Custom websites, internal portals, and cloud APIs engineered for clean performance and long-term reliability.',
+                    'Custom web applications, internal portals, and cloud APIs engineered for security, maintainability, and long-term scale.',
                   points: [
                     'Full-stack web apps & portals',
                     'API integrations & cloud hosting',
@@ -581,7 +581,7 @@ const LandingPage = () => {
                   tag: 'Training',
                   title: '02. TECHNOLOGY TRAINING',
                   description:
-                    'Structured programs in software engineering, cloud DevOps, and applied AI backed by daily Git reviews.',
+                    'Structured cohorts in full-stack engineering, cloud DevOps, and applied AI supported by daily Git and pull-request reviews.',
                   points: [
                     'Daily mentor code & PR reviews',
                     'Verified attendance & hour logs',
@@ -597,7 +597,7 @@ const LandingPage = () => {
                   tag: 'Growth',
                   title: '03. DIGITAL SOLUTIONS',
                   description:
-                    'Branding, graphic design, search visibility, and practical business workflow automation.',
+                    'Brand identity, technical SEO, and practical workflow automation tailored to day-to-day business operations.',
                   points: [
                     'Visual identity & graphic systems',
                     'SEO, paid growth & analytics',
@@ -636,7 +636,7 @@ const LandingPage = () => {
               </WhipAndSnapText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Practical development, growth, and integration services tailored for modern businesses.
+              Dedicated engineering, growth, and integration services built for reliability from day one.
             </p>
           </motion.div>
 
@@ -688,11 +688,11 @@ const LandingPage = () => {
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
                 <WhipAndSnapText trigger="scroll">
-                  Engineering Tracks Built for Real Work
+                  Engineering Tracks Built for Production
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                12-to-16 week programs focused on clean architecture, daily Git collaboration, and shipping working capstone projects.
+                12-to-16 week programs centered on clean system architecture, daily Git collaboration, and mentor-reviewed capstone projects.
               </p>
             </div>
 
@@ -794,7 +794,7 @@ const LandingPage = () => {
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               <WhipAndSnapText trigger="scroll">
-                From day one to capstone delivery
+                From onboarding to verified completion
               </WhipAndSnapText>
             </h2>
             <motion.p
@@ -804,7 +804,7 @@ const LandingPage = () => {
               transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
               className="text-sm sm:text-base text-slate-300 leading-relaxed"
             >
-              Every student follows a straightforward path backed by daily commits and mentor feedback.
+              A five-stage training workflow backed by daily commits, attendance tracking, and structured mentor feedback.
             </motion.p>
           </motion.div>
 
@@ -860,11 +860,11 @@ const LandingPage = () => {
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
                 <WhipAndSnapText trigger="scroll">
-                  Consistent mentorship backed by honest records
+                  Consistent mentorship backed by verifiable records
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Students build real engineering habits under experienced developers, while colleges see verified attendance and genuine project output.
+                Students develop disciplined engineering habits under practicing developers, while partner institutions gain transparent attendance and project oversight.
               </p>
 
               <div className="space-y-3.5 pt-1">
@@ -872,21 +872,21 @@ const LandingPage = () => {
                   <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">01</span>
                   <div>
                     <strong className="text-white text-sm block">Daily Git &amp; Work Logs</strong>
-                    <span className="text-sm text-slate-300">Every logged hour links to real commits reviewed by technical leads.</span>
+                    <span className="text-sm text-slate-300">Every logged hour ties directly to a real commit reviewed by a technical lead.</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">02</span>
                   <div>
                     <strong className="text-white text-sm block">College Evaluator Access</strong>
-                    <span className="text-sm text-slate-300">Faculty coordinators check student attendance and approved hours anytime.</span>
+                    <span className="text-sm text-slate-300">Faculty coordinators can review attendance percentages and approved hours whenever required.</span>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
                   <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">03</span>
                   <div>
-                    <strong className="text-white text-sm block">Clear College MOUs</strong>
-                    <span className="text-sm text-slate-300">Direct partnership agreements built around semester credit calendars.</span>
+                    <strong className="text-white text-sm block">Structured College MOUs</strong>
+                    <span className="text-sm text-slate-300">Clear institutional partnership agreements aligned with university semester calendars.</span>
                   </div>
                 </div>
               </div>
@@ -1020,10 +1020,10 @@ const LandingPage = () => {
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041221]/90 border-t border-white/[0.08] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Ready to start a project or join a cohort?
+            Ready to start a project or join the next cohort?
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Reach out for client software delivery, set up a college partnership, or apply for our next engineering cohort.
+            Connect with our team for client software delivery, establish a college partnership, or apply for an upcoming engineering track.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
             <Link
