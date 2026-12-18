@@ -63,7 +63,31 @@ api.interceptors.request.use(
 
 // Response interceptor for standardized error capture
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const respType = String(response?.config?.responseType || '').toLowerCase();
+    const contentType = String(response?.headers?.['content-type'] || '').toLowerCase();
+    if (
+      respType !== 'blob' &&
+      respType !== 'arraybuffer' &&
+      typeof response?.data === 'string' &&
+      (contentType.includes('text/html') || /<(?:!doctype|html)\b/i.test(response.data))
+    ) {
+      const err = new Error('Backend API service is currently unavailable.');
+      err.code = 'BACKEND_UNAVAILABLE';
+      err.config = response.config;
+      err.response = {
+        status: 503,
+        statusText: 'Service Unavailable',
+        headers: response.headers,
+        data: {
+          success: false,
+          message: 'Backend API service is not connected yet. Public pages are available; sign-in and submissions will activate once the backend is connected.'
+        }
+      };
+      return Promise.reject(err);
+    }
+    return response;
+  },
   (error) => {
     const status = error.response?.status;
     const msg = String(error.response?.data?.message || '');
