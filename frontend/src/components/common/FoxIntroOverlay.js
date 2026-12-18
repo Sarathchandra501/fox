@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
@@ -88,6 +88,18 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
   const barFillRef = useRef(null);
   const phaseLabelRef = useRef(null);
   const flareRef = useRef(null);
+
+  useLayoutEffect(() => {
+    document.documentElement.classList.remove('dfx-js-boot');
+    const prebootEl = document.getElementById('dfx-preboot-studio');
+    if (prebootEl && prebootEl.parentNode) {
+      prebootEl.parentNode.removeChild(prebootEl);
+    }
+    if (window.__dfxBootTimer) {
+      clearTimeout(window.__dfxBootTimer);
+      window.__dfxBootTimer = null;
+    }
+  }, []);
 
   const exitingRef = useRef(false);
   const revealTriggeredRef = useRef(false);

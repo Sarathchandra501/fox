@@ -163,11 +163,97 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
     <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet"></noscript>
-    <script>document.documentElement.classList.add('dfx-boot');setTimeout(function(){document.documentElement.classList.remove('dfx-boot');},2500);</script>
-    <style>html.dfx-boot #root{opacity:0;pointer-events:none;}</style>
+    <script>
+      (function () {
+        var docEl = document.documentElement;
+        docEl.classList.add('dfx-js-boot');
+        function failOpen() {
+          docEl.classList.remove('dfx-js-boot');
+          docEl.classList.add('dfx-boot-failed');
+          var el = document.getElementById('dfx-preboot-studio');
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }
+        var bootStartedAt = Date.now();
+        var settledAt = 0;
+        function checkBootTimeout() {
+          if (window.__dfxAppMounted) return;
+          var now = Date.now();
+          var elapsed = now - bootStartedAt;
+          if (document.readyState !== 'complete' && elapsed < 45000) {
+            window.__dfxBootTimer = setTimeout(checkBootTimeout, 5000);
+            return;
+          }
+          if (!settledAt) settledAt = now;
+          if (now - settledAt < 4000 && elapsed < 49000) {
+            window.__dfxBootTimer = setTimeout(checkBootTimeout, 4000);
+            return;
+          }
+          failOpen();
+        }
+        window.__dfxBootFailOpen = failOpen;
+        window.__dfxBootTimer = setTimeout(checkBootTimeout, 10000);
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var t = ev && ev.target;
+            if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && !window.__dfxAppMounted) {
+              failOpen();
+            }
+          },
+          true
+        );
+      })();
+    </script>
+    <style>
+      #dfx-preboot-studio { display: none; }
+      html.dfx-js-boot #dfx-preboot-studio {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        z-index: 9998;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        padding: 0 24px 56px;
+        background: radial-gradient(circle at 50% 42%, #0e3256 0%, #09223d 26%, #051629 54%, #030d19 78%, #020811 100%);
+        color: #f1f5f9;
+        font-family: Inter, system-ui, -apple-system, sans-serif;
+        text-align: center;
+        user-select: none;
+      }
+      html.dfx-js-boot #root {
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
+        position: fixed !important;
+        inset: 0 !important;
+        overflow: hidden !important;
+      }
+      @keyframes dfxPrebootBar {
+        0% { transform: scaleX(0.08); }
+        60% { transform: scaleX(0.55); }
+        100% { transform: scaleX(0.82); }
+      }
+    </style>
     <title>DIGIFOX NEO TECHNOLOGIES | Our Services & Training Centre</title>
   </head>
   <body style="background-color: #041221; color: #f1f5f9;" class="bg-[#041221] text-slate-100 antialiased font-sans">
+    <div id="dfx-preboot-studio" aria-hidden="true">
+      <div style="max-width:32rem;width:100%;margin:0 auto;">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 14px;border-radius:9999px;background:rgba(255,255,255,0.06);border:1px solid rgba(240,178,77,0.3);font-size:10px;font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:#f0b24d;margin-bottom:12px;">
+          INITIALIZING 3D CORE
+        </div>
+        <div style="font-size:26px;font-weight:900;letter-spacing:0.2em;text-transform:uppercase;color:#ffffff;">
+          DIGIFOX <span style="color:#f0b24d;">NEO</span>
+        </div>
+        <p style="margin:8px 0 0;font-size:13px;color:#cbd5e1;letter-spacing:0.025em;">
+          Enterprise Technology Solutions &bull; Engineering Training Centre
+        </p>
+        <div style="margin:20px auto 0;width:240px;height:3px;border-radius:9999px;background:rgba(255,255,255,0.1);overflow:hidden;">
+          <div style="height:100%;width:100%;transform-origin:left center;background:linear-gradient(90deg,#38bdf8,#f0b24d,#38bdf8);animation:dfxPrebootBar 2.2s cubic-bezier(0.22,1,0.36,1) forwards;"></div>
+        </div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/index.js"></script>
   </body>
