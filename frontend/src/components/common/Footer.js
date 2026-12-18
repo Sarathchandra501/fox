@@ -79,32 +79,32 @@ const Footer = () => {
               </h4>
               <ul className="space-y-2.5 text-sm">
                 <li>
-                  <Link to="/services#web-software-dev" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/web-software-dev" className="hover:text-[#e0a648] transition-colors">
                     Web &amp; Software Development
                   </Link>
                 </li>
                 <li>
-                  <Link to="/services#digital-marketing" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/digital-marketing" className="hover:text-[#e0a648] transition-colors">
                     Digital Marketing &amp; Growth
                   </Link>
                 </li>
                 <li>
-                  <Link to="/services#seo-visibility" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/seo-visibility" className="hover:text-[#e0a648] transition-colors">
                     SEO &amp; Search Visibility
                   </Link>
                 </li>
                 <li>
-                  <Link to="/services#social-media" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/social-media" className="hover:text-[#e0a648] transition-colors">
                     Social Media Management
                   </Link>
                 </li>
                 <li>
-                  <Link to="/services#branding-identity" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/branding-identity" className="hover:text-[#e0a648] transition-colors">
                     Branding &amp; Graphic Design
                   </Link>
                 </li>
                 <li>
-                  <Link to="/services#automation-integration" className="hover:text-[#e0a648] transition-colors">
+                  <Link to="/services/automation-integration" className="hover:text-[#e0a648] transition-colors">
                     Automation &amp; Integrations
                   </Link>
                 </li>

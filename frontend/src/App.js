@@ -13,6 +13,7 @@ import ErrorPageView from './components/common/ErrorPageView';
 import BreadcrumbNav from './components/common/BreadcrumbNav';
 import OfflineBanner from './components/common/OfflineBanner';
 import { initSearchConsoleMeta, trackPageView } from './utils/seoAnalytics';
+import { getServiceBySlug, getCourseBySlug } from './data/catalogData';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
 
 const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
@@ -202,15 +203,37 @@ function ScrollManager() {
   }, []);
 
   useEffect(() => {
-    const seo = ROUTE_SEO_META[pathname] || {
-      title: '404 Page Not Found | DIGIFOX NEO TECHNOLOGIES',
-      description: 'The requested page could not be found on DIGIFOX NEO TECHNOLOGIES.',
-      robots: 'noindex, nofollow'
-    };
+    let seo = ROUTE_SEO_META[pathname];
+    if (!seo && pathname.startsWith('/services/')) {
+      const svc = getServiceBySlug(pathname.replace('/services/', ''));
+      if (svc) {
+        seo = {
+          title: `${svc.title} | DIGIFOX NEO TECHNOLOGIES`,
+          description: svc.tagline,
+          robots: 'index, follow'
+        };
+      }
+    } else if (!seo && pathname.startsWith('/internships/')) {
+      const crs = getCourseBySlug(pathname.replace('/internships/', ''));
+      if (crs) {
+        seo = {
+          title: `${crs.title} (${crs.duration}) | DIGIFOX NEO TECHNOLOGIES`,
+          description: crs.description,
+          robots: 'index, follow'
+        };
+      }
+    }
+    if (!seo) {
+      seo = {
+        title: '404 Page Not Found | DIGIFOX NEO TECHNOLOGIES',
+        description: 'The requested page could not be found on DIGIFOX NEO TECHNOLOGIES.',
+        robots: 'noindex, nofollow'
+      };
+    }
     document.title = seo.title;
 
     const cleanPath = pathname === '/' ? '/' : pathname;
-    const canonicalHref = `https://digifoxneotech.online${cleanPath}`;
+    const canonicalHref = `https://www.digifoxneotech.online${cleanPath}`;
 
     const descTag = document.querySelector('meta[name="description"]');
     if (descTag) descTag.setAttribute('content', seo.description);
@@ -268,7 +291,9 @@ function AnimatedRoutes() {
           {/* Public Routes (landing/auth pages redirect to dedicated dashboard while signed in) */}
           <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/services/:slug" element={<ServicesPage />} />
           <Route path="/internships" element={<InternshipCatalogPage />} />
+          <Route path="/internships/:slug" element={<InternshipCatalogPage />} />
           <Route path="/mous" element={<MOUAccreditationPage />} />
           <Route path="/grievance" element={<GrievanceRedressalPage />} />
           <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Clock,
@@ -24,6 +24,7 @@ import { DEFAULT_COURSES, dedupeCourses } from '../../data/catalogData';
 import { MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const InternshipCatalogPage = () => {
+  const { slug } = useParams();
   const [internships, setInternships] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedTech, setSelectedTech] = useState('ALL');
@@ -65,12 +66,21 @@ const InternshipCatalogPage = () => {
     api.get('/internships/catalog')
       .then((res) => {
         const list = dedupeCourses(res.data?.data);
-        setInternships(list.length > 0 ? list : DEFAULT_COURSES);
+        const resolved = list.length > 0 ? list : DEFAULT_COURSES;
+        setInternships(resolved);
+        if (slug) {
+          const match = resolved.find((c) => c.slug === slug);
+          if (match) setOverviewProgram(match);
+        }
       })
       .catch(() => {
         setInternships(DEFAULT_COURSES);
+        if (slug) {
+          const match = DEFAULT_COURSES.find((c) => c.slug === slug);
+          if (match) setOverviewProgram(match);
+        }
       });
-  }, []);
+  }, [slug]);
 
   const filteredInternships = internships.filter((item) => {
     const matchesSearch =

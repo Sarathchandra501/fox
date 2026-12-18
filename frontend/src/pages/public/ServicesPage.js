@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   CheckCircle2,
@@ -15,9 +15,19 @@ import { DEFAULT_SERVICES, getServiceIcon } from '../../data/catalogData';
 import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const ServicesPage = () => {
+  const { slug } = useParams();
   const [services] = useState(DEFAULT_SERVICES);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [selectedService, setSelectedService] = useState('');
+
+  useEffect(() => {
+    if (!slug) return;
+    const timer = setTimeout(() => {
+      const el = document.getElementById(slug);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [slug]);
 
   const openEnquiry = (serviceTitle) => {
     setSelectedService(serviceTitle);

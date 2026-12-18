@@ -362,12 +362,12 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
 
         <div
           ref={stageRef}
+          aria-hidden="true"
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerEnd}
           onPointerCancel={handlePointerEnd}
           onLostPointerCapture={handlePointerEnd}
-          aria-label="Our Services Interactive 3D Rolodex Wheel"
           className="relative w-full h-[460px] sm:h-[520px] lg:h-[560px] overflow-visible cursor-grab active:cursor-grabbing select-none touch-pan-y"
         >
           {wheelCards.map(({ wheelIndex, svcIndex, service }) => (
@@ -416,7 +416,8 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
 
               <div className="pt-2 border-t border-white/10 flex items-center justify-between gap-2 shrink-0">
                 <Link
-                  to={`/services#${service.id}`}
+                  to={`/services/${service.id}`}
+                  tabIndex={-1}
                   className="text-[11px] font-semibold text-slate-200 hover:text-[#e0a648] inline-flex items-center gap-1 transition-colors"
                 >
                   <span>Details</span>
@@ -424,6 +425,7 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                 </Link>
                 <button
                   type="button"
+                  tabIndex={-1}
                   onClick={() => onEnquire && onEnquire(service.title)}
                   className="px-2.5 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-[11px] transition shadow-sm"
                 >

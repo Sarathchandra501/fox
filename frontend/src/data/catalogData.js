@@ -117,6 +117,7 @@ export const DEFAULT_SERVICES = [
 export const DEFAULT_COURSES = [
   {
     id: 1,
+    slug: 'enterprise-full-stack-java-cloud',
     title: 'Enterprise Full Stack Java & Cloud Development',
     technology: 'Java / Spring Boot / React',
     duration: '16 Weeks',
@@ -132,6 +133,7 @@ export const DEFAULT_COURSES = [
   },
   {
     id: 2,
+    slug: 'python-development-applied-ai-ml',
     title: 'Python Development & Applied AI/ML',
     technology: 'Python / Django / TensorFlow',
     duration: '12 Weeks',
@@ -147,6 +149,7 @@ export const DEFAULT_COURSES = [
   },
   {
     id: 3,
+    slug: 'mern-stack-modern-web-engineering',
     title: 'MERN Stack & Modern Web Engineering',
     technology: 'React.js / Node.js / Tailwind CSS',
     duration: '12 Weeks',
@@ -162,6 +165,7 @@ export const DEFAULT_COURSES = [
   },
   {
     id: 4,
+    slug: 'enterprise-automation-cloud-devops',
     title: 'Enterprise Automation & Cloud DevOps',
     technology: 'Docker / Kubernetes / Jenkins / AWS',
     duration: '16 Weeks',
@@ -180,6 +184,7 @@ export const DEFAULT_COURSES = [
   },
   {
     id: 5,
+    slug: 'forward-deployed-engineering-applied-ai',
     title: 'Forward Deployed Engineering & Applied AI',
     technology: 'Python / FastAPI / React / LangGraph / AWS',
     duration: '16 Weeks',
@@ -197,6 +202,18 @@ export const DEFAULT_COURSES = [
     }
   }
 ];
+
+export function getServiceBySlug(slug) {
+  if (!slug) return null;
+  const clean = String(slug).trim().toLowerCase();
+  return DEFAULT_SERVICES.find((s) => s.id.toLowerCase() === clean) || null;
+}
+
+export function getCourseBySlug(slug) {
+  if (!slug) return null;
+  const clean = String(slug).trim().toLowerCase();
+  return DEFAULT_COURSES.find((c) => (c.slug || '').toLowerCase() === clean) || null;
+}
 
 export function dedupeCourses(list) {
   if (!Array.isArray(list)) return [];

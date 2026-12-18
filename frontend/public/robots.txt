@@ -85,4 +85,4 @@ Disallow: /evaluator/
 Disallow: /admin/
 Disallow: /api/
 
-Sitemap: https://digifoxneotech.online/sitemap.xml
+Sitemap: https://www.digifoxneotech.online/sitemap.xml

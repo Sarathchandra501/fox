@@ -3,35 +3,36 @@
 > Enterprise Software Engineering, Digital Growth, Workflow Automation, and Applied Technical Training Centre based in Visakhapatnam, Andhra Pradesh, India.
 
 ## Canonical Overview
-- Official Website: https://digifoxneotech.online/
+- Official Website: https://www.digifoxneotech.online/
+- UDYAM Registration: UDYAM-KR-03-0189421
 - Location: Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India
 - Support Email: digifoxneotech@gmail.com
 - Support Phone: +91 7780376984 / +91 8919254335
 
 ## Commercial Services
-- [Our Services](https://digifoxneotech.online/services):
-  1. Website & Software Development (`web-software-dev`) — Full-stack web applications, internal portals, REST APIs, and cloud deployments.
-  2. Digital Marketing (`digital-marketing`) — Performance campaigns, analytics, and measurable lead generation.
-  3. SEO & Search Visibility (`seo-visibility`) — Technical SEO, schema markup, and organic search ranking optimization.
-  4. Social Media Management (`social-media`) — Brand storytelling, content calendars, and audience growth.
-  5. Branding & Graphic Design (`branding-identity`) — Visual identity systems, UI graphics, and brand guidelines.
-  6. Business Automation & Integration (`automation-integration`) — CRM pipelines, API orchestration, and repetitive workflow automation.
+- [Our Services](https://www.digifoxneotech.online/services):
+  1. [WEB & SOFTWARE DEVELOPMENT](https://www.digifoxneotech.online/services/web-software-dev) — Responsive websites, full-stack web applications, REST APIs, and cloud deployments (React.js, Java, Spring Boot, Python, Node.js, MySQL).
+  2. [DIGITAL MARKETING](https://www.digifoxneotech.online/services/digital-marketing) — Search and social media advertising, campaign management, audience targeting, and analytics.
+  3. [SEO & SEARCH VISIBILITY](https://www.digifoxneotech.online/services/seo-visibility) — Technical SEO audits, on-page optimization, keyword strategy, and organic search ranking tracking.
+  4. [Social Media Management](https://www.digifoxneotech.online/services/social-media) — Strategy, content creation, publishing, and performance reporting across Instagram, Facebook, and LinkedIn.
+  5. [Branding & Graphic Design](https://www.digifoxneotech.online/services/branding-identity) — Logo systems, visual identity, UI interface layouts, and brand guidelines (Figma, Adobe Creative Cloud).
+  6. [Business Automation & Integration](https://www.digifoxneotech.online/services/automation-integration) — Custom APIs, ETL/process automation, and third-party CRM/ERP integrations (Python, REST APIs, Apache Kafka, Docker).
 
 ## Technical Training & Cohorts
-- [Technical Training Catalog](https://digifoxneotech.online/internships):
-  - Enterprise Full Stack Java & Cloud Development (`DFX-CSE-INT-2026-01`, 16 Weeks)
-  - Python Development & Applied AI/ML (`DFX-CSE-INT-2026-02`, 12 Weeks)
-  - MERN Stack Enterprise Web Engineering (12 Weeks)
-  - Cloud Computing, DevOps & CI/CD Pipelines (12 Weeks)
-  - Front-End Development & UI Engineering (FDE) (12 Weeks)
-  - Includes instructor-led labs, daily Git-evidenced work logs, attendance tracking, mentor evaluation, and SHA-256 verifiable completion certificates.
+- [Technical Training Catalog](https://www.digifoxneotech.online/internships):
+  - [Enterprise Full Stack Java & Cloud Development](https://www.digifoxneotech.online/internships/enterprise-full-stack-java-cloud) (`DFX-CSE-INT-2026-01`, 16 Weeks, Intermediate — Java / Spring Boot / React)
+  - [Python Development & Applied AI/ML](https://www.digifoxneotech.online/internships/python-development-applied-ai-ml) (`DFX-CSE-INT-2026-02`, 12 Weeks, Intermediate — Python / Django / TensorFlow)
+  - [MERN Stack & Modern Web Engineering](https://www.digifoxneotech.online/internships/mern-stack-modern-web-engineering) (`DFX-CSE-INT-2026-03`, 12 Weeks, Foundation — React.js / Node.js / Tailwind CSS)
+  - [Enterprise Automation & Cloud DevOps](https://www.digifoxneotech.online/internships/enterprise-automation-cloud-devops) (`DFX-CSE-INT-2026-04`, 16 Weeks, Advanced — Docker / Kubernetes / Jenkins / AWS)
+  - [Forward Deployed Engineering & Applied AI](https://www.digifoxneotech.online/internships/forward-deployed-engineering-applied-ai) (`DFX-CSE-INT-2026-05`, 16 Weeks, Advanced — Python / FastAPI / React / LangGraph / AWS)
+  - Includes instructor-led labs, daily Git-evidenced work logs, 75%+ attendance tracking, mentor evaluation, and SHA-256 verifiable completion certificates.
 
 ## Institutional Partnerships & Compliance
-- [College MOUs & Partnerships](https://digifoxneotech.online/mous): Academic training collaborations and institutional evaluator consoles.
-- [Privacy Policy](https://digifoxneotech.online/privacy): Aligned with India's Digital Personal Data Protection (DPDP) Act 2023.
-- [Terms of Service](https://digifoxneotech.online/terms)
-- [Cookie Policy](https://digifoxneotech.online/cookies)
-- [Grievance Redressal](https://digifoxneotech.online/grievance)
+- [College MOUs & Partnerships](https://www.digifoxneotech.online/mous): Semester-aligned academic training collaborations and College Evaluator oversight.
+- [Privacy Policy](https://www.digifoxneotech.online/privacy): Aligned with India's Digital Personal Data Protection (DPDP) Act 2023.
+- [Terms of Service](https://www.digifoxneotech.online/terms)
+- [Cookie Policy](https://www.digifoxneotech.online/cookies)
+- [Grievance Redressal](https://www.digifoxneotech.online/grievance)
 
 ## Private Portals (Do Not Index)
 - Authenticated student, teacher, evaluator, and admin dashboards (`/login`, `/register`, `/student/`, `/teacher/`, `/evaluator/`, `/admin/`, `/api/`) require role-based authorization and are excluded from indexing.
