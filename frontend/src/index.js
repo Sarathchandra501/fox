@@ -9,4 +9,5 @@ root.render(
     <App />
   </React.StrictMode>
 );
+document.documentElement.classList.remove('dfx-boot');
 
