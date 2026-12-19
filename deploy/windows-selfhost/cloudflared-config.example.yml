@@ -1,0 +1,26 @@
+# ==============================================================================
+# DIGIFOX NEO TECHNOLOGIES — PERSISTENT CLOUDFLARE TUNNEL CONFIG TEMPLATE
+# Save to: C:\digifox-data\cloudflared\config.yml
+# DO NOT commit tunnel credentials JSON or tokens to GitHub.
+# ==============================================================================
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: C:\digifox-data\cloudflared\REPLACE_WITH_TUNNEL_UUID.json
+
+# Keep outbound connections resilient on home broadband
+retries: 5
+grace-period: 30s
+loglevel: warn
+logfile: C:\digifox-data\logs\cloudflared.log
+
+ingress:
+  - hostname: api.digifoxneotech.online
+    service: http://127.0.0.1:8080
+    originRequest:
+      connectTimeout: 10s
+      tcpKeepAlive: 30s
+      keepAliveConnections: 20
+      keepAliveTimeout: 60s
+      noHappyEyeballs: true
+  # Catch-all required by cloudflared
+  - service: http_status:404

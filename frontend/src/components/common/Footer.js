@@ -197,11 +197,19 @@ const Footer = () => {
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5">
-                <Mail className="w-4 h-4 text-[#C68A2B] shrink-0" />
-                <a href="mailto:digifoxneotech@gmail.com" className="hover:text-[#e0a648] transition-colors font-medium break-words min-w-0">
-                  digifoxneotech@gmail.com
-                </a>
+              <div className="flex items-start gap-2.5">
+                <Mail className="w-4 h-4 text-[#C68A2B] shrink-0 mt-0.5" />
+                <div className="flex flex-col gap-1 min-w-0">
+                  <a href="mailto:digifoxneotech@gmail.com" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
+                    digifoxneotech@gmail.com
+                  </a>
+                  <a href="mailto:himaswaroop@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
+                    himaswaroop@digifoxneotech.online
+                  </a>
+                  <a href="mailto:sarath@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
+                    sarath@digifoxneotech.online
+                  </a>
+                </div>
               </div>
             </div>
           </div>

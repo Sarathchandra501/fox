@@ -60,6 +60,10 @@ const {
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+const HOST = String(process.env.HOST || (IS_PRODUCTION ? '127.0.0.1' : '')).trim();
+const COOKIE_DOMAIN = String(process.env.DIGIFOX_COOKIE_DOMAIN || '').trim();
+const SHARP_WEBP_EFFORT = Math.min(6, Math.max(0, parseInt(process.env.SHARP_WEBP_EFFORT || '3', 10) || 3));
+const MAX_AUTH_SCRYPT_QUEUE = Math.max(8, parseInt(process.env.MAX_AUTH_SCRYPT_QUEUE || '32', 10) || 32);
 if (IS_PRODUCTION) {
   const prodSecret = String(process.env.JWT_SECRET || '').trim();
   if (!prodSecret || prodSecret.length < 32 || prodSecret === 'replace_with_32_byte_hex_secret') {
@@ -78,6 +82,8 @@ fs.mkdirSync(path.dirname(SQLITE_DB_PATH), { recursive: true });
 const stateDb = new DatabaseSync(SQLITE_DB_PATH);
 stateDb.exec('PRAGMA journal_mode = WAL;');
 stateDb.exec('PRAGMA busy_timeout = 5000;');
+stateDb.exec('PRAGMA synchronous = NORMAL;');
+stateDb.exec('PRAGMA foreign_keys = ON;');
 stateDb.exec(`
   CREATE TABLE IF NOT EXISTS portal_collections (
     key TEXT PRIMARY KEY,
@@ -196,8 +202,15 @@ const authStmts = {
   ),
   pruneExpiredSessions: stateDb.prepare('DELETE FROM auth_sessions WHERE expires_at < ?'),
   pruneExpiredDevices: stateDb.prepare('DELETE FROM trusted_devices WHERE expires_at < ?'),
-  pruneExpiredOtps: stateDb.prepare('DELETE FROM auth_otp_records WHERE expires_at < ?')
+  pruneExpiredOtps: stateDb.prepare('DELETE FROM auth_otp_records WHERE expires_at < ?'),
+  pruneOldSecurityEvents: stateDb.prepare('DELETE FROM auth_security_events WHERE created_at < ?')
 };
+
+function checkpointSqliteWal(mode = 'TRUNCATE') {
+  try {
+    stateDb.exec(`PRAGMA wal_checkpoint(${mode});`);
+  } catch (e) { }
+}
 
 function pruneExpiredAuthState() {
   try {
@@ -205,10 +218,12 @@ function pruneExpiredAuthState() {
     authStmts.pruneExpiredSessions.run(now - 7 * 24 * 60 * 60 * 1000);
     authStmts.pruneExpiredDevices.run(now);
     authStmts.pruneExpiredOtps.run(now);
+    authStmts.pruneOldSecurityEvents.run(now - 90 * 24 * 60 * 60 * 1000);
   } catch (e) { }
 }
 pruneExpiredAuthState();
 setInterval(pruneExpiredAuthState, 30 * 60 * 1000).unref();
+setInterval(() => checkpointSqliteWal('PASSIVE'), 6 * 60 * 60 * 1000).unref();
 
 const lastSavedCollectionJson = new Map();
 const upsertCollectionStmt = stateDb.prepare(
@@ -341,7 +356,7 @@ async function optimizeUploadedImage(buffer, originalFileName, originalMime) {
   try {
     const webpBuf = await sharp(buffer)
       .withMetadata()
-      .webp({ quality: 90, effort: 6 })
+      .webp({ quality: 90, effort: SHARP_WEBP_EFFORT })
       .toBuffer();
     if (webpBuf.length > 0 && webpBuf.length < buffer.length) {
       const stem = path.basename(base, ext);
@@ -423,7 +438,7 @@ function pruneExpiredRateBuckets(now = Date.now()) {
 setInterval(() => pruneExpiredRateBuckets(), 5 * 60 * 1000).unref();
 
 function isRateLimited(req, keyPrefix, maxHits = 30, windowMs = 60000) {
-  const ip = (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown').toString().split(',')[0].trim();
+  const ip = extractClientIp(req) || 'unknown';
   const key = `${keyPrefix}:${ip}`;
   const now = Date.now();
   const existing = rateBuckets.get(key);
@@ -443,12 +458,17 @@ function isRateLimited(req, keyPrefix, maxHits = 30, windowMs = 60000) {
 }
 
 // Bounded concurrency limiter for async scrypt password verification/hashing
-const MAX_CONCURRENT_AUTH_SCRYPT = 16;
+const MAX_CONCURRENT_AUTH_SCRYPT = Math.max(1, parseInt(process.env.MAX_CONCURRENT_AUTH_SCRYPT || '4', 10) || 4);
 let activeAuthScryptCount = 0;
 const authScryptWaiters = [];
 
 async function runBoundedAuthScrypt(task) {
   if (activeAuthScryptCount >= MAX_CONCURRENT_AUTH_SCRYPT) {
+    if (authScryptWaiters.length >= MAX_AUTH_SCRYPT_QUEUE) {
+      const busyErr = new Error('Authentication service is temporarily busy. Please try again shortly.');
+      busyErr.statusCode = 429;
+      throw busyErr;
+    }
     await new Promise((resolve) => authScryptWaiters.push(resolve));
   }
   activeAuthScryptCount += 1;
@@ -569,11 +589,23 @@ const TRUSTED_DEVICE_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 const SESSION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const CHALLENGE_TOKEN_TTL_MS = 10 * 60 * 1000;
 
+function isTrustedProxyRemote(req) {
+  const remote = String(req?.socket?.remoteAddress || '').trim();
+  return remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1';
+}
+
+function isHttpsRequest(req) {
+  return IS_PRODUCTION || (isTrustedProxyRemote(req) && req?.headers?.['x-forwarded-proto'] === 'https');
+}
+
 function extractClientIp(req) {
-  const raw = (req?.headers?.['x-forwarded-for'] || req?.socket?.remoteAddress || '127.0.0.1')
-    .toString()
-    .split(',')[0]
-    .trim();
+  const remote = String(req?.socket?.remoteAddress || '127.0.0.1').trim();
+  const raw = isTrustedProxyRemote(req)
+    ? (req?.headers?.['cf-connecting-ip'] || req?.headers?.['x-forwarded-for'] || remote)
+        .toString()
+        .split(',')[0]
+        .trim()
+    : remote;
   if (raw === '::1' || raw === '::ffff:127.0.0.1') return '127.0.0.1';
   if (raw.startsWith('::ffff:')) return raw.slice(7);
   return raw;
@@ -615,7 +647,7 @@ function parseCookies(req) {
 
 function buildTrustedDeviceCookieHeader(rawToken, req, userId = null) {
   const maxAge = Math.floor(TRUSTED_DEVICE_TTL_MS / 1000);
-  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  const isSecure = isHttpsRequest(req);
   const attrs = `Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isSecure ? '; Secure' : ''}`;
   const primary = `${TRUSTED_DEVICE_COOKIE}=${encodeURIComponent(rawToken)}; ${attrs}`;
   if (userId) {
@@ -625,7 +657,7 @@ function buildTrustedDeviceCookieHeader(rawToken, req, userId = null) {
 }
 
 function buildClearTrustedDeviceCookieHeader(req, userId = null) {
-  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  const isSecure = isHttpsRequest(req);
   const attrs = `Path=/; HttpOnly; SameSite=Lax; Max-Age=0${isSecure ? '; Secure' : ''}`;
   const primary = `${TRUSTED_DEVICE_COOKIE}=; ${attrs}`;
   if (userId) {
@@ -636,21 +668,23 @@ function buildClearTrustedDeviceCookieHeader(req, userId = null) {
 
 function buildSessionAuthCookies(jwtToken, req) {
   const maxAge = Math.floor(SESSION_TTL_MS / 1000);
-  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  const isSecure = isHttpsRequest(req);
   const secureAttr = isSecure ? '; Secure' : '';
+  const csrfDomainAttr = COOKIE_DOMAIN ? `; Domain=${COOKIE_DOMAIN}` : '';
   const csrfToken = crypto.randomBytes(24).toString('base64url');
   return [
     `${AUTH_SESSION_COOKIE}=${encodeURIComponent(jwtToken)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secureAttr}`,
-    `${CSRF_COOKIE}=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Lax; Max-Age=${maxAge}${secureAttr}`
+    `${CSRF_COOKIE}=${encodeURIComponent(csrfToken)}; Path=/; SameSite=Lax; Max-Age=${maxAge}${csrfDomainAttr}${secureAttr}`
   ];
 }
 
 function buildClearSessionAuthCookies(req) {
-  const isSecure = IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https';
+  const isSecure = isHttpsRequest(req);
   const secureAttr = isSecure ? '; Secure' : '';
+  const csrfDomainAttr = COOKIE_DOMAIN ? `; Domain=${COOKIE_DOMAIN}` : '';
   return [
     `${AUTH_SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secureAttr}`,
-    `${CSRF_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${secureAttr}`
+    `${CSRF_COOKIE}=; Path=/; SameSite=Lax; Max-Age=0${csrfDomainAttr}${secureAttr}`
   ];
 }
 
@@ -1656,13 +1690,17 @@ function getCorsHeaders(req) {
     headers['Access-Control-Allow-Credentials'] = 'true';
     headers['Access-Control-Max-Age'] = '3600';
   }
-  if (IS_PRODUCTION || req?.headers?.['x-forwarded-proto'] === 'https') {
+  if (isHttpsRequest(req)) {
     headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
   }
   if (req?.requestId) {
     headers['X-Request-Id'] = req.requestId;
   }
-  if ((req.url || '').startsWith('/api/v1/auth/')) {
+  if (
+    (req.url || '').startsWith('/api/v1/auth/') ||
+    Boolean(req?.headers?.authorization) ||
+    String(req?.headers?.cookie || '').includes(`${AUTH_SESSION_COOKIE}=`)
+  ) {
     headers['Cache-Control'] = 'no-store';
   }
   return headers;
@@ -1899,6 +1937,18 @@ const server = http.createServer((req, res) => {
   };
 
   if (isVideoUploadRoute || isNoteUploadRoute) {
+    const uploadUser = getCurrentUser(req);
+    if (!uploadUser) {
+      req.resume();
+      return sendJson(req, res, 401, false, 'Authentication required before uploading files.');
+    }
+    const allowedUploadRoles = isVideoUploadRoute
+      ? ['ROLE_ADMIN', 'ROLE_TEACHER']
+      : ['ROLE_ADMIN', 'ROLE_TEACHER', 'ROLE_EVALUATOR'];
+    if (!allowedUploadRoles.includes(uploadUser.role)) {
+      req.resume();
+      return sendJson(req, res, 403, false, 'You do not have permission to upload files to this endpoint.');
+    }
     const targetDir = isVideoUploadRoute ? VIDEO_UPLOAD_DIR : NOTE_UPLOAD_DIR;
     const diskCheck = checkDiskSpace(targetDir, getMinFreeDiskBytes());
     if (!diskCheck.ok) {
@@ -4481,7 +4531,7 @@ const server = http.createServer((req, res) => {
           fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
           const safeBase = path.basename(processed.originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'syllabus';
           const storedFileName = `exam-syllabus-${courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
-          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
+          await fs.promises.writeFile(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
           syllabusMeta = {
             syllabusFileName: storedFileName,
             syllabusOriginalFileName: processed.originalFileName,
@@ -4596,7 +4646,7 @@ const server = http.createServer((req, res) => {
           fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
           const safeBase = path.basename(processed.originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'syllabus';
           const storedFileName = `exam-syllabus-${exam.courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
-          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
+          await fs.promises.writeFile(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
           exam.syllabusFileName = storedFileName;
           exam.syllabusOriginalFileName = processed.originalFileName;
           exam.syllabusMimeType = processed.mimeType;
@@ -4804,7 +4854,7 @@ const server = http.createServer((req, res) => {
           fs.mkdirSync(NOTE_UPLOAD_DIR, { recursive: true });
           const safeBase = path.basename(processed.originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) || 'note';
           const storedFileName = `note-${note.courseId}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}-${safeBase}${ext}`;
-          fs.writeFileSync(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
+          await fs.promises.writeFile(path.join(NOTE_UPLOAD_DIR, storedFileName), processed.buffer);
           note.sourceType = 'UPLOAD';
           note.fileName = storedFileName;
           note.originalFileName = processed.originalFileName;
@@ -5178,7 +5228,7 @@ const server = http.createServer((req, res) => {
       }
 
       const ext = (path.extname(originalFileName) || '.mp4').toLowerCase();
-      if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) && !mimeType.startsWith('video/')) {
+      if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) || !mimeType.startsWith('video/')) {
         if (stagedSourcePath && fs.existsSync(stagedSourcePath)) {
           try { fs.unlinkSync(stagedSourcePath); } catch (e) {}
         }
@@ -5306,7 +5356,7 @@ const server = http.createServer((req, res) => {
           const origName = path.basename(uploadedVideo.filename || 'lecture.mp4');
           const ext = (path.extname(origName) || '.mp4').toLowerCase();
           const mimeType = (uploadedVideo.contentType || 'video/mp4').split(';')[0].trim().toLowerCase();
-          if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) && !mimeType.startsWith('video/')) {
+          if (!ALLOWED_VIDEO_EXTENSIONS.has(ext) || !mimeType.startsWith('video/')) {
             try { if (fs.existsSync(uploadedVideo.stagedPath)) fs.unlinkSync(uploadedVideo.stagedPath); } catch (e) {}
             return sendJson(req, res, 400, false, 'Unsupported file type. Please upload MP4, WebM, MOV, OGG, or MKV video files.');
           }
@@ -6502,6 +6552,7 @@ function gracefulShutdown(signal, exitCode = 0) {
 
   server.close(() => {
     try { closeMailer(); } catch {}
+    try { checkpointSqliteWal('TRUNCATE'); } catch {}
     try { stateDb.close(); } catch {}
     clearTimeout(forceTimer);
     logger.info('server_shutdown_complete', { signal });
@@ -6522,7 +6573,7 @@ process.on('uncaughtException', (err) => {
 server.on('error', (err) => {
   if (err.code === 'EADDRINUSE') {
     console.error(`\x1b[31m[BACKEND ERROR] Port ${PORT} is already in use by another running service.\x1b[0m`);
-    console.error(`\x1b[33mTo release port ${PORT}, terminate existing node/java processes or run: Stop-Process -Id (Get-NetTCPConnection -LocalPort ${PORT}).OwningProcess -Force\x1b[0m`);
+    console.error(`\x1b[33mTo release port ${PORT}, terminate existing node processes or run: Stop-Process -Id (Get-NetTCPConnection -LocalPort ${PORT}).OwningProcess -Force\x1b[0m`);
   } else {
     console.error(`[BACKEND ERROR]`, err.message);
   }
@@ -6530,13 +6581,19 @@ server.on('error', (err) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, () => {
+  const onListen = () => {
+    const hostLabel = HOST || 'all interfaces';
     console.log(`==================================================================`);
-    console.log(`  DIGIFOX NEO TECHNOLOGIES - API GATEWAY RUNNING ON PORT ${PORT} `);
+    console.log(`  DIGIFOX NEO TECHNOLOGIES - API GATEWAY RUNNING ON ${hostLabel}:${PORT} `);
     console.log(`  SMTP Configured: ${SMTP_CONFIG.configured ? `Yes (${SMTP_CONFIG.user})` : 'No (set backend/.env)'}`);
-    console.log(`  Health Check: http://localhost:${PORT}/api/v1/health`);
+    console.log(`  Health Check: http://${HOST || 'localhost'}:${PORT}/api/v1/health`);
     console.log(`==================================================================`);
-  });
+  };
+  if (HOST) {
+    server.listen(PORT, HOST, onListen);
+  } else {
+    server.listen(PORT, onListen);
+  }
 }
 
 module.exports = { server };

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WinSW v2/v3 Service Configuration for DIGIFOX Node.js API
+  Place alongside winsw.exe renamed to digifox-api.exe in C:\digifox-data\service\
+  Install:   digifox-api.exe install
+  Start:     digifox-api.exe start
+  Stop:      digifox-api.exe stop
+  Uninstall: digifox-api.exe uninstall
+-->
+<service>
+  <id>digifox-api</id>
+  <name>DIGIFOX NEO API Backend</name>
+  <description>DIGIFOX Node.js + SQLite API backend bound to 127.0.0.1:8080 behind Cloudflare Tunnel.</description>
+
+  <executable>C:\Program Files\nodejs\node.exe</executable>
+  <arguments>--no-warnings=ExperimentalWarning "C:\digifox-app\fox-clean\backend\dev-server.js"</arguments>
+  <workingdirectory>C:\digifox-app\fox-clean\backend</workingdirectory>
+
+  <!-- Start automatically after Windows reboot -->
+  <startmode>Automatic</startmode>
+  <delayedAutoStart>true</delayedAutoStart>
+
+  <!-- Graceful shutdown: allow SQLite WAL persistence before hard stop -->
+  <stoptimeout>15 sec</stoptimeout>
+  <stopparentprocessfirst>true</stopparentprocessfirst>
+
+  <!-- Crash recovery -->
+  <onfailure action="restart" delay="10 sec"/>
+  <onfailure action="restart" delay="30 sec"/>
+  <onfailure action="restart" delay="60 sec"/>
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- Log rotation (prevents unbounded SSD usage on 240 GB drive) -->
+  <logpath>C:\digifox-data\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>7</keepFiles>
+  </log>
+
+  <!-- Load production env vars (values must be synced from C:\digifox-data\config\.env via wrapper or WinSW env) -->
+  <env name="NODE_ENV" value="production"/>
+  <env name="HOST" value="127.0.0.1"/>
+  <env name="PORT" value="8080"/>
+</service>

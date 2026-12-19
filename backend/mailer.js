@@ -87,7 +87,7 @@ function sendViaSmtp({ host, port, secure, user, pass, from, fromLabel, to, repl
 
 async function deliverEmail({ to, fromLabel, replyTo, subject, textBody, fallbackStatus }) {
   const smtpHost = process.env.SMTP_HOST;
-  const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
+  const smtpPort = parseInt(process.env.SMTP_PORT || '587', 10);
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
   const mailFrom = process.env.MAIL_FROM || smtpUser || 'noreply@digifoxneo.com';
@@ -932,7 +932,10 @@ async function sendProvisionedCredentialsEmail({
   const roleLabel = formatRoleDisplay(role);
   const displayName = name || 'Portal Member';
   const org = organizationOrCollege || 'DIGIFOX NEO TECHNOLOGIES';
-  const portalUrl = (process.env.DIGIFOX_PORTAL_URL || 'http://localhost:5173/login').trim();
+  const defaultPortalUrl = process.env.NODE_ENV === 'production'
+    ? 'https://www.digifoxneotech.online/login'
+    : 'http://localhost:5173/login';
+  const portalUrl = (process.env.DIGIFOX_PORTAL_URL || defaultPortalUrl).trim();
   const isEvaluator = role === 'ROLE_EVALUATOR';
   const coursesList = Array.isArray(assignedCourseTitles) && assignedCourseTitles.length > 0
     ? assignedCourseTitles.join(', ')

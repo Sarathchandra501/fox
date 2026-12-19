@@ -104,23 +104,29 @@ const ContactUsModal = ({
                 </div>
               </div>
 
-              {/* Email */}
-              <a
-                href="mailto:digifoxneotech@gmail.com"
-                className="bg-[#041221]/75 rounded-2xl border border-white/10 hover:border-[#C68A2B]/60 p-4 flex items-center gap-3.5 shadow-sm transition group"
-              >
-                <div className="w-10 h-10 rounded-xl bg-[#C68A2B]/15 border border-[#C68A2B]/30 text-[#C68A2B] flex items-center justify-center shrink-0">
-                  <Mail className="w-5 h-5" />
+              {/* Email Addresses */}
+              <div className="bg-[#041221]/75 rounded-2xl border border-white/10 p-4 shadow-sm space-y-3">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  <Mail className="w-4 h-4 text-[#C68A2B]" />
+                  <span>Email Addresses</span>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                    Email Address
-                  </div>
-                  <div className="text-xs sm:text-sm font-bold font-mono text-[#e0a648] group-hover:text-white break-words min-w-0 mt-0.5 transition">
-                    digifoxneotech@gmail.com
-                  </div>
+                <div className="flex flex-col gap-2">
+                  {[
+                    'digifoxneotech@gmail.com',
+                    'himaswaroop@digifoxneotech.online',
+                    'sarath@digifoxneotech.online'
+                  ].map((addr) => (
+                    <a
+                      key={addr}
+                      href={`mailto:${addr}`}
+                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-[#C68A2B] hover:text-slate-950 border border-white/15 text-xs sm:text-sm font-bold font-mono text-[#e0a648] transition group"
+                    >
+                      <span className="break-all min-w-0">{addr}</span>
+                      <Mail className="w-3.5 h-3.5 shrink-0" />
+                    </a>
+                  ))}
                 </div>
-              </a>
+              </div>
             </div>
 
             {/* Actions (Pinned Footer) */}

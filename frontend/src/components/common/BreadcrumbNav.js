@@ -13,7 +13,7 @@ const PUBLIC_BREADCRUMB_MAP = {
   '/cookies': [{ label: 'Cookie Policy', to: '/cookies' }]
 };
 
-const SITE_ORIGIN = 'https://digifoxneotech.online';
+const SITE_ORIGIN = 'https://www.digifoxneotech.online';
 const SCHEMA_SCRIPT_ID = 'digifox-breadcrumb-ld';
 
 const BreadcrumbNav = () => {
