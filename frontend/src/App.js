@@ -382,7 +382,13 @@ function markIntroSeenInSession() {
 function AppShell() {
   const { featureLock } = useAuth();
   const isIsolatedModule = Boolean(featureLock);
-  const [introSkipped] = React.useState(hasSeenIntroInSession);
+  const [introSkipped] = React.useState(() => {
+    const skipped = hasSeenIntroInSession();
+    if (typeof window !== 'undefined') {
+      window.__DIGIFOX_INTRO_ACTIVE__ = !skipped;
+    }
+    return skipped;
+  });
   const [introComplete, setIntroComplete] = React.useState(introSkipped);
   const [revealShell, setRevealShell] = React.useState(true);
 

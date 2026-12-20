@@ -107,7 +107,32 @@ const HowWeWork3DCarousel = ({
   }, [count, isPaused, autoPlayMs, isSectionActive, advanceCard]);
 
   // Interactive WebGL 3D backdrop synced with card swaps
+  const [nearViewport, setNearViewport] = useState(
+    () => typeof IntersectionObserver === 'undefined'
+  );
+
   useEffect(() => {
+    if (nearViewport) return undefined;
+    const host = canvasHostRef.current;
+    if (!host || typeof IntersectionObserver === 'undefined') {
+      setNearViewport(true);
+      return undefined;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setNearViewport(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px' }
+    );
+    io.observe(host);
+    return () => io.disconnect();
+  }, [nearViewport]);
+
+  useEffect(() => {
+    if (!nearViewport) return undefined;
     const host = canvasHostRef.current;
     if (!host) return undefined;
 
@@ -274,7 +299,7 @@ const HowWeWork3DCarousel = ({
     } catch (e) {
       return undefined;
     }
-  }, []);
+  }, [nearViewport]);
 
   if (!activePillar) return null;
 
@@ -395,9 +420,9 @@ const HowWeWork3DCarousel = ({
               <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">
                 ← Previous • {pillars[prevIdx]?.number}
               </span>
-              <h4 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
+              <h3 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
                 {pillars[prevIdx]?.title}
-              </h4>
+              </h3>
               <p className="text-xs text-slate-400 line-clamp-3 break-words">
                 {pillars[prevIdx]?.description}
               </p>
@@ -510,9 +535,9 @@ const HowWeWork3DCarousel = ({
               <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">
                 Next • {pillars[nextIdx]?.number} →
               </span>
-              <h4 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
+              <h3 className="text-sm font-bold text-white leading-snug line-clamp-2 break-words">
                 {pillars[nextIdx]?.title}
-              </h4>
+              </h3>
               <p className="text-xs text-slate-400 line-clamp-3 break-words">
                 {pillars[nextIdx]?.description}
               </p>

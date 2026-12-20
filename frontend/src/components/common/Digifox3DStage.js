@@ -11,12 +11,17 @@ const Digifox3DStage = () => {
     if (!container) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const isLowCore =
+      typeof navigator !== 'undefined' &&
+      typeof navigator.hardwareConcurrency === 'number' &&
+      navigator.hardwareConcurrency > 0 &&
+      navigator.hardwareConcurrency <= 4;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        antialias: !isLowCore,
         alpha: true,
-        powerPreference: 'high-performance',
+        powerPreference: isLowCore ? 'default' : 'high-performance',
         stencil: false
       });
     } catch {
@@ -24,7 +29,7 @@ const Digifox3DStage = () => {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isLowCore ? 1 : 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -41,21 +46,13 @@ const Digifox3DStage = () => {
     );
     camera.position.set(0, 0.15, 7.4);
 
-    // Crisp Studio Rim & Key Lighting
-    const ambient = new THREE.AmbientLight(0xdbeafe, 0.85);
-    scene.add(ambient);
+    // Lightweight 2-light Studio Rim & Key Lighting (cyan hemisphere + gold directional)
+    const hemiLight = new THREE.HemisphereLight(0x38bdf8, 0x0b2a47, 1.55);
+    scene.add(hemiLight);
 
-    const cyanKey = new THREE.PointLight(0x38bdf8, 56, 28, 1.35);
-    cyanKey.position.set(4.5, 3.8, 5.4);
-    scene.add(cyanKey);
-
-    const goldRim = new THREE.PointLight(0xc68a2b, 48, 28, 1.35);
-    goldRim.position.set(-4.6, -2.4, 4.6);
-    scene.add(goldRim);
-
-    const topDir = new THREE.DirectionalLight(0xffffff, 1.65);
-    topDir.position.set(0.5, 7, 5);
-    scene.add(topDir);
+    const keyDir = new THREE.DirectionalLight(0xe0a648, 2.1);
+    keyDir.position.set(-4.2, 5.2, 5.0);
+    scene.add(keyDir);
 
     const geometries = [];
     const materials = [];
@@ -353,8 +350,8 @@ const Digifox3DStage = () => {
       foxGroup.rotation.x = THREE.MathUtils.lerp(foxGroup.rotation.x, targetRotX, rotLerp);
       foxGroup.position.y = Math.sin(t * 1.2) * 0.12;
 
-      goldRim.intensity = THREE.MathUtils.lerp(goldRim.intensity, 48 + tapPulse * 14, lightLerp);
-      cyanKey.intensity = THREE.MathUtils.lerp(cyanKey.intensity, 60 + tapPulse * 18, lightLerp);
+      keyDir.intensity = THREE.MathUtils.lerp(keyDir.intensity, 2.1 + tapPulse * 0.9, lightLerp);
+      hemiLight.intensity = THREE.MathUtils.lerp(hemiLight.intensity, 1.55 + tapPulse * 0.45, lightLerp);
 
       slabs.forEach((s) => {
         const target = s.layout.software;
