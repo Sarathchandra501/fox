@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
+import { isSoftwareWebGL } from '../../utils/webglCapability';
 
 const Digifox3DStage = () => {
   const containerRef = useRef(null);
@@ -11,6 +12,10 @@ const Digifox3DStage = () => {
     if (!container) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isSoftwareWebGL()) {
+      setWebglReady(false);
+      return;
+    }
     const isLowCore =
       typeof navigator !== 'undefined' &&
       typeof navigator.hardwareConcurrency === 'number' &&

@@ -411,6 +411,18 @@ function AppShell() {
     }
   }, [introSkipped, introComplete]);
 
+  const [ambientReady, setAmbientReady] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!introComplete || ambientReady) return undefined;
+    if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(() => setAmbientReady(true), { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(() => setAmbientReady(true), 800);
+    return () => clearTimeout(timer);
+  }, [introComplete, ambientReady]);
+
   return (
     <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
       {!introSkipped && !introComplete && (
@@ -421,7 +433,7 @@ function AppShell() {
           />
         </Suspense>
       )}
-      {introComplete && (
+      {ambientReady && (
         <Suspense fallback={null}>
           <Ambient3DBackground />
         </Suspense>

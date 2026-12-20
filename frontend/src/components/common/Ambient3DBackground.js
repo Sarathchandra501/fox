@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
+import { isSoftwareWebGL } from '../../utils/webglCapability';
 
 function createGlowSpriteTexture() {
   const size = 64;
@@ -42,6 +43,10 @@ const Ambient3DBackground = () => {
     if (!container) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (isSoftwareWebGL()) {
+      setWebglActive(false);
+      return;
+    }
 
     let renderer;
     try {
