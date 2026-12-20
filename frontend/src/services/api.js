@@ -90,6 +90,21 @@ api.interceptors.response.use(
   },
   (error) => {
     const status = error.response?.status;
+    const contentType = String(error.response?.headers?.['content-type'] || '').toLowerCase();
+    const rawData = typeof error.response?.data === 'string' ? error.response.data.trim() : '';
+    const isHtmlErrorBody =
+      contentType.includes('text/html') ||
+      rawData.startsWith('<!doctype') ||
+      rawData.startsWith('<!DOCTYPE') ||
+      rawData.startsWith('<html');
+    if (status === 404 && isHtmlErrorBody && error.config?.responseType !== 'blob') {
+      error.code = 'BACKEND_UNAVAILABLE';
+      error.response.data = {
+        success: false,
+        message: 'Backend API service is currently unavailable. Please ensure the API server is connected.'
+      };
+      return Promise.reject(error);
+    }
     const msg = String(error.response?.data?.message || '');
     const isAccountBlocked = status === 403 && /account is (suspended|disabled)|account activation pending/i.test(msg);
     if (status === 401 || isAccountBlocked) {

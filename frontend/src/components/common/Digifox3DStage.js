@@ -24,7 +24,7 @@ const Digifox3DStage = () => {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(container.clientWidth, Math.max(container.clientHeight, 1));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -84,13 +84,12 @@ const Digifox3DStage = () => {
     const slabGeo = trackGeo(new THREE.BoxGeometry(1.18, 0.74, 0.045));
     const slabEdgeGeo = trackGeo(new THREE.EdgesGeometry(slabGeo));
     const slabMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x1e3a5f,
-        metalness: 0.4,
-        roughness: 0.16,
+        metalness: 0.45,
+        roughness: 0.14,
         transparent: true,
-        opacity: 0.58,
-        clearcoat: 1
+        opacity: 0.58
       })
     );
     const slabEdgeMat = trackMat(
@@ -203,13 +202,20 @@ const Digifox3DStage = () => {
     let velX = 0;
     let tapPulse = 0;
 
+    let cachedRect = null;
+    const refreshCachedRect = () => {
+      cachedRect = container.getBoundingClientRect();
+    };
     const updateNormalizedCoords = (clientX, clientY) => {
-      const rect = container.getBoundingClientRect();
+      const rect = cachedRect || container.getBoundingClientRect();
+      cachedRect = rect;
       if (rect.width > 0 && rect.height > 0) {
         pointerX = THREE.MathUtils.clamp(((clientX - rect.left) / rect.width) * 2 - 1, -1, 1);
         pointerY = THREE.MathUtils.clamp(((clientY - rect.top) / rect.height) * 2 - 1, -1, 1);
       }
     };
+    container.addEventListener('pointerenter', refreshCachedRect, { passive: true });
+    window.addEventListener('resize', refreshCachedRect, { passive: true });
 
     const onPointerMove = (e) => {
       if (isDragging && (activePointerId === null || e.pointerId === activePointerId)) {
@@ -376,7 +382,6 @@ const Digifox3DStage = () => {
       ring1.rotation.z = t * 0.42;
       ring1.rotation.x = Math.PI * 0.36 + Math.sin(t * 0.35) * 0.16;
       ring1.rotation.y = Math.PI * 0.15 + pointerX * 0.22;
-      ring2.rotation.z = -t * 0.32;
       ring2.rotation.y = -Math.PI * 0.24 + Math.cos(t * 0.28) * 0.18;
       ring2.rotation.x = -Math.PI * 0.34 + pointerY * 0.16;
       ring2.rotation.z = -t * 0.2;
@@ -400,6 +405,8 @@ const Digifox3DStage = () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
       visObserver.disconnect();
       resizeObserver.disconnect();
+      container.removeEventListener('pointerenter', refreshCachedRect);
+      window.removeEventListener('resize', refreshCachedRect);
       container.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerEnd);
@@ -422,7 +429,10 @@ const Digifox3DStage = () => {
     return (
       <div className="w-full h-full flex items-center justify-center bg-transparent p-8">
         <img
-          src="/digifox-icon.jpg"
+          src="/digifox-icon-320.webp"
+          width="160"
+          height="160"
+          decoding="async"
           alt="DigiFox 3D Crest"
           className="w-36 h-36 sm:w-40 sm:h-40 rounded-full object-cover border-2 border-[#38bdf8]/60 shadow-2xl"
         />

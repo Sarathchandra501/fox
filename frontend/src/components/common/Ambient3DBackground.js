@@ -48,7 +48,8 @@ const Ambient3DBackground = () => {
       renderer = new THREE.WebGLRenderer({
         antialias: true,
         alpha: true,
-        powerPreference: 'high-performance'
+        powerPreference: 'high-performance',
+        stencil: false
       });
     } catch {
       setWebglActive(false);
@@ -112,6 +113,8 @@ const Ambient3DBackground = () => {
     const wavePositions = new Float32Array(waveCount * 3);
     const waveColors = new Float32Array(waveCount * 3);
     const baseXZ = [];
+    const sinX = new Float32Array(cols);
+    const cosZ = new Float32Array(rows);
 
     const colCyan = new THREE.Color(0x38bdf8);
     const colGold = new THREE.Color(0xfbbf24);
@@ -232,11 +235,10 @@ const Ambient3DBackground = () => {
     ];
 
     const solidMat = trackMat(
-      new THREE.MeshPhysicalMaterial({
+      new THREE.MeshStandardMaterial({
         color: 0x0b2a47,
-        metalness: 0.75,
-        roughness: 0.18,
-        clearcoat: 0.9,
+        metalness: 0.78,
+        roughness: 0.16,
         transparent: true,
         opacity: 0.68,
         flatShading: true
@@ -292,13 +294,17 @@ const Ambient3DBackground = () => {
       }
     };
 
+    let cachedMaxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    const refreshMaxScroll = () => {
+      cachedMaxScroll = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+    };
+    window.addEventListener('resize', refreshMaxScroll, { passive: true });
     const onScroll = () => {
       if (document.body.dataset.modalOpen === 'true') return;
       const y = window.scrollY;
       scrollVel = THREE.MathUtils.clamp((y - lastScrollY) * 0.005, -0.45, 0.45);
       lastScrollY = y;
-      const max = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
-      scrollFactor = y / max;
+      scrollFactor = y / cachedMaxScroll;
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -448,24 +454,31 @@ const Ambient3DBackground = () => {
       }
 
       // Interactive pointer-reactive wave + harmonic ripple
+      // Precompute 1D trig tables (48 + 28 = 76 calls vs 2,688 calls/frame — mathematically identical)
       if (!reducedMotion) {
         const posAttr = waveGeo.attributes.position;
         const arr = posAttr.array;
+        const phaseX = t * 1.25;
+        const phaseZ = t * 1.0;
+        for (let ix = 0; ix < cols; ix++) sinX[ix] = Math.sin(ix * 0.26 + phaseX) * 0.45;
+        for (let iz = 0; iz < rows; iz++) cosZ[iz] = Math.cos(iz * 0.32 + phaseZ) * 0.38;
+
+        const hasRipple = pointerPulse >= 0.005;
         const cursorWorldX = smoothPtrX * 10.5;
         const cursorWorldZ = smoothPtrY * 6.5 - 2.4;
+        const rippleScale = 0.72 * pointerPulse;
+        const ripplePhase = t * 4.2;
 
         for (let i = 0; i < baseXZ.length; i++) {
           const { x, z, ix, iz } = baseXZ[i];
-          const dx = x - cursorWorldX;
-          const dz = z - cursorWorldZ;
-          const dist = Math.sqrt(dx * dx + dz * dz);
-          const cursorRipple = Math.exp(-dist * 0.28) * Math.sin(dist * 1.4 - t * 4.2) * 0.72 * pointerPulse;
-
-          const waveY =
-            Math.sin(ix * 0.26 + t * 1.25) * 0.45 +
-            Math.cos(iz * 0.32 + t * 1.0) * 0.38 +
-            cursorRipple;
-          arr[i * 3 + 1] = -2.35 + waveY;
+          let cursorRipple = 0;
+          if (hasRipple) {
+            const dx = x - cursorWorldX;
+            const dz = z - cursorWorldZ;
+            const dist = Math.sqrt(dx * dx + dz * dz);
+            cursorRipple = Math.exp(-dist * 0.28) * Math.sin(dist * 1.4 - ripplePhase) * rippleScale;
+          }
+          arr[i * 3 + 1] = -2.35 + sinX[ix] + cosZ[iz] + cursorRipple;
         }
         posAttr.needsUpdate = true;
       }
@@ -521,6 +534,7 @@ const Ambient3DBackground = () => {
       window.removeEventListener('pointerdown', onPointerMove);
       window.removeEventListener('touchstart', onTouchMove);
       window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('resize', refreshMaxScroll);
       window.removeEventListener('scroll', onScroll);
       renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
       geometries.forEach((g) => g.dispose());

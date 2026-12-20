@@ -32,12 +32,10 @@ export function createSculptedFoxCore(trackGeo, trackMat) {
   const foxGroup = new THREE.Group();
 
   const shellMat = trackMat(
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       color: 0x0a2540,
-      metalness: 0.78,
-      roughness: 0.2,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.12,
+      metalness: 0.82,
+      roughness: 0.18,
       flatShading: true
     })
   );

@@ -469,9 +469,10 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                 <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                   <Link
                     to={`/services#${activeService.id}`}
+                    aria-label={`Explore ${activeService.title}`}
                     className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition"
                   >
-                    <span>Learn More</span>
+                    <span>Explore {activeService.title}</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <button

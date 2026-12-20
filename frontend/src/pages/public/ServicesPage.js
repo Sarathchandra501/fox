@@ -128,9 +128,9 @@ const ServicesPage = () => {
                     </p>
 
                     <div className="pt-1 space-y-2.5">
-                      <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                      <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
                         {service.techLabel || 'Technologies'}
-                      </h4>
+                      </h3>
                       {service.technologiesSummary && (
                         <p className="text-xs text-slate-300 leading-relaxed">
                           {service.technologiesSummary}
@@ -151,10 +151,10 @@ const ServicesPage = () => {
 
                   {/* Right 7 cols: Key/Core Services & Action */}
                   <div className="lg:col-span-7 bg-[#041221]/70 rounded-xl p-5 sm:p-6 border border-white/[0.06] space-y-4">
-                    <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
                       <Layers className="w-4 h-4 text-[#C68A2B]" />
                       <span>{service.featureHeading || 'Key Services'}</span>
-                    </h4>
+                    </h3>
 
                     <ul className="space-y-2.5">
                       {service.features?.map((feat, i) => (

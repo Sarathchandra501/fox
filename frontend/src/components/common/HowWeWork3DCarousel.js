@@ -29,14 +29,17 @@ const HowWeWork3DCarousel = ({
   const tiltY = useTransform(smoothX, [0, 100], [-8, 8]);
   const interactiveGradient = useMotionTemplate`radial-gradient(540px circle at ${smoothX}% ${smoothY}%, rgba(198,138,43,0.24), rgba(56,189,248,0.13) 42%, transparent 74%)`;
 
+  const cachedRectRef = useRef(null);
   const handlePointerMove = (e) => {
-    const rect = stageContainerRef.current?.getBoundingClientRect();
+    const rect = cachedRectRef.current || stageContainerRef.current?.getBoundingClientRect();
+    cachedRectRef.current = rect;
     if (!rect || rect.width === 0 || rect.height === 0) return;
     pointerX.set(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)));
     pointerY.set(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)));
   };
 
   const handlePointerLeave = () => {
+    cachedRectRef.current = null;
     pointerX.set(50);
     pointerY.set(50);
   };
@@ -386,7 +389,7 @@ const HowWeWork3DCarousel = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_ELASTIC}
             style={{ transform: 'rotateY(18deg) scale(0.92)' }}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
+            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/92 border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
           >
             <div className="space-y-2 min-h-0 overflow-hidden">
               <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">
@@ -423,7 +426,7 @@ const HowWeWork3DCarousel = ({
                   else if (info.offset.x > 50) stepCard(-1);
                 }}
                 style={{ transformStyle: 'preserve-3d' }}
-                className="relative overflow-hidden touch-pan-y bg-gradient-to-br from-[#0a233c]/95 via-[#081e34]/95 to-[#041221]/95 backdrop-blur-xl rounded-2xl p-6 sm:p-8 border border-[#C68A2B]/45 shadow-2xl shadow-black/45 flex flex-col justify-between min-h-[320px]"
+                className="relative overflow-hidden touch-pan-y bg-gradient-to-br from-[#0a233c]/95 via-[#081e34]/95 to-[#041221]/95 rounded-2xl p-6 sm:p-8 border border-[#C68A2B]/45 shadow-2xl shadow-black/45 flex flex-col justify-between min-h-[320px]"
               >
                 <div className="pointer-events-none absolute -right-12 -top-12 w-40 h-40 rounded-full bg-[#C68A2B]/12 blur-2xl" />
                 <div className="relative z-10 space-y-4 min-w-0">
@@ -501,7 +504,7 @@ const HowWeWork3DCarousel = ({
             whileTap={{ scale: 0.94 }}
             transition={SPRING_ELASTIC}
             style={{ transform: 'rotateY(-18deg) scale(0.92)' }}
-            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/80 backdrop-blur-md border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
+            className="hidden lg:flex lg:col-span-3 flex-col justify-between text-left h-[280px] rounded-2xl p-5 bg-[#07192c]/92 border border-white/10 hover:border-[#C68A2B]/40 opacity-65 hover:opacity-95 transition-opacity shadow-xl cursor-pointer overflow-hidden"
           >
             <div className="space-y-2 min-h-0 overflow-hidden">
               <span className="text-[11px] font-mono font-bold text-[#e0a648] block truncate">

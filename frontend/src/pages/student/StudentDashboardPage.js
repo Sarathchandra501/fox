@@ -1387,7 +1387,9 @@ const StudentDashboardPage = () => {
                         <div className="bg-[#041221] -mx-6 -mt-6 px-6 py-4 border-b-2 border-[#C68A2B] flex flex-wrap items-center justify-between gap-3">
                           <div className="flex items-center gap-3">
                             <img
-                              src="/digifox-icon.jpg"
+                              src="/digifox-icon-80.webp"
+                              width="40"
+                              height="40"
                               alt="DIGIFOX NEO TECHNOLOGIES official certificate crest"
                               loading="lazy"
                               decoding="async"

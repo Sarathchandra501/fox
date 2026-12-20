@@ -57,14 +57,17 @@ const DedicatedPortalsShowcase = ({
     };
   }, []);
 
+  const cachedRectRef = useRef(null);
   const handlePointerMove = (e) => {
-    const rect = containerRef.current?.getBoundingClientRect();
+    const rect = cachedRectRef.current || containerRef.current?.getBoundingClientRect();
+    cachedRectRef.current = rect;
     if (!rect || rect.width === 0 || rect.height === 0) return;
     pointerX.set(Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100)));
     pointerY.set(Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100)));
   };
 
   const handlePointerLeave = () => {
+    cachedRectRef.current = null;
     pointerX.set(50);
     pointerY.set(50);
   };

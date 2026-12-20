@@ -32,7 +32,9 @@ const Footer = () => {
           <div className="space-y-4">
             <div className="flex items-center gap-3">
               <img
-                src="/digifox-icon.jpg"
+                src="/digifox-icon-80.webp"
+                width="40"
+                height="40"
                 alt="DIGIFOX NEO TECHNOLOGIES corporate emblem"
                 loading="lazy"
                 decoding="async"
@@ -54,9 +56,9 @@ const Footer = () => {
 
             {!isAuthenticated && (
               <div className="rounded-xl bg-[#041526]/85 border border-white/10 p-4 space-y-2.5 max-w-[240px]">
-                <h4 className="font-heading text-xs font-bold text-white uppercase tracking-wider border-l-2 border-[#C68A2B] pl-2">
+                <h3 className="font-heading text-xs font-bold text-white uppercase tracking-wider border-l-2 border-[#C68A2B] pl-2">
                   College MOUs
-                </h4>
+                </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
                   Semester-aligned academic partnerships &amp; evaluator oversight.
                 </p>
@@ -74,9 +76,9 @@ const Footer = () => {
           {/* Column 2: Services (public view) / Workspace (authenticated view) */}
           {!isAuthenticated ? (
             <div>
-              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+              <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Our Services
-              </h4>
+              </h3>
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link to="/services/web-software-dev" className="hover:text-[#e0a648] transition-colors">
@@ -112,9 +114,9 @@ const Footer = () => {
             </div>
           ) : (
             <div>
-              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+              <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Role Workspace
-              </h4>
+              </h3>
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link to={dashboardPath} className="hover:text-[#e0a648] transition-colors font-medium">
@@ -133,9 +135,9 @@ const Footer = () => {
           {/* Column 3: Training & Portals */}
           {!isAuthenticated ? (
             <div>
-              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+              <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Training &amp; Portals
-              </h4>
+              </h3>
               <ul className="space-y-2.5 text-sm">
                 <li>
                   <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
@@ -163,9 +165,9 @@ const Footer = () => {
             </div>
           ) : (
             <div>
-              <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+              <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Session Notice
-              </h4>
+              </h3>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Signed-in sessions are scoped to your role workspace. Sign out from the top bar to return to the public landing page.
               </p>
@@ -174,9 +176,9 @@ const Footer = () => {
 
           {/* Column 4: Contact & Office */}
           <div className="space-y-4">
-            <h4 className="font-heading text-sm font-bold text-white uppercase tracking-wider border-l-2 border-[#C68A2B] pl-2.5">
+            <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider border-l-2 border-[#C68A2B] pl-2.5">
               Contact &amp; Office
-            </h4>
+            </h3>
 
             <div className="space-y-3 text-sm">
               <div className="flex items-start gap-2.5">

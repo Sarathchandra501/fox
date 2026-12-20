@@ -7,7 +7,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import Navbar from './components/common/Navbar';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
-import FoxIntroOverlay from './components/common/FoxIntroOverlay';
+const FoxIntroOverlay = lazy(() => import('./components/common/FoxIntroOverlay'));
 import PageSkeleton from './components/common/PageSkeleton';
 import ErrorPageView from './components/common/ErrorPageView';
 import BreadcrumbNav from './components/common/BreadcrumbNav';
@@ -363,18 +363,58 @@ function AnimatedRoutes() {
   );
 }
 
+const INTRO_SESSION_KEY = 'dfx_intro_seen';
+
+function hasSeenIntroInSession() {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage.getItem(INTRO_SESSION_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeenInSession() {
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+  } catch {}
+}
+
 function AppShell() {
   const { featureLock } = useAuth();
   const isIsolatedModule = Boolean(featureLock);
-  const [introComplete, setIntroComplete] = React.useState(false);
-  const [revealShell, setRevealShell] = React.useState(false);
+  const [introSkipped] = React.useState(hasSeenIntroInSession);
+  const [introComplete, setIntroComplete] = React.useState(introSkipped);
+  const [revealShell, setRevealShell] = React.useState(true);
+
+  const handleIntroComplete = React.useCallback(() => {
+    markIntroSeenInSession();
+    setIntroComplete(true);
+  }, []);
+
+  React.useLayoutEffect(() => {
+    if (introSkipped || introComplete) {
+      document.documentElement.classList.remove('dfx-js-boot');
+      const prebootEl = document.getElementById('dfx-preboot-studio');
+      if (prebootEl && prebootEl.parentNode) {
+        prebootEl.parentNode.removeChild(prebootEl);
+      }
+      if (window.__dfxBootTimer) {
+        clearTimeout(window.__dfxBootTimer);
+        window.__dfxBootTimer = null;
+      }
+    }
+  }, [introSkipped, introComplete]);
 
   return (
     <div className="relative flex flex-col min-h-screen bg-[#041221] font-sans selection:bg-[#C68A2B] selection:text-white">
-      <FoxIntroOverlay
-        onRevealStart={() => setRevealShell(true)}
-        onComplete={() => setIntroComplete(true)}
-      />
+      {!introSkipped && !introComplete && (
+        <Suspense fallback={null}>
+          <FoxIntroOverlay
+            onRevealStart={() => setRevealShell(true)}
+            onComplete={handleIntroComplete}
+          />
+        </Suspense>
+      )}
       {introComplete && (
         <Suspense fallback={null}>
           <Ambient3DBackground />

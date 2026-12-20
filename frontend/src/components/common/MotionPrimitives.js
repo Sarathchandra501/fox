@@ -231,7 +231,9 @@ export const DepthSurface3D = ({
 
   const spotlightBg = useMotionTemplate`radial-gradient(360px circle at ${spotX} ${spotY}, ${spotlightColor}, transparent 72%)`;
 
+  const cachedRectRef = useRef(null);
   const resetPointer = () => {
+    cachedRectRef.current = null;
     rawX.set(0.5);
     rawY.set(0.5);
     isHovered.set(0);
@@ -241,7 +243,8 @@ export const DepthSurface3D = ({
     if (e.pointerType === 'touch') return;
     const el = ref.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = cachedRectRef.current || el.getBoundingClientRect();
+    cachedRectRef.current = rect;
     if (rect.width <= 0 || rect.height <= 0) return;
     rawX.set(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)));
     rawY.set(Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)));

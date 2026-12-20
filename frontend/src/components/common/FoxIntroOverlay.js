@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
 
-const SPIN_DURATION_MS = 1900;
-const DOCK_DURATION_MS = 1050;
-const HANDOFF_FADE_MS = 320;
-const REDUCED_DURATION_MS = 650;
+const SPIN_DURATION_MS = 950;
+const DOCK_DURATION_MS = 700;
+const HANDOFF_FADE_MS = 260;
+const REDUCED_DURATION_MS = 450;
 const INTRO_REVOLUTIONS = 1; // Crisp full 360 intro spin before launch
 
 if (typeof window !== 'undefined') {
@@ -189,7 +189,6 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     let isDisposed = false;
     let dockTargetDirty = false;
     let hiddenAt = null;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.25 : 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(initW, initH);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -584,8 +583,8 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
           sat.mesh.rotation.y += 0.03;
         });
 
-        // Reveal live interactive hero Fox right before cross-fade so both align seamlessly
-        if (!dockSignaled && flyT >= 0.86) {
+        // Reveal live interactive hero Fox right before cross-fade (minimal overlap)
+        if (!dockSignaled && flyT >= 0.96) {
           dockSignaled = true;
           signalHeroFoxDocked();
         }
@@ -595,7 +594,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
           signalHeroFoxDocked();
           exitingRef.current = true;
           setCanvasOpacity(0);
-          setTimeout(() => {
+          handoffTimer = setTimeout(() => {
             setMounted(false);
             if (onCompleteRef.current) onCompleteRef.current();
           }, HANDOFF_FADE_MS);
@@ -606,11 +605,13 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       frameId = requestAnimationFrame(animate);
     };
 
+    let handoffTimer = null;
     frameId = requestAnimationFrame(animate);
 
     return () => {
       isDisposed = true;
       clearTimeout(watchdog);
+      if (handoffTimer) clearTimeout(handoffTimer);
       if (frameId) cancelAnimationFrame(frameId);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       resizeObserver.disconnect();
@@ -639,14 +640,14 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
       }`}
       aria-label="DIGIFOX Neo Technologies Loading Intro"
     >
-      {/* Solid Opaque Backdrop with expanding radial curtain wipe on launch */}
+      {/* Solid Opaque Studio Backdrop — landing page prepares underneath in background */}
       <div
         style={{
           background:
             'radial-gradient(circle at 50% 42%, #0e3256 0%, #09223d 26%, #051629 54%, #030d19 78%, #020811 100%)',
-          transition: 'opacity 680ms cubic-bezier(0.22, 1, 0.36, 1), transform 760ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition: 'opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 620ms cubic-bezier(0.22, 1, 0.36, 1)',
           opacity: docking || exiting ? 0 : 1,
-          transform: docking || exiting ? 'scale(1.12)' : 'scale(1)',
+          transform: docking || exiting ? 'scale(1.1)' : 'scale(1)',
           willChange: 'opacity, transform'
         }}
         className="pointer-events-none absolute inset-0"
@@ -702,7 +703,10 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
             <div className="absolute inset-0 rounded-full border-2 border-[#38bdf8]/60 animate-spin" />
             <div className="absolute inset-3 rounded-full border border-[#f0b24d]/70" />
             <img
-              src="/digifox-icon.jpg"
+              src="/digifox-icon-320.webp"
+              width="144"
+              height="144"
+              decoding="async"
               alt="DIGIFOX Crest"
               className="w-36 h-36 rounded-full object-cover shadow-2xl border-2 border-[#f0b24d]/80"
             />
@@ -727,9 +731,9 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
           <span ref={phaseLabelRef}>INITIALIZING 3D CORE</span>
         </div>
 
-        <h1 className="text-2xl sm:text-3xl font-black tracking-[0.2em] text-white uppercase drop-shadow-[0_2px_16px_rgba(56,189,248,0.28)]">
+        <div className="text-2xl sm:text-3xl font-black tracking-[0.2em] text-white uppercase drop-shadow-[0_2px_16px_rgba(56,189,248,0.28)]">
           DIGIFOX <span className="text-[#f0b24d]">NEO</span>
-        </h1>
+        </div>
 
         <p className="mt-2 text-xs sm:text-sm text-slate-300 tracking-wide">
           Enterprise Technology Solutions &bull; Engineering Training Centre

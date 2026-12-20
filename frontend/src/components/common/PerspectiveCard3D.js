@@ -29,11 +29,13 @@ const PerspectiveCard3D = ({ children, className = '' }) => {
 
   const spotlightBg = useMotionTemplate`radial-gradient(320px circle at ${spotX} ${spotY}, rgba(255, 255, 255, 0.04), rgba(198, 138, 43, 0.03) 45%, transparent 74%)`;
 
+  const cachedRectRef = useRef(null);
   const onPointerMove = (e) => {
     if (e.pointerType === 'touch') return;
     const el = cardRef.current;
     if (!el) return;
-    const rect = el.getBoundingClientRect();
+    const rect = cachedRectRef.current || el.getBoundingClientRect();
+    cachedRectRef.current = rect;
     if (rect.width <= 0 || rect.height <= 0) return;
     rawX.set(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)));
     rawY.set(Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height)));
@@ -41,6 +43,7 @@ const PerspectiveCard3D = ({ children, className = '' }) => {
   };
 
   const resetPointer = () => {
+    cachedRectRef.current = null;
     rawX.set(0.5);
     rawY.set(0.5);
     hovered.set(0);
