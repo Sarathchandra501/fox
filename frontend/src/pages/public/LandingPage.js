@@ -934,7 +934,7 @@ const LandingPage = () => {
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
                   <span className="text-slate-400 font-medium shrink-0">UDYAM Registration</span>
-                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right break-all min-w-0">UDYAM-KR-03-0189421</span>
+                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right break-all min-w-0">UDYAM-AP-10-0153227</span>
                 </div>
                 <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
                   <span className="text-slate-400 font-medium shrink-0">Office Address</span>

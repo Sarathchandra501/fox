@@ -20,7 +20,7 @@ const TermsOfServicePage = () => {
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Terms of Service</h1>
               <p className="text-xs sm:text-sm text-slate-300">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-KR-03-0189421) • Last Updated: December 2026
+                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227) • Last Updated: December 2026
               </p>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
                 These Terms of Service form a clear, binding agreement under the Indian Contract Act, 1872 and the Information Technology Act, 2000 between you and DIGIFOX NEO TECHNOLOGIES whenever you browse our website, enquire about commercial engineering services, or access our training and institutional portals.

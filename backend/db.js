@@ -274,8 +274,8 @@ function createDatabase(dbFilePath) {
       is_revoked INTEGER NOT NULL DEFAULT 0,
       revocation_reason TEXT,
       authorized_signatory TEXT DEFAULT 'Leadership & Technical Mentors, DIGIFOX NEO TECHNOLOGIES',
-      corporate_partner_reg TEXT DEFAULT 'UDYAM-KR-03-0189421',
-      corporate_partner_cin TEXT DEFAULT 'UDYAM-KR-03-0189421',
+      corporate_partner_reg TEXT DEFAULT 'UDYAM-AP-10-0153227',
+      corporate_partner_cin TEXT DEFAULT 'UDYAM-AP-10-0153227',
       created_at TEXT DEFAULT (datetime('now')),
       FOREIGN KEY (enrollment_id) REFERENCES enrollments(id) ON DELETE CASCADE
     );

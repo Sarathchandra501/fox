@@ -20,7 +20,7 @@ const PrivacyPolicyPage = () => {
               </div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy</h1>
               <p className="text-xs sm:text-sm text-slate-300">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-KR-03-0189421) • Last Updated: December 2026
+                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227) • Last Updated: December 2026
               </p>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
                 We build digital products and train engineering talent. Protecting the trust placed in us by clients, learners, faculty, and partner institutions is foundational to how we operate. This notice is written in plain language and aligns with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023 and the Information Technology Act, 2000.

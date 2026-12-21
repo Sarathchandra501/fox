@@ -5,7 +5,7 @@
 **Enterprise Entity:** DIGIFOX NEO TECHNOLOGIES  
 **Stage:** Technology Solutions & Digital Engineering Enterprise  
 **Operating Model:** Cloud Infrastructure, Digital Engineering & Virtual Technical Mentorship  
-**Government Registration (UDYAM):** UDYAM-KR-03-0189421  
+**Government Registration (UDYAM):** UDYAM-AP-10-0153227  
 **GSTIN:** 29AAFCD1234F1Z8  
 **Registered Address:** Sreemitra Heights, Block 1, RRV Puram, 530029, India  
 **Official Email:** compliance@digifoxneo.com  

@@ -1,0 +1,27 @@
+{
+  "createdAt": "2026-12-21T06:18:48.865Z",
+  "tier": "daily",
+  "encrypted": false,
+  "dbArtifact": "digifox.sqlite",
+  "dbPlaintextSha256": "81f2dd7703f459385565f80fff79d881713e70806088a6986119d7b3408e14e5",
+  "dbPlaintextSize": 311296,
+  "collectionCount": 17,
+  "uploadedFileCount": 3,
+  "uploadedFiles": [
+    {
+      "path": "notes/note-5-1797326978616-e0d9822f-DIGIFOX_Java_Spring_MySQL_H2_Redundancy_Verifica.pdf",
+      "size": 13283,
+      "sha256": "2d1c12ea2bf7b770a59260c7e36fc33fece83c2cbae5ab8342a2ee40f18ff26f"
+    },
+    {
+      "path": "videos/course-2-1797148490302-6d386806-1000018324.mp4",
+      "size": 5898291,
+      "sha256": "e71473d79573d5a2c375c7fe97185378fab8381e93257121dcd600f21226c252"
+    },
+    {
+      "path": "videos/course-5-1797326834740-91db4d77-7149.mp4",
+      "size": 3427590,
+      "sha256": "0a067e135b5b15c07b5fdc1e8460de527f94c5015ea432ce3858bdc7c9d82d04"
+    }
+  ]
+}

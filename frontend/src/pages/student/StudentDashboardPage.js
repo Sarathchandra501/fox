@@ -1405,7 +1405,7 @@ const StudentDashboardPage = () => {
                             </div>
                           </div>
                           <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded bg-[#C68A2B]/15 text-[#e0a648] border border-[#C68A2B]/35">
-                            {cert.corporatePartnerReg || 'UDYAM-KR-03-0189421'}
+                            {cert.corporatePartnerReg || 'UDYAM-AP-10-0153227'}
                           </span>
                         </div>
 

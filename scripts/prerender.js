@@ -262,7 +262,7 @@ function shellHtml(mainInner) {
     ${mainInner}
   </main>
   <footer style="padding-top:20px;border-top:1px solid rgba(255,255,255,0.12);font-size:13px;color:#cbd5e1;">
-    <p><strong>DIGIFOX NEO TECHNOLOGIES</strong> (UDYAM-KR-03-0189421) — Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India</p>
+    <p><strong>DIGIFOX NEO TECHNOLOGIES</strong> (UDYAM-AP-10-0153227) — Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India</p>
     <p>Phone: <a href="tel:+917780376984" style="color:#e0a648;">+91 7780376984</a> / <a href="tel:+918919254335" style="color:#e0a648;">+91 8919254335</a> | Email: <a href="mailto:digifoxneotech@gmail.com" style="color:#e0a648;">digifoxneotech@gmail.com</a>, <a href="mailto:himaswaroop@digifoxneotech.online" style="color:#e0a648;">himaswaroop@digifoxneotech.online</a>, <a href="mailto:sarath@digifoxneotech.online" style="color:#e0a648;">sarath@digifoxneotech.online</a></p>
     <nav aria-label="Footer Links" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
       <a href="/mous" style="color:#e0a648;">College MOUs</a>

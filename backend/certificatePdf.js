@@ -148,7 +148,7 @@ function generateCertificatePdfBuffer(cert) {
         .fillColor('#E2E8F0')
         .font('Helvetica')
         .fontSize(8.5)
-        .text(`Reg: ${cert.corporatePartnerReg || 'UDYAM-KR-03-0189421'}`, badgeX, badgeY + 24, {
+        .text(`Reg: ${cert.corporatePartnerReg || 'UDYAM-AP-10-0153227'}`, badgeX, badgeY + 24, {
           width: badgeW,
           align: 'center'
         });

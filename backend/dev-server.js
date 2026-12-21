@@ -1627,8 +1627,8 @@ function issueCertificateForEnrollment(enrollment, actorUser, req = null, option
     issueDate,
     isRevoked: false,
     authorizedSignatory: 'Leadership & Technical Mentors, DIGIFOX NEO TECHNOLOGIES',
-    corporatePartnerReg: 'UDYAM-KR-03-0189421',
-    corporatePartnerCin: 'UDYAM-KR-03-0189421'
+    corporatePartnerReg: 'UDYAM-AP-10-0153227',
+    corporatePartnerCin: 'UDYAM-AP-10-0153227'
   };
 
   certificates.push(newCert);
@@ -2287,8 +2287,8 @@ const server = http.createServer((req, res) => {
       if (pathname === '/api/v1/company/info' && req.method === 'GET') {
         return sendCachedJson(req, res, 'Company info', {
           companyName: 'DIGIFOX NEO TECHNOLOGIES',
-          registrationId: 'UDYAM-KR-03-0189421',
-          cin: 'UDYAM-KR-03-0189421',
+          registrationId: 'UDYAM-AP-10-0153227',
+          cin: 'UDYAM-AP-10-0153227',
           gstNumber: '29AAFCD1234F1Z8',
           officeAddress: 'Sreemitra Heights, Block 1, RRV Puram, 530029, India',
           officialEmail: 'digifoxneotech@gmail.com',
