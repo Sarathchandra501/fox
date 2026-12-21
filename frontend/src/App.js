@@ -203,9 +203,10 @@ function ScrollManager() {
   }, []);
 
   useEffect(() => {
-    let seo = ROUTE_SEO_META[pathname];
-    if (!seo && pathname.startsWith('/services/')) {
-      const svc = getServiceBySlug(pathname.replace('/services/', ''));
+    const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
+    let seo = ROUTE_SEO_META[normalizedPath];
+    if (!seo && normalizedPath.startsWith('/services/')) {
+      const svc = getServiceBySlug(normalizedPath.replace('/services/', ''));
       if (svc) {
         seo = {
           title: `${svc.title} | DIGIFOX NEO TECHNOLOGIES`,
@@ -213,8 +214,8 @@ function ScrollManager() {
           robots: 'index, follow'
         };
       }
-    } else if (!seo && pathname.startsWith('/internships/')) {
-      const crs = getCourseBySlug(pathname.replace('/internships/', ''));
+    } else if (!seo && normalizedPath.startsWith('/internships/')) {
+      const crs = getCourseBySlug(normalizedPath.replace('/internships/', ''));
       if (crs) {
         seo = {
           title: `${crs.title} (${crs.duration}) | DIGIFOX NEO TECHNOLOGIES`,
@@ -232,7 +233,7 @@ function ScrollManager() {
     }
     document.title = seo.title;
 
-    const cleanPath = pathname === '/' ? '/' : pathname;
+    const cleanPath = normalizedPath;
     const canonicalHref = `https://www.digifoxneotech.online${cleanPath}`;
 
     const descTag = document.querySelector('meta[name="description"]');

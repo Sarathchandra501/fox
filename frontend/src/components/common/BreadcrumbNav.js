@@ -19,7 +19,8 @@ const SCHEMA_SCRIPT_ID = 'digifox-breadcrumb-ld';
 const BreadcrumbNav = () => {
   const { pathname } = useLocation();
   const { isAuthenticated } = useAuth();
-  const trail = PUBLIC_BREADCRUMB_MAP[pathname];
+  const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
+  const trail = PUBLIC_BREADCRUMB_MAP[normalizedPath];
 
   useEffect(() => {
     const existing = document.getElementById(SCHEMA_SCRIPT_ID);

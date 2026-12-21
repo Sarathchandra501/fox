@@ -106,4 +106,78 @@ check(fs.existsSync(distHtmlPath), 'frontend/dist/index.html generated');
 const distAssets = fs.readdirSync(path.join(DIST, 'assets'));
 check(distAssets.some((f) => f.endsWith('.js')) && distAssets.some((f) => f.endsWith('.css')), 'frontend/dist/assets contains JS and CSS bundles');
 
+// 7. Automated SEO, Trailing-Slash & Indexing Regression Checks
+const wranglerCfg = JSON.parse(fs.readFileSync(path.join(ROOT, 'frontend', 'wrangler.jsonc'), 'utf8'));
+check(
+  wranglerCfg?.assets?.html_handling === 'drop-trailing-slash',
+  'wrangler.jsonc uses html_handling: "drop-trailing-slash" to match canonicals & sitemap'
+);
+check(
+  appSrc.includes("pathname.replace(/\\/+$/, '')"),
+  'App.js ScrollManager normalizes trailing slashes before ROUTE_SEO_META lookup'
+);
+
+const robotsTxt = fs.readFileSync(path.join(ROOT, 'frontend', 'public', 'robots.txt'), 'utf8');
+check(
+  !/^Disallow:\s*\/\s*$/m.test(robotsTxt),
+  'robots.txt does not globally disallow /'
+);
+
+const sitemapXml = fs.readFileSync(path.join(ROOT, 'frontend', 'public', 'sitemap.xml'), 'utf8');
+const sitemapUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+check(sitemapUrls.length >= 19, `sitemap.xml contains ${sitemapUrls.length} public URLs`);
+
+const seenCanonicals = new Set();
+for (const urlStr of sitemapUrls) {
+  const u = new URL(urlStr);
+  const routePath = u.pathname;
+  const relFile =
+    routePath === '/'
+      ? path.join(DIST, 'index.html')
+      : path.join(DIST, ...routePath.split('/').filter(Boolean), 'index.html');
+  assert(fs.existsSync(relFile), `Missing pre-rendered HTML for sitemap route ${routePath}: ${relFile}`);
+  const html = fs.readFileSync(relFile, 'utf8');
+
+  const robotsMatches = html.match(/<meta\s+name="robots"\s+content="([^"]*)"\s*\/?>/gi) || [];
+  assert.strictEqual(robotsMatches.length, 1, `Expected exactly 1 robots meta tag on ${routePath}, got ${robotsMatches.length}`);
+  assert(
+    /content="index,\s*follow"/i.test(robotsMatches[0]) && !/noindex/i.test(robotsMatches[0]),
+    `Public route ${routePath} must allow indexing (got ${robotsMatches[0]})`
+  );
+
+  const canonMatches = html.match(/<link\s+rel="canonical"\s+href="([^"]*)"\s*\/?>/gi) || [];
+  assert.strictEqual(canonMatches.length, 1, `Expected exactly 1 canonical tag on ${routePath}, got ${canonMatches.length}`);
+  assert(
+    canonMatches[0].includes(`href="${urlStr}"`),
+    `Canonical mismatch on ${routePath}: expected ${urlStr}, got ${canonMatches[0]}`
+  );
+  assert(!seenCanonicals.has(urlStr), `Duplicate canonical URL in sitemap: ${urlStr}`);
+  seenCanonicals.add(urlStr);
+
+  assert(/<title>[^<]+<\/title>/i.test(html), `Missing <title> on ${routePath}`);
+  assert(/<meta\s+name="description"\s+content="[^"]+"/i.test(html), `Missing meta description on ${routePath}`);
+  assert(/<h1[^>]*>[\s\S]*?<\/h1>/i.test(html), `Missing <h1> content on ${routePath}`);
+}
+check(true, `All ${sitemapUrls.length} public sitemap HTML files are indexable, canonical-consistent, and non-duplicate`);
+
+const privateRoutes = [
+  '/login',
+  '/register',
+  '/student/dashboard',
+  '/teacher/dashboard',
+  '/evaluator/dashboard',
+  '/admin/dashboard'
+];
+for (const routePath of privateRoutes) {
+  const relFile = path.join(DIST, ...routePath.split('/').filter(Boolean), 'index.html');
+  assert(fs.existsSync(relFile), `Missing pre-rendered shell for private route ${routePath}`);
+  const html = fs.readFileSync(relFile, 'utf8');
+  const robotsMatches = html.match(/<meta\s+name="robots"\s+content="([^"]*)"\s*\/?>/gi) || [];
+  assert.strictEqual(robotsMatches.length, 1, `Expected exactly 1 robots meta tag on ${routePath}`);
+  assert(/content="noindex,\s*nofollow"/i.test(robotsMatches[0]), `Private route ${routePath} must remain noindex, nofollow`);
+}
+const notFoundHtml = fs.readFileSync(path.join(DIST, '404.html'), 'utf8');
+assert(/<meta\s+name="robots"\s+content="noindex,\s*nofollow"/i.test(notFoundHtml), 'dist/404.html must remain noindex, nofollow');
+check(true, `All ${privateRoutes.length} private/auth routes + 404.html retain noindex, nofollow`);
+
 console.log(`\nALL ${passed} FRONTEND SMOKE CHECKS PASSED.`);
