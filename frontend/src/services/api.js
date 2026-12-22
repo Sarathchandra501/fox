@@ -8,7 +8,14 @@ if (!isValidApiUrl && typeof console !== 'undefined') {
   console.warn('[DIGIFOX API] Ignoring invalid VITE_API_URL; falling back to /api/v1.');
 }
 
-const API_BASE_URL = (rawEnvUrl && isValidApiUrl) ? rawEnvUrl : '/api/v1';
+const PROD_DEFAULT_API_URL = 'https://api.digifoxneotech.online/api/v1';
+const isProdDomain =
+  typeof window !== 'undefined' &&
+  /(^|\.)digifoxneotech\.online$/i.test(window.location.hostname || '');
+
+const API_BASE_URL = (rawEnvUrl && isValidApiUrl)
+  ? rawEnvUrl
+  : (isProdDomain ? PROD_DEFAULT_API_URL : '/api/v1');
 
 const api = axios.create({
   baseURL: API_BASE_URL,
