@@ -37,6 +37,7 @@ const {
 const { hashPassword, hashPasswordAsync, verifyPasswordAsync } = require('./db');
 const { generateCertificatePdfBuffer } = require('./certificatePdf');
 const { parseStudentSpreadsheet, buildSampleStudentsXlsxBuffer } = require('./excelParser');
+const { extractResumeText, parseResumeFields } = require('./resumeParser');
 const {
   SMTP_CONFIG,
   verifySmtpConnection,
@@ -45,6 +46,8 @@ const {
   sendEnquiryNotification,
   sendEnquiryFollowUpEmail,
   sendStudentRegistrationEmail,
+  sendAdminStudentRegisteredEmail,
+  sendCareerApplicationNotification,
   sendAccountVerificationOtpEmail,
   sendProvisionedCredentialsEmail,
   sendLoginChallengeOtpEmail,
@@ -267,6 +270,9 @@ const MAX_CONCURRENT_VIDEO_UPLOADS = 3;
 let activeVideoUploads = 0;
 const VIDEO_UPLOAD_DIR = process.env.DIGIFOX_UPLOAD_DIR || path.join(__dirname, 'uploads', 'videos');
 const NOTE_UPLOAD_DIR = process.env.DIGIFOX_NOTE_UPLOAD_DIR || path.join(__dirname, 'uploads', 'notes');
+const CAREER_RESUME_UPLOAD_DIR = process.env.DIGIFOX_CAREER_RESUME_DIR || path.join(__dirname, 'uploads', 'career-resumes');
+const MAX_CAREER_RESUME_BYTES = 5 * 1024 * 1024; // 5 MB
+const ALLOWED_CAREER_RESUME_EXTS = new Set(['.pdf', '.doc', '.docx', '.txt']);
 
 cleanupStaleTempFiles([VIDEO_UPLOAD_DIR, NOTE_UPLOAD_DIR]);
 const tempCleanupInterval = setInterval(() => {
@@ -1442,6 +1448,76 @@ let courseNotes = loadSqliteCollection('courseNotes', []).map((n) => ({
   ...n,
   category: normalizeNoteCategory(n.category)
 }));
+let careerOpenings = loadSqliteCollection('careerOpenings', []);
+let careerApplications = loadSqliteCollection('careerApplications', []);
+
+function syncExpiredCareers() {
+  const nowMs = Date.now();
+  let changed = false;
+  for (const job of careerOpenings) {
+    if (job.status === 'PUBLISHED' && job.deadline) {
+      const deadlineMs = Date.parse(job.deadline.length === 10 ? `${job.deadline}T23:59:59.999+05:30` : job.deadline);
+      if (Number.isFinite(deadlineMs) && nowMs > deadlineMs) {
+        job.status = 'CLOSED';
+        job.autoClosedByDeadline = true;
+        job.updatedAt = new Date().toISOString();
+        changed = true;
+      }
+    }
+  }
+  if (changed) {
+    try { persistAllCollections(); } catch {}
+  }
+  return changed;
+}
+
+function buildCareerSummary(job) {
+  const apps = careerApplications.filter((a) => a.openingId === job.id);
+  const statusCounts = { APPLIED: 0, SHORTLISTED: 0, SELECTED: 0, REJECTED: 0 };
+  for (const a of apps) {
+    if (statusCounts[a.status] !== undefined) statusCounts[a.status] += 1;
+  }
+  return { ...job, applicationCount: apps.length, statusCounts };
+}
+
+function validateCareerOpeningPayload(body, existing = null) {
+  const type = String(body.type || existing?.type || 'INTERNSHIP').trim().toUpperCase();
+  if (!['JOB', 'INTERNSHIP'].includes(type)) return { error: 'Opening type must be JOB or INTERNSHIP.' };
+
+  const title = String(body.title !== undefined ? body.title : (existing?.title || '')).trim();
+  if (title.length < 3 || title.length > 140) return { error: 'Title must be between 3 and 140 characters.' };
+
+  const department = String(body.department !== undefined ? body.department : (existing?.department || 'Engineering')).trim().slice(0, 80);
+  const location = String(body.location !== undefined ? body.location : (existing?.location || 'Visakhapatnam / Remote')).trim().slice(0, 120);
+  const description = String(body.description !== undefined ? body.description : (existing?.description || '')).trim().slice(0, 4000);
+  const eligibility = String(body.eligibility !== undefined ? body.eligibility : (existing?.eligibility || '')).trim().slice(0, 1000);
+  if (!eligibility) return { error: 'Eligibility criteria is required.' };
+
+  const duration = String(body.duration !== undefined ? body.duration : (existing?.duration || (type === 'JOB' ? 'Full-Time' : '12 Weeks'))).trim().slice(0, 80);
+  const stipend = String(body.stipend !== undefined ? body.stipend : (existing?.stipend || 'Unpaid / Negotiable')).trim().slice(0, 80);
+
+  const requestedWorkMode = String(body.workMode || existing?.workMode || (type === 'INTERNSHIP' ? 'REMOTE' : 'HYBRID')).trim().toUpperCase();
+  const workMode = type === 'INTERNSHIP' ? 'REMOTE' : requestedWorkMode;
+  if (!['ON_SITE', 'REMOTE', 'HYBRID'].includes(workMode)) return { error: 'Work mode must be ON_SITE, REMOTE, or HYBRID.' };
+
+  const rawPositions = body.positions !== undefined ? body.positions : (existing?.positions ?? 1);
+  const positions = parseInt(rawPositions, 10);
+  if (!Number.isFinite(positions) || positions < 1 || positions > 500) {
+    return { error: 'Available positions must be between 1 and 500.' };
+  }
+
+  const deadline = String(body.deadline !== undefined ? body.deadline : (existing?.deadline || '')).trim();
+  if (!deadline || !Number.isFinite(Date.parse(deadline.length === 10 ? `${deadline}T23:59:59.999+05:30` : deadline))) {
+    return { error: 'A valid application deadline date is required.' };
+  }
+
+  const rawStatus = String(body.status || existing?.status || 'DRAFT').trim().toUpperCase();
+  const status = ['DRAFT', 'PUBLISHED', 'CLOSED'].includes(rawStatus) ? rawStatus : 'DRAFT';
+
+  return {
+    data: { type, title, department, location, description, eligibility, duration, stipend, workMode, positions, deadline, status }
+  };
+}
 let auditLogs = loadSqliteCollection('auditLogs', [
   {
     id: 1,
@@ -1522,7 +1598,9 @@ function persistAllCollections() {
     ['attendanceAlerts', attendanceAlerts],
     ['deletedUsersArchive', deletedUsersArchive],
     ['exams', exams],
-    ['courseNotes', courseNotes]
+    ['courseNotes', courseNotes],
+    ['careerOpenings', careerOpenings],
+    ['careerApplications', careerApplications]
   ];
   const dirty = [];
   for (const [key, val] of entries) {
@@ -1909,11 +1987,15 @@ const server = http.createServer((req, res) => {
   const isNoteUploadRoute =
     (req.method === 'POST' && (pathname === '/api/v1/teacher/notes/upload' || pathname === '/api/v1/evaluator/students/import' || (isMultipartRequest && pathname === '/api/v1/teacher/exams'))) ||
     (req.method === 'PUT' && isMultipartRequest && (/^\/api\/v1\/teacher\/notes\/\d+$/.test(pathname) || /^\/api\/v1\/teacher\/exams\/\d+$/.test(pathname)));
+  const isCareerResumeUploadRoute =
+    req.method === 'POST' && isMultipartRequest && pathname === '/api/v1/careers/resume-upload';
   const effectiveMaxBytes = isVideoUploadRoute
     ? MAX_VIDEO_UPLOAD_BYTES
     : isNoteUploadRoute
       ? MAX_NOTE_UPLOAD_BYTES
-      : MAX_BODY_BYTES;
+      : isCareerResumeUploadRoute
+        ? MAX_CAREER_RESUME_BYTES + 1024 * 1024
+        : MAX_BODY_BYTES;
 
   let bodyBytes = 0;
   const chunks = [];
@@ -2536,6 +2618,7 @@ const server = http.createServer((req, res) => {
         }
 
         persistCustomUsers(users);
+        queueMailAsync(() => sendAdminStudentRegisteredEmail(targetUser));
         const otpTicket = createOtpRecord(targetUser.email, 'ACCOUNT_VERIFY', false);
         sendAccountVerificationOtpEmail({
           name: targetUser.name,
@@ -6468,6 +6551,342 @@ const server = http.createServer((req, res) => {
         referencedNoteFiles: refNotes
       });
       return sendJson(req, res, 200, true, 'Storage and disk-space telemetry retrieved', storage);
+    }
+
+    // =========================================================================
+    // CAREERS & INTERNSHIP OPENINGS (PUBLIC + ADMIN MANAGEMENT)
+    // =========================================================================
+    const saveCareerApplication = (req, res, opening, body) => {
+      const name = String(body.name || '').trim().slice(0, 120);
+      const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+      const phone = String(body.phone || '').replace(/[^\d+]/g, '').slice(0, 18);
+      const applicationTypeRaw = String(body.applicationType || opening?.type || 'INTERNSHIP').trim().toUpperCase();
+      const applicationType = ['JOB', 'INTERNSHIP'].includes(applicationTypeRaw) ? applicationTypeRaw : 'INTERNSHIP';
+      const entryMode = String(body.entryMode || 'MANUAL').trim().toUpperCase() === 'AUTO_FILL' ? 'AUTO_FILL' : 'MANUAL';
+      const safeUrl = (val) => {
+        const s = String(val || '').trim().slice(0, 500);
+        if (!s) return '';
+        return /^https?:\/\//i.test(s) ? s : null;
+      };
+      const resumeUrl = safeUrl(body.resumeUrl);
+      const linkedinUrl = safeUrl(body.linkedinUrl);
+      const githubUrl = safeUrl(body.githubUrl);
+      const portfolioUrl = safeUrl(body.portfolioUrl);
+      const resumeFileId = String(body.resumeFileId || '').trim().replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 140);
+      const resumeFileName = String(body.resumeFileName || '').trim().slice(0, 180);
+
+      if (name.length < 2) return sendJson(req, res, 400, false, 'Full name is required.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return sendJson(req, res, 400, false, 'A valid email address is required.');
+      if (phone.replace(/\D/g, '').length < 10) return sendJson(req, res, 400, false, 'A valid 10-digit phone number is required.');
+      if (resumeUrl === null) return sendJson(req, res, 400, false, 'Resume link must start with http:// or https://.');
+      if (linkedinUrl === null) return sendJson(req, res, 400, false, 'LinkedIn URL must start with http:// or https://.');
+      if (githubUrl === null) return sendJson(req, res, 400, false, 'GitHub URL must start with http:// or https://.');
+      if (portfolioUrl === null) return sendJson(req, res, 400, false, 'Portfolio URL must start with http:// or https://.');
+
+      const targetOpeningId = opening ? opening.id : 0;
+      const duplicate = careerApplications.find(
+        (a) => a.openingId === targetOpeningId && a.email === email && (targetOpeningId !== 0 || a.applicationType === applicationType)
+      );
+      if (duplicate) {
+        return sendJson(
+          req,
+          res,
+          409,
+          false,
+          targetOpeningId !== 0
+            ? 'You have already submitted an application for this opening.'
+            : `You have already submitted a general ${applicationType.toLowerCase()} application with this email.`
+        );
+      }
+
+      const maxAppId = careerApplications.reduce((m, a) => Math.max(m, a.id || 0), 0);
+      const nowIso = new Date().toISOString();
+      const appRecord = {
+        id: maxAppId + 1,
+        openingId: targetOpeningId,
+        openingTitle: opening ? opening.title : `General ${applicationType === 'JOB' ? 'Job' : 'Internship'} Application`,
+        applicationType,
+        entryMode,
+        name,
+        email,
+        phone,
+        location: String(body.location || '').trim().slice(0, 120),
+        preferredWorkMode: applicationType === 'INTERNSHIP' ? 'REMOTE' : String(body.preferredWorkMode || '').trim().toUpperCase().slice(0, 20),
+        availability: String(body.availability || '').trim().slice(0, 80),
+        // Student / Internship details
+        collegeOrOrg: String(body.collegeOrOrg || '').trim().slice(0, 180),
+        degreeBranch: String(body.degreeBranch || '').trim().slice(0, 140),
+        currentYear: String(body.currentYear || '').trim().slice(0, 60),
+        graduationYear: String(body.graduationYear || '').trim().slice(0, 16),
+        cgpa: String(body.cgpa || '').trim().slice(0, 40),
+        durationPreference: String(body.durationPreference || '').trim().slice(0, 80),
+        nocRequired: String(body.nocRequired || '').trim().slice(0, 20),
+        // Job / Experienced details
+        experienceYears: String(body.experienceYears || '').trim().slice(0, 40),
+        currentCompany: String(body.currentCompany || '').trim().slice(0, 140),
+        currentTitle: String(body.currentTitle || '').trim().slice(0, 140),
+        noticePeriod: String(body.noticePeriod || '').trim().slice(0, 60),
+        expectedCtc: String(body.expectedCtc || '').trim().slice(0, 60),
+        highestQualification: String(body.highestQualification || '').trim().slice(0, 120),
+        // Common profile & links
+        skills: String(body.skills || '').trim().slice(0, 500),
+        linkedinUrl,
+        githubUrl,
+        portfolioUrl,
+        resumeUrl,
+        resumeFileId: resumeFileId && fs.existsSync(path.join(CAREER_RESUME_UPLOAD_DIR, resumeFileId)) ? resumeFileId : '',
+        resumeFileName: resumeFileId ? resumeFileName : '',
+        coverNote: String(body.coverNote || '').trim().slice(0, 2000),
+        consentAcceptedAt: body.consentAccepted ? nowIso : '',
+        status: 'APPLIED',
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      careerApplications.push(appRecord);
+      recordAudit('CAREER_APPLICATION_SUBMITTED', email, 'PUBLIC', req, `Applied to #${targetOpeningId} (${appRecord.openingTitle})`);
+      queueMailAsync(() => sendCareerApplicationNotification(appRecord));
+      return sendJson(req, res, 201, true, 'Application submitted successfully! Our hiring team will review your profile.', {
+        applicationId: appRecord.id,
+        openingId: targetOpeningId,
+        openingTitle: appRecord.openingTitle,
+        status: appRecord.status
+      });
+    };
+
+    if (pathname === '/api/v1/careers' && req.method === 'GET') {
+      syncExpiredCareers();
+      const published = careerOpenings
+        .filter((j) => j.status === 'PUBLISHED')
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const closedRecent = careerOpenings
+        .filter((j) => j.status === 'CLOSED' && j.autoClosedByDeadline)
+        .sort((a, b) => new Date(b.updatedAt || b.createdAt).getTime() - new Date(a.updatedAt || a.createdAt).getTime())
+        .slice(0, 10);
+      return sendJson(req, res, 200, true, 'Career openings retrieved', {
+        openings: published.map((j) => ({ ...j, isOpen: true })),
+        closedOpenings: closedRecent.map((j) => ({ ...j, isOpen: false }))
+      });
+    }
+
+    if (pathname === '/api/v1/careers/resume-upload' && req.method === 'POST') {
+      if (isRateLimited(req, 'career-resume-upload', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many resume uploads from this network. Please wait a minute and try again.');
+      }
+      const contentType = req.headers['content-type'] || '';
+      if (!contentType.includes('multipart/form-data')) {
+        return sendJson(req, res, 400, false, 'Please upload a resume file using multipart form data.');
+      }
+      const parsedForm = parseMultipartFormData(rawBuffer, contentType);
+      const uploaded = parsedForm?.files?.resume || parsedForm?.files?.file;
+      if (!uploaded || !uploaded.buffer || uploaded.buffer.length === 0) {
+        return sendJson(req, res, 400, false, 'No resume file received.');
+      }
+      if (uploaded.buffer.length > MAX_CAREER_RESUME_BYTES) {
+        return sendJson(req, res, 413, false, 'Resume file must be 5 MB or smaller.');
+      }
+      const originalFileName = path.basename(uploaded.filename || 'resume.pdf');
+      const ext = path.extname(originalFileName).toLowerCase();
+      if (!ALLOWED_CAREER_RESUME_EXTS.has(ext)) {
+        return sendJson(req, res, 400, false, 'Allowed resume formats: PDF, DOC, DOCX, or TXT.');
+      }
+      const safety = inspectUploadedFileSafety(uploaded.buffer, originalFileName);
+      if (!safety.safe) {
+        return sendJson(req, res, 400, false, safety.reason || 'Uploaded resume failed safety verification.');
+      }
+
+      fs.mkdirSync(CAREER_RESUME_UPLOAD_DIR, { recursive: true });
+      const safeBase = path.basename(originalFileName, ext).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 36) || 'resume';
+      const resumeFileId = `res-${Date.now()}-${crypto.randomBytes(6).toString('hex')}-${safeBase}${ext}`;
+      fs.writeFileSync(path.join(CAREER_RESUME_UPLOAD_DIR, resumeFileId), uploaded.buffer);
+
+      let extracted = {};
+      try {
+        const text = extractResumeText(uploaded.buffer, ext);
+        extracted = parseResumeFields(text);
+      } catch {
+        extracted = {};
+      }
+
+      return sendJson(req, res, 201, true, 'Resume uploaded successfully.', {
+        resumeFileId,
+        resumeFileName: originalFileName,
+        fileSizeBytes: uploaded.buffer.length,
+        extracted,
+        extractedCount: Object.keys(extracted).length
+      });
+    }
+
+    if (pathname === '/api/v1/careers/apply' && req.method === 'POST') {
+      if (isRateLimited(req, 'career-apply', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many applications submitted from this network. Please wait a minute and try again.');
+      }
+      syncExpiredCareers();
+      const requestedOpeningId = parseInt(parsedBody?.openingId, 10);
+      let opening = null;
+      if (Number.isFinite(requestedOpeningId) && requestedOpeningId > 0) {
+        opening = careerOpenings.find((j) => j.id === requestedOpeningId);
+        if (!opening) return sendJson(req, res, 404, false, 'Selected opening not found.');
+        if (opening.status !== 'PUBLISHED') {
+          return sendJson(req, res, 400, false, opening.autoClosedByDeadline ? 'Applications for this opening have automatically closed past the deadline.' : 'Applications for this opening are currently closed.');
+        }
+      }
+      return saveCareerApplication(req, res, opening, parsedBody || {});
+    }
+
+    const publicCareerApplyMatch = pathname.match(/^\/api\/v1\/careers\/(\d+)\/apply$/);
+    if (publicCareerApplyMatch && req.method === 'POST') {
+      if (isRateLimited(req, 'career-apply', 10, 60000)) {
+        return sendJson(req, res, 429, false, 'Too many applications submitted from this network. Please wait a minute and try again.');
+      }
+      syncExpiredCareers();
+      const openingId = parseInt(publicCareerApplyMatch[1], 10);
+      const opening = careerOpenings.find((j) => j.id === openingId);
+      if (!opening) return sendJson(req, res, 404, false, 'Opening not found.');
+      if (opening.status !== 'PUBLISHED') {
+        return sendJson(req, res, 400, false, opening.autoClosedByDeadline ? 'Applications for this opening have automatically closed past the deadline.' : 'Applications for this opening are currently closed.');
+      }
+      return saveCareerApplication(req, res, opening, parsedBody || {});
+    }
+
+    const adminResumeDownloadMatch = pathname.match(/^\/api\/v1\/admin\/careers\/resumes\/([a-zA-Z0-9._-]+)$/);
+    if (adminResumeDownloadMatch && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const fileId = path.basename(adminResumeDownloadMatch[1]);
+      const fullPath = path.join(CAREER_RESUME_UPLOAD_DIR, fileId);
+      if (!fs.existsSync(fullPath)) {
+        return sendJson(req, res, 404, false, 'Resume file not found.');
+      }
+      const ext = path.extname(fileId).toLowerCase();
+      const mimeMap = {
+        '.pdf': 'application/pdf',
+        '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        '.doc': 'application/msword',
+        '.txt': 'text/plain; charset=utf-8'
+      };
+      res.writeHead(200, {
+        ...getCorsHeaders(req),
+        'Content-Type': mimeMap[ext] || 'application/octet-stream',
+        'Content-Disposition': `attachment; filename="${fileId}"`,
+        'X-Content-Type-Options': 'nosniff',
+        'Cache-Control': 'no-store'
+      });
+      fs.createReadStream(fullPath).pipe(res);
+      return;
+    }
+
+    if (pathname === '/api/v1/admin/careers' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      syncExpiredCareers();
+      const list = careerOpenings
+        .slice()
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .map(buildCareerSummary);
+      return sendJson(req, res, 200, true, 'Admin career openings retrieved', list);
+    }
+
+    if (pathname === '/api/v1/admin/careers' && req.method === 'POST') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const validated = validateCareerOpeningPayload(parsedBody || {});
+      if (validated.error) return sendJson(req, res, 400, false, validated.error);
+      const maxId = careerOpenings.reduce((m, j) => Math.max(m, j.id || 0), 0);
+      const nowIso = new Date().toISOString();
+      const created = {
+        id: maxId + 1,
+        ...validated.data,
+        autoClosedByDeadline: false,
+        createdBy: currentUser.email,
+        createdAt: nowIso,
+        updatedAt: nowIso
+      };
+      careerOpenings.push(created);
+      syncExpiredCareers();
+      recordAudit('CAREER_OPENING_CREATED', currentUser.email, currentUser.role, req, `Created ${created.type} #${created.id}: ${created.title}`);
+      return sendJson(req, res, 201, true, 'Career opening created.', buildCareerSummary(created));
+    }
+
+    const adminCareerItemMatch = pathname.match(/^\/api\/v1\/admin\/careers\/(\d+)$/);
+    if (adminCareerItemMatch && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const openingId = parseInt(adminCareerItemMatch[1], 10);
+      const job = careerOpenings.find((j) => j.id === openingId);
+      if (!job) return sendJson(req, res, 404, false, 'Opening not found.');
+      const validated = validateCareerOpeningPayload(parsedBody || {}, job);
+      if (validated.error) return sendJson(req, res, 400, false, validated.error);
+      Object.assign(job, validated.data, { autoClosedByDeadline: false, updatedAt: new Date().toISOString() });
+      syncExpiredCareers();
+      recordAudit('CAREER_OPENING_UPDATED', currentUser.email, currentUser.role, req, `Updated #${job.id}: ${job.title}`);
+      return sendJson(req, res, 200, true, 'Career opening updated.', buildCareerSummary(job));
+    }
+
+    if (adminCareerItemMatch && req.method === 'DELETE') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const openingId = parseInt(adminCareerItemMatch[1], 10);
+      const idx = careerOpenings.findIndex((j) => j.id === openingId);
+      if (idx === -1) return sendJson(req, res, 404, false, 'Opening not found.');
+      const [removed] = careerOpenings.splice(idx, 1);
+      careerApplications = careerApplications.filter((a) => a.openingId !== openingId);
+      recordAudit('CAREER_OPENING_DELETED', currentUser.email, currentUser.role, req, `Deleted #${openingId}: ${removed.title}`);
+      return sendJson(req, res, 200, true, 'Career opening removed.', { id: openingId });
+    }
+
+    const adminCareerStatusMatch = pathname.match(/^\/api\/v1\/admin\/careers\/(\d+)\/status$/);
+    if (adminCareerStatusMatch && req.method === 'PATCH') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const openingId = parseInt(adminCareerStatusMatch[1], 10);
+      const job = careerOpenings.find((j) => j.id === openingId);
+      if (!job) return sendJson(req, res, 404, false, 'Opening not found.');
+      const status = String(parsedBody?.status || '').trim().toUpperCase();
+      if (!['DRAFT', 'PUBLISHED', 'CLOSED'].includes(status)) {
+        return sendJson(req, res, 400, false, 'Status must be DRAFT, PUBLISHED, or CLOSED.');
+      }
+      if (status === 'PUBLISHED' && job.deadline) {
+        const deadlineMs = Date.parse(job.deadline.length === 10 ? `${job.deadline}T23:59:59.999+05:30` : job.deadline);
+        if (Number.isFinite(deadlineMs) && Date.now() > deadlineMs) {
+          return sendJson(req, res, 400, false, 'Cannot publish an opening whose deadline has already passed. Extend the deadline first.');
+        }
+      }
+      job.status = status;
+      job.autoClosedByDeadline = false;
+      job.updatedAt = new Date().toISOString();
+      recordAudit('CAREER_OPENING_STATUS', currentUser.email, currentUser.role, req, `Opening #${job.id} -> ${status}`);
+      return sendJson(req, res, 200, true, `Opening status updated to ${status}.`, buildCareerSummary(job));
+    }
+
+    const adminCareerAppsMatch = pathname.match(/^\/api\/v1\/admin\/careers\/(\d+)\/applications$/);
+    if (adminCareerAppsMatch && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const openingId = parseInt(adminCareerAppsMatch[1], 10);
+      const job = careerOpenings.find((j) => j.id === openingId);
+      if (!job) return sendJson(req, res, 404, false, 'Opening not found.');
+      const apps = careerApplications
+        .filter((a) => a.openingId === openingId)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      return sendJson(req, res, 200, true, 'Applications retrieved', { opening: buildCareerSummary(job), applications: apps });
+    }
+
+    const adminCareerAppStatusMatch = pathname.match(/^\/api\/v1\/admin\/careers\/(\d+)\/applications\/(\d+)\/status$/);
+    if (adminCareerAppStatusMatch && req.method === 'PUT') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+      const openingId = parseInt(adminCareerAppStatusMatch[1], 10);
+      const appId = parseInt(adminCareerAppStatusMatch[2], 10);
+      const app = careerApplications.find((a) => a.openingId === openingId && a.id === appId);
+      if (!app) return sendJson(req, res, 404, false, 'Application not found.');
+      const nextStatus = String(parsedBody?.status || '').trim().toUpperCase();
+      if (!['APPLIED', 'SHORTLISTED', 'SELECTED', 'REJECTED'].includes(nextStatus)) {
+        return sendJson(req, res, 400, false, 'Invalid status. Use APPLIED, SHORTLISTED, SELECTED, or REJECTED.');
+      }
+      app.status = nextStatus;
+      app.updatedAt = new Date().toISOString();
+      recordAudit('CAREER_APP_STATUS', currentUser.email, currentUser.role, req, `App #${app.id} (${app.email}) -> ${nextStatus}`);
+      return sendJson(req, res, 200, true, `Applicant marked as ${nextStatus}.`, app);
     }
 
     if (pathname === '/api/v1/admin/smtp/status' && req.method === 'GET') {

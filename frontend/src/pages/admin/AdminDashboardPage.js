@@ -44,6 +44,7 @@ import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
 import { useModalLock } from '../../components/common/useModalLock';
 import { hyphenateCode } from '../../utils/formatters';
+import AdminCareersPanel from './AdminCareersPanel';
 
 const SERVICE_PRACTICES = [
   { id: 'web-software-dev', title: 'Website & Software Development' },
@@ -69,6 +70,7 @@ const ADMIN_TABS = [
   { id: 'users', label: 'Teachers & Students', icon: Users },
   { id: 'attendance', label: 'Attendance', icon: CalendarCheck },
   { id: 'courses', label: 'Courses CRUD', icon: BookOpen },
+  { id: 'careers', label: 'Careers', icon: Briefcase },
   { id: 'logs', label: 'Logs & Cohorts', icon: ClipboardList },
   { id: 'enquiries', label: 'Leads CRM', icon: Inbox },
   { id: 'certificates', label: 'Certificates', icon: Award },
@@ -3031,6 +3033,21 @@ const AdminDashboardPage = () => {
               );
             })()}
           </div>
+        )}
+
+        {/* TAB: CAREERS MANAGEMENT */}
+        {activeTab === 'careers' && (
+          <AdminCareersPanel
+            onStatus={(msg) => {
+              setErrorMessage('');
+              setStatusMessage(msg);
+            }}
+            onError={(msg) => {
+              setStatusMessage('');
+              setErrorMessage(msg);
+            }}
+            onRequestConfirm={(cfg) => setConfirmAction(cfg)}
+          />
         )}
 
         {/* TAB 8: AUDIT & SMTP */}

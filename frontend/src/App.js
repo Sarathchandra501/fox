@@ -22,6 +22,8 @@ const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBack
 import LandingPage from './pages/public/LandingPage';
 const ServicesPage = lazy(() => import('./pages/public/ServicesPage'));
 const InternshipCatalogPage = lazy(() => import('./pages/public/InternshipCatalogPage'));
+const CareersPage = lazy(() => import('./pages/public/CareersPage'));
+const CareerApplyPage = lazy(() => import('./pages/public/CareerApplyPage'));
 const MOUAccreditationPage = lazy(() => import('./pages/public/MOUAccreditationPage'));
 const GrievanceRedressalPage = lazy(() => import('./pages/public/GrievanceRedressalPage'));
 const LoginPage = lazy(() => import('./pages/public/LoginPage'));
@@ -76,6 +78,16 @@ const ROUTE_SEO_META = {
   '/internships': {
     title: 'Technical Training & Cohort Catalog | DIGIFOX NEO TECHNOLOGIES',
     description: 'Hands-on technical training tracks across Full Stack Java, Python AI/ML, MERN Stack, Cloud DevOps, and FDE.',
+    robots: 'index, follow'
+  },
+  '/careers': {
+    title: 'Careers & Internships | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Open job roles and internship opportunities at DIGIFOX NEO TECHNOLOGIES with clear eligibility, duration, stipend, and deadlines.',
+    robots: 'index, follow'
+  },
+  '/careers/apply': {
+    title: 'Apply for a Position | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Submit a job or internship application to DIGIFOX NEO TECHNOLOGIES. Auto-fill with your resume or enter details manually.',
     robots: 'index, follow'
   },
   '/mous': {
@@ -295,6 +307,8 @@ function AnimatedRoutes() {
           <Route path="/services/:slug" element={<ServicesPage />} />
           <Route path="/internships" element={<InternshipCatalogPage />} />
           <Route path="/internships/:slug" element={<InternshipCatalogPage />} />
+          <Route path="/careers" element={<CareersPage />} />
+          <Route path="/careers/apply" element={<CareerApplyPage />} />
           <Route path="/mous" element={<MOUAccreditationPage />} />
           <Route path="/grievance" element={<GrievanceRedressalPage />} />
           <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />

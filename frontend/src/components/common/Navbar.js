@@ -19,6 +19,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/services', label: 'Services' },
   { to: '/internships', label: 'Training' },
+  { to: '/careers', label: 'Careers' },
   { to: '/grievance', label: 'Grievance' }
 ];
 
@@ -207,7 +208,7 @@ const Navbar = () => {
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/login"
-                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-slate-100 hover:text-white hover:bg-white/10 border border-transparent hover:border-white/15 inline-flex items-center gap-1.5 transition"
+                    className="h-9 px-3.5 rounded-lg text-xs font-semibold text-slate-100 hover:text-white hover:bg-white/10 border border-white/15 inline-flex items-center gap-1.5 transition whitespace-nowrap"
                   >
                     <LogIn className="w-3.5 h-3.5" />
                     <span>Sign In</span>
@@ -216,9 +217,9 @@ const Navbar = () => {
                 <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
                   <Link
                     to="/register"
-                    className="h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center transition shadow-sm"
+                    className="h-9 px-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center transition shadow-sm whitespace-nowrap"
                   >
-                    Apply Now
+                    Apply for Internship
                   </Link>
                 </motion.div>
               </div>
@@ -395,7 +396,7 @@ const Navbar = () => {
                       </button>
                     </>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       <Link
                         to="/login"
                         onClick={() => setIsOpen(false)}
@@ -408,7 +409,7 @@ const Navbar = () => {
                         onClick={() => setIsOpen(false)}
                         className="h-11 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-bold inline-flex items-center justify-center hover:bg-[#d89935] transition"
                       >
-                        Apply Now
+                        Apply for Internship
                       </Link>
                     </div>
                   )}

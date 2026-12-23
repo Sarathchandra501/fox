@@ -252,10 +252,11 @@ function shellHtml(mainInner) {
       <a href="/" style="color:#e2e8f0;">Home</a>
       <a href="/services" style="color:#e2e8f0;">Services</a>
       <a href="/internships" style="color:#e2e8f0;">Training</a>
+      <a href="/careers" style="color:#e2e8f0;">Careers</a>
       <a href="/mous" style="color:#e2e8f0;">College MOUs</a>
       <a href="/grievance" style="color:#e2e8f0;">Grievance</a>
       <a href="/login" style="color:#e0a648;">Sign In</a>
-      <a href="/register" style="color:#e0a648;">Apply Now</a>
+      <a href="/register" style="color:#e0a648;">Apply for Internship</a>
     </nav>
   </header>
   <main style="padding:28px 0;">
@@ -265,6 +266,7 @@ function shellHtml(mainInner) {
     <p><strong>DIGIFOX NEO TECHNOLOGIES</strong> (UDYAM-AP-10-0153227) — Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India</p>
     <p>Phone: <a href="tel:+917780376984" style="color:#e0a648;">+91 7780376984</a> / <a href="tel:+918919254335" style="color:#e0a648;">+91 8919254335</a> | Email: <a href="mailto:digifoxneotech@gmail.com" style="color:#e0a648;">digifoxneotech@gmail.com</a>, <a href="mailto:himaswaroop@digifoxneotech.online" style="color:#e0a648;">himaswaroop@digifoxneotech.online</a>, <a href="mailto:sarath@digifoxneotech.online" style="color:#e0a648;">sarath@digifoxneotech.online</a></p>
     <nav aria-label="Footer Links" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
+      <a href="/careers" style="color:#e0a648;">Careers</a>
       <a href="/mous" style="color:#e0a648;">College MOUs</a>
       <a href="/privacy" style="color:#cbd5e1;">Privacy Policy</a>
       <a href="/terms" style="color:#cbd5e1;">Terms of Service</a>
@@ -506,6 +508,20 @@ function buildRoutes() {
 
   // 6. Other public indexable pages
   const staticPages = [
+    {
+      route: '/careers',
+      title: 'Careers & Internships | DIGIFOX NEO TECHNOLOGIES',
+      description: 'Open job roles and remote internship opportunities at DIGIFOX NEO TECHNOLOGIES with clear eligibility, duration, stipend, and deadlines.',
+      h1: 'Careers & Internships at DIGIFOX NEO TECHNOLOGIES',
+      body: '<p>Explore open job roles (Remote, Hybrid, and On-Site) and remote internship opportunities at DIGIFOX NEO TECHNOLOGIES in Visakhapatnam, Andhra Pradesh, India. Every listing publishes eligibility, duration, stipend or compensation, work mode, available positions, and application deadlines that automatically close past deadline.</p><p><a href="/careers/apply" style="color:#e0a648;">Apply for a Position</a> — upload your resume (PDF, DOC, DOCX, or TXT) to auto-fill details or complete the application manually.</p>'
+    },
+    {
+      route: '/careers/apply',
+      title: 'Apply for a Position | DIGIFOX NEO TECHNOLOGIES',
+      description: 'Submit a job or remote internship application to DIGIFOX NEO TECHNOLOGIES. Auto-fill with your resume or enter details manually.',
+      h1: 'Apply for a Position',
+      body: '<p>Apply for open job roles or remote student internships at DIGIFOX NEO TECHNOLOGIES. Candidates and students can choose to auto-fill their details by uploading a resume (PDF, DOC, DOCX, or TXT up to 5 MB) or fill in the application form manually.</p><p>Tailored sections capture academic details (college, degree/branch, graduation year, CGPA, duration, NOC) for internships and experience details (total experience, company, notice period, expected CTC) for job roles.</p>'
+    },
     {
       route: '/mous',
       title: 'College MOUs & Institutional Partnerships | DIGIFOX NEO TECHNOLOGIES',

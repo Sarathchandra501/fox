@@ -27,6 +27,10 @@
   - [Forward Deployed Engineering & Applied AI](https://www.digifoxneotech.online/internships/forward-deployed-engineering-applied-ai) (`DFX-CSE-INT-2026-05`, 16 Weeks, Advanced — Python / FastAPI / React / LangGraph / AWS)
   - Includes instructor-led labs, daily Git-evidenced work logs, 75%+ attendance tracking, mentor evaluation, and SHA-256 verifiable completion certificates.
 
+## Careers & Applications
+- [Careers & Internships](https://www.digifoxneotech.online/careers): Live job openings (Remote, Hybrid, On-Site) and remote-only student internship openings with published eligibility, duration, stipend, available positions, and automatic deadline closing.
+- [Apply for a Position](https://www.digifoxneotech.online/careers/apply): Dedicated candidate and student application page supporting both resume auto-fill (PDF, DOC, DOCX, or TXT up to 5 MB) and manual entry with tailored fields for internships and jobs.
+
 ## Institutional Partnerships & Compliance
 - [College MOUs & Partnerships](https://www.digifoxneotech.online/mous): Semester-aligned academic training collaborations and College Evaluator oversight.
 - [Privacy Policy](https://www.digifoxneotech.online/privacy): Aligned with India's Digital Personal Data Protection (DPDP) Act 2023.

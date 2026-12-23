@@ -1064,6 +1064,163 @@ async function sendLoginChallengeOtpEmail({
   });
 }
 
+async function sendAdminStudentRegisteredEmail(user) {
+  const registeredAt = user.consentAcceptedAt || new Date().toISOString();
+  const rows = [
+    ['Full Name', user.name],
+    ['Email', user.email],
+    ['Phone', user.phone || 'Not provided'],
+    ['Institution / College', user.organizationOrCollege || 'Not provided'],
+    ['Enrollment / Roll ID', user.enrollmentNumber || 'Not provided'],
+    ['Role', 'Student Intern (ROLE_STUDENT)'],
+    ['Account Status', user.status || 'PENDING_VERIFICATION'],
+    ['Bio / Notes', user.bio || 'Not provided'],
+    ['DPDP Consent Accepted', registeredAt]
+  ];
+  const tableRows = rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#334155;width:38%;">${escapeHtml(k)}</td><td style="padding:8px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;">${escapeHtml(v)}</td></tr>`
+    )
+    .join('');
+
+  const html = `
+    <div style="font-family:Segoe UI,Arial,sans-serif;max-width:640px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="background:#0a3d62;color:#fff;padding:20px 24px;border-bottom:4px solid #C68A2B;">
+        <h2 style="margin:0;font-size:18px;">New Student Internship Registration</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#e0a648;">DIGIFOX NEO TECHNOLOGIES • Admin Notification (Credentials Excluded)</p>
+      </div>
+      <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.5;">
+        <p style="margin:0 0 12px;">A new student has registered on the DIGIFOX portal. For security, account passwords and OTP codes are never included in notifications.</p>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+          ${tableRows}
+        </table>
+      </div>
+    </div>
+  `;
+  const text = [
+    'New Student Internship Registration (Credentials Excluded)',
+    '---------------------------------------------------------',
+    ...rows.map(([k, v]) => `${k}: ${v}`)
+  ].join('\n');
+
+  return sendMailSafe({
+    to: SMTP_NOTIFY_TO,
+    replyTo: user.email,
+    subject: `[Student Registration] ${user.name} — ${user.organizationOrCollege || 'Student Portal'}`,
+    text,
+    html
+  });
+}
+
+async function sendCareerApplicationNotification(app) {
+  const refId = `DFX-APP-${String(app.id || 0).padStart(4, '0')}`;
+  const isJob = app.applicationType === 'JOB';
+  const rows = [
+    ['Reference ID', refId],
+    ['Position', app.openingTitle || 'General Application'],
+    ['Track', isJob ? 'Job Role' : 'Internship (Student)'],
+    ['Entry Mode', app.entryMode === 'AUTO_FILL' ? 'Auto-Fill with Resume' : 'Manual Entry'],
+    ['Full Name', app.name],
+    ['Email', app.email],
+    ['Phone', app.phone],
+    ['City / Location', app.location || 'Not provided'],
+    ['Preferred Work Mode', app.preferredWorkMode || (isJob ? 'Not specified' : 'REMOTE')],
+    ['Availability', app.availability || 'Not provided']
+  ];
+
+  if (isJob) {
+    rows.push(
+      ['Total Experience (Yrs)', app.experienceYears || 'Not provided'],
+      ['Highest Qualification', app.highestQualification || 'Not provided'],
+      ['Current / Recent Company', app.currentCompany || 'Not provided'],
+      ['Current / Last Job Title', app.currentTitle || 'Not provided'],
+      ['Notice Period', app.noticePeriod || 'Not provided'],
+      ['Expected CTC', app.expectedCtc || 'Not provided']
+    );
+  } else {
+    rows.push(
+      ['College / University', app.collegeOrOrg || 'Not provided'],
+      ['Degree & Branch', app.degreeBranch || 'Not provided'],
+      ['Current Year / Semester', app.currentYear || 'Not provided'],
+      ['Expected Graduation Year', app.graduationYear || 'Not provided'],
+      ['CGPA / Percentage', app.cgpa || 'Not provided'],
+      ['Preferred Duration', app.durationPreference || 'Not provided'],
+      ['College NOC Required', app.nocRequired || 'No']
+    );
+  }
+
+  rows.push(
+    ['Key Skills', app.skills || 'Not provided'],
+    ['LinkedIn URL', app.linkedinUrl || 'Not provided'],
+    ['GitHub URL', app.githubUrl || 'Not provided'],
+    ['Portfolio URL', app.portfolioUrl || 'Not provided'],
+    ['Resume Attachment', app.resumeFileName || 'Not attached'],
+    ['Cover Note', app.coverNote || 'Not provided'],
+    ['Consent Timestamp', app.consentAcceptedAt || 'Not recorded'],
+    ['Submitted At', app.createdAt || new Date().toISOString()]
+  );
+
+  const tableRows = rows
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:7px 12px;border-bottom:1px solid #e2e8f0;font-weight:600;color:#334155;width:36%;vertical-align:top;">${escapeHtml(k)}</td><td style="padding:7px 12px;border-bottom:1px solid #e2e8f0;color:#0f172a;word-break:break-word;">${escapeHtml(v)}</td></tr>`
+    )
+    .join('');
+
+  const adminHtml = `
+    <div style="font-family:Segoe UI,Arial,sans-serif;max-width:680px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="background:#0a3d62;color:#fff;padding:20px 24px;border-bottom:4px solid #C68A2B;">
+        <h2 style="margin:0;font-size:18px;">New ${isJob ? 'Job' : 'Internship'} Application — ${escapeHtml(refId)}</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#e0a648;">${escapeHtml(app.openingTitle || 'General Application')} • DIGIFOX Careers</p>
+      </div>
+      <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.5;">
+        <p style="margin:0 0 12px;">A candidate has submitted a complete application. You can review status and download their resume inside the <strong>Admin Dashboard → Careers</strong> tab.</p>
+        <table style="width:100%;border-collapse:collapse;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+          ${tableRows}
+        </table>
+      </div>
+    </div>
+  `;
+
+  const adminText = [
+    `New ${isJob ? 'Job' : 'Internship'} Application — ${refId}`,
+    '---------------------------------------------------------',
+    ...rows.map(([k, v]) => `${k}: ${v}`)
+  ].join('\n');
+
+  const applicantHtml = `
+    <div style="font-family:Segoe UI,Arial,sans-serif;max-width:600px;margin:auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;">
+      <div style="background:#0a3d62;color:#fff;padding:20px 24px;border-bottom:4px solid #C68A2B;">
+        <h2 style="margin:0;font-size:18px;">Application Received (${escapeHtml(refId)})</h2>
+        <p style="margin:4px 0 0;font-size:12px;color:#e0a648;">DIGIFOX NEO TECHNOLOGIES Careers</p>
+      </div>
+      <div style="padding:24px;color:#1e293b;font-size:14px;line-height:1.6;">
+        <p>Dear ${escapeHtml(app.name)},</p>
+        <p>Thank you for applying for <strong>${escapeHtml(app.openingTitle || 'a position')}</strong> at <strong>DIGIFOX NEO TECHNOLOGIES</strong>.</p>
+        <p>Your reference ID is <strong>${escapeHtml(refId)}</strong>. Our hiring team will review your profile and reach out if you are shortlisted.</p>
+        <p style="font-size:12px;color:#64748b;margin-top:20px;">DIGIFOX NEO TECHNOLOGIES • Visakhapatnam, Andhra Pradesh</p>
+      </div>
+    </div>
+  `;
+
+  return Promise.all([
+    sendMailSafe({
+      to: SMTP_NOTIFY_TO,
+      replyTo: app.email,
+      subject: `[${refId}] ${isJob ? 'Job' : 'Internship'} Application: ${app.name} — ${app.openingTitle || 'Careers'}`,
+      text: adminText,
+      html: adminHtml
+    }),
+    sendMailSafe({
+      to: app.email,
+      subject: `Application Received [${refId}] — DIGIFOX NEO TECHNOLOGIES`,
+      text: `Dear ${app.name},\n\nThank you for applying for ${app.openingTitle || 'a position'} at DIGIFOX NEO TECHNOLOGIES.\nReference ID: ${refId}\n\nOur hiring team will review your profile and contact you if shortlisted.\n\nDIGIFOX NEO TECHNOLOGIES`,
+      html: applicantHtml
+    })
+  ]);
+}
+
 module.exports = {
   REGISTERED_ENQUIRY_EMAIL,
   dispatchRegisteredTicketEmail,
@@ -1084,6 +1241,8 @@ module.exports = {
   sendEnquiryFollowUpEmail,
   sendEnrollmentNotification,
   sendStudentRegistrationEmail,
+  sendAdminStudentRegisteredEmail,
+  sendCareerApplicationNotification,
   sendAccountVerificationOtpEmail,
   sendProvisionedCredentialsEmail,
   sendLoginChallengeOtpEmail,

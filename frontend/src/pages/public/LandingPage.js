@@ -128,7 +128,7 @@ const PORTAL_ROLES = [
       'Clear status updates from mentors (Approved or Needs Revision)',
       'Direct support access through the Grievance Cell'
     ],
-    ctaText: 'Apply Now',
+    ctaText: 'Apply for Internship',
     ctaLink: '/register'
   },
   {
@@ -1031,7 +1031,7 @@ const LandingPage = () => {
               to="/register"
               className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
             >
-              Apply Now
+              Apply for Internship
             </Link>
             <button
               type="button"

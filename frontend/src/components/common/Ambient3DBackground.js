@@ -309,7 +309,9 @@ const Ambient3DBackground = () => {
       const y = window.scrollY;
       scrollVel = THREE.MathUtils.clamp((y - lastScrollY) * 0.005, -0.45, 0.45);
       lastScrollY = y;
-      scrollFactor = y / cachedMaxScroll;
+      const liveMax = Math.max(document.documentElement.scrollHeight - window.innerHeight, 1);
+      cachedMaxScroll = liveMax;
+      scrollFactor = THREE.MathUtils.clamp(y / cachedMaxScroll, 0, 1);
     };
 
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -320,6 +322,7 @@ const Ambient3DBackground = () => {
 
     const resizeObserver = new ResizeObserver(() => {
       if (!container) return;
+      refreshMaxScroll();
       const w = container.clientWidth;
       const h = Math.max(container.clientHeight, 1);
       const mobileNow = w < 768;

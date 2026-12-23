@@ -6,6 +6,11 @@ import { useAuth } from '../../context/AuthContext';
 const PUBLIC_BREADCRUMB_MAP = {
   '/services': [{ label: 'Our Services', to: '/services' }],
   '/internships': [{ label: 'Technical Training', to: '/internships' }],
+  '/careers': [{ label: 'Careers', to: '/careers' }],
+  '/careers/apply': [
+    { label: 'Careers', to: '/careers' },
+    { label: 'Apply for a Position', to: '/careers/apply' }
+  ],
   '/mous': [{ label: 'College MOUs', to: '/mous' }],
   '/grievance': [{ label: 'Grievance Redressal', to: '/grievance' }],
   '/privacy': [{ label: 'Privacy Policy', to: '/privacy' }],
