@@ -112,16 +112,15 @@ const ContactUsModal = ({
                 </div>
                 <div className="flex flex-col gap-2">
                   {[
-                    'digifoxneotech@gmail.com',
                     'himaswaroop@digifoxneotech.online',
                     'sarath@digifoxneotech.online'
                   ].map((addr) => (
                     <a
                       key={addr}
                       href={`mailto:${addr}`}
-                      className="flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-[#C68A2B] hover:text-slate-950 border border-white/15 text-xs sm:text-sm font-bold font-mono text-[#e0a648] transition group"
+                      className="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-white/5 hover:bg-[#C68A2B] hover:text-slate-950 border border-white/15 text-[11px] sm:text-xs font-bold font-mono text-[#e0a648] transition group overflow-x-auto"
                     >
-                      <span className="break-all min-w-0">{addr}</span>
+                      <span className="whitespace-nowrap">{addr}</span>
                       <Mail className="w-3.5 h-3.5 shrink-0" />
                     </a>
                   ))}

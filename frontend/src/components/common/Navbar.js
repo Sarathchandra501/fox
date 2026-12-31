@@ -17,10 +17,11 @@ import ContactUsModal from './ContactUsModal';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Home' },
+  { to: '/about', label: 'About Us' },
   { to: '/services', label: 'Services' },
   { to: '/internships', label: 'Training' },
   { to: '/careers', label: 'Careers' },
-  { to: '/grievance', label: 'Grievance' }
+  { to: '/portfolio', label: 'Portfolio' }
 ];
 
 const Navbar = () => {

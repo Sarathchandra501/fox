@@ -39,11 +39,16 @@ const MOUAccreditationPage = () => {
                 <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Academic Collaborations
               </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
-                College Partnerships &amp; MOUs
+                Academic Partnerships &amp; Institutional Engagement
               </h1>
-              <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
-                We partner with engineering colleges and universities to provide structured, mentor-guided technical internships with clear faculty oversight.
-              </p>
+              <div className="space-y-2.5 text-sm sm:text-base text-slate-200 leading-relaxed">
+                <p>
+                  DIGIFOX NEO TECHNOLOGIES invites engineering colleges, universities and academic institutions to collaborate on technical skill development, internship programmes and applied engineering education.
+                </p>
+                <p className="text-slate-300 text-sm">
+                  Our proposed collaboration framework supports semester-aligned programme delivery, technical mentorship, documented student participation and dedicated institutional evaluation mechanisms. Academic representatives can engage with our team to discuss curriculum requirements, programme schedules and formal collaboration arrangements.
+                </p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3">

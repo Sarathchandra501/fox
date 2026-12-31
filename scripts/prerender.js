@@ -250,11 +250,12 @@ function shellHtml(mainInner) {
     <a href="/" style="font-weight:800;font-size:18px;color:#ffffff;text-decoration:none;">DIGIFOX NEO TECHNOLOGIES</a>
     <nav aria-label="Primary Navigation" style="display:flex;flex-wrap:wrap;gap:14px;font-size:14px;">
       <a href="/" style="color:#e2e8f0;">Home</a>
+      <a href="/about" style="color:#e2e8f0;">About Us</a>
       <a href="/services" style="color:#e2e8f0;">Services</a>
       <a href="/internships" style="color:#e2e8f0;">Training</a>
       <a href="/careers" style="color:#e2e8f0;">Careers</a>
+      <a href="/portfolio" style="color:#e2e8f0;">Portfolio</a>
       <a href="/mous" style="color:#e2e8f0;">College MOUs</a>
-      <a href="/grievance" style="color:#e2e8f0;">Grievance</a>
       <a href="/login" style="color:#e0a648;">Sign In</a>
       <a href="/register" style="color:#e0a648;">Apply for Internship</a>
     </nav>
@@ -264,8 +265,10 @@ function shellHtml(mainInner) {
   </main>
   <footer style="padding-top:20px;border-top:1px solid rgba(255,255,255,0.12);font-size:13px;color:#cbd5e1;">
     <p><strong>DIGIFOX NEO TECHNOLOGIES</strong> (UDYAM-AP-10-0153227) — Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India</p>
-    <p>Phone: <a href="tel:+917780376984" style="color:#e0a648;">+91 7780376984</a> / <a href="tel:+918919254335" style="color:#e0a648;">+91 8919254335</a> | Email: <a href="mailto:digifoxneotech@gmail.com" style="color:#e0a648;">digifoxneotech@gmail.com</a>, <a href="mailto:himaswaroop@digifoxneotech.online" style="color:#e0a648;">himaswaroop@digifoxneotech.online</a>, <a href="mailto:sarath@digifoxneotech.online" style="color:#e0a648;">sarath@digifoxneotech.online</a></p>
+    <p>Phone: <a href="tel:+917780376984" style="color:#e0a648;">+91 7780376984</a> / <a href="tel:+918919254335" style="color:#e0a648;">+91 8919254335</a> | Email: <a href="mailto:himaswaroop@digifoxneotech.online" style="color:#e0a648;">himaswaroop@digifoxneotech.online</a>, <a href="mailto:sarath@digifoxneotech.online" style="color:#e0a648;">sarath@digifoxneotech.online</a></p>
     <nav aria-label="Footer Links" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;">
+      <a href="/about" style="color:#e0a648;">About Us</a>
+      <a href="/portfolio" style="color:#e0a648;">Portfolio</a>
       <a href="/careers" style="color:#e0a648;">Careers</a>
       <a href="/mous" style="color:#e0a648;">College MOUs</a>
       <a href="/privacy" style="color:#cbd5e1;">Privacy Policy</a>
@@ -508,6 +511,20 @@ function buildRoutes() {
 
   // 6. Other public indexable pages
   const staticPages = [
+    {
+      route: '/about',
+      title: 'About Us | DIGIFOX NEO TECHNOLOGIES',
+      description: 'Learn about DIGIFOX NEO TECHNOLOGIES — software engineering, application development, business automation, and technical education in Visakhapatnam.',
+      h1: 'Engineering Expertise. Business-Focused Solutions.',
+      body: '<p>DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specialising in software engineering, application development, business automation and professional technical education.</p><p>We work with businesses to understand their operational challenges and translate them into practical, maintainable technology solutions. Through our technical education division, we extend professional engineering practices into structured learning environments.</p>'
+    },
+    {
+      route: '/portfolio',
+      title: 'Engineering Portfolio | DIGIFOX NEO TECHNOLOGIES',
+      description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic oversight, and recruitment.',
+      h1: 'Our Engineering Capabilities in Practice',
+      body: '<p>Explore the integrated in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES: Learning & Training Management, Examination & Assessment, Institutional Evaluation & Reporting, and Internship & Recruitment Management.</p><p>Built with role-based access control, HttpOnly session and CSRF security, SHA-256 certificate verification, structured audit logging, and DPDP Act 2023 aligned controls.</p>'
+    },
     {
       route: '/careers',
       title: 'Careers & Internships | DIGIFOX NEO TECHNOLOGIES',

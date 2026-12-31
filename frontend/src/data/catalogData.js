@@ -15,7 +15,7 @@ export const DEFAULT_SERVICES = [
     number: '01',
     title: 'WEB & SOFTWARE DEVELOPMENT',
     category: 'Software Development',
-    tagline: 'Development of responsive websites, web applications and software solutions, focusing on functionality, performance and maintenance.',
+    tagline: 'Development of responsive websites, web apps and backend systems focused on maintainability, security and operational performance.',
     featureHeading: 'Key Services',
     features: [
       'Development of corporate and business websites',
@@ -32,7 +32,7 @@ export const DEFAULT_SERVICES = [
     number: '02',
     title: 'DIGITAL MARKETING',
     category: 'Digital Solutions',
-    tagline: 'Implementation of digital marketing campaigns to increase online visibility, engagement and performance.',
+    tagline: 'Planned digital marketing campaigns across search and social platforms, supported by audience targeting and conversion analytics.',
     featureHeading: 'Key Services',
     features: [
       'Search and social media advertising',
@@ -49,7 +49,7 @@ export const DEFAULT_SERVICES = [
     number: '03',
     title: 'SEO & SEARCH VISIBILITY',
     category: 'Search Visibility',
-    tagline: 'Technical and content optimization to increase website accessibility, indexing by search engines and visibility on organic searches.',
+    tagline: 'Technical SEO, content strategy and search performance analysis to improve organic discoverability and inbound traffic.',
     featureHeading: 'Key Services',
     features: [
       'Technical SEO audit',
@@ -66,7 +66,7 @@ export const DEFAULT_SERVICES = [
     number: '04',
     title: 'Social Media Management',
     category: 'Digital Solutions',
-    tagline: 'Social media channel management using a systematic approach to content creation, publishing and monitoring of performance.',
+    tagline: 'Strategic social media channel management covering content planning, brand communication, publishing and performance reporting.',
     featureHeading: 'Core Services',
     features: [
       'Social media strategies and content planning',
@@ -83,7 +83,7 @@ export const DEFAULT_SERVICES = [
     number: '05',
     title: 'Branding & Graphic Design',
     category: 'Graphic Design',
-    tagline: 'Design of coherent brands and visual interfaces that help ensure consistent communication across digital touchpoints.',
+    tagline: 'Cohesive visual identities, branding systems, digital interfaces and collateral that keep communication consistent across channels.',
     featureHeading: 'Core Services',
     features: [
       'Branding and logo design',
@@ -100,7 +100,7 @@ export const DEFAULT_SERVICES = [
     number: '06',
     title: 'Business Automation & Integration',
     category: 'Automation',
-    tagline: 'Connecting of business systems and automation of processes to increase efficiency of operations and process flow.',
+    tagline: 'Automated workflows and API integrations that connect business applications and reduce repetitive administrative work.',
     featureHeading: 'Core Services',
     features: [
       'APIs development and system integration',
@@ -122,7 +122,7 @@ export const DEFAULT_COURSES = [
     technology: 'Java / Spring Boot / React',
     duration: '16 Weeks',
     level: 'Intermediate',
-    description: 'Build production Java backends with Spring Boot, Spring Security, JWT auth, React interfaces, and Docker cloud deployments.',
+    description: 'Enterprise Java, Spring Boot, relational databases, RESTful services and modern frontend engineering with security and cloud practices.',
     curriculumCode: 'DFX-CSE-INT-2026-01',
     isActive: true,
     interconnections: {
@@ -138,7 +138,7 @@ export const DEFAULT_COURSES = [
     technology: 'Python / Django / TensorFlow',
     duration: '12 Weeks',
     level: 'Intermediate',
-    description: 'Work directly with Python APIs, structured data pipelines, machine learning models, and practical LLM integrations.',
+    description: 'Python programming, data processing, machine learning and applied AI covering model evaluation and software integration.',
     curriculumCode: 'DFX-CSE-INT-2026-02',
     isActive: true,
     interconnections: {
@@ -154,7 +154,7 @@ export const DEFAULT_COURSES = [
     technology: 'React.js / Node.js / Tailwind CSS',
     duration: '12 Weeks',
     level: 'Foundation',
-    description: 'Build fast, accessible web apps with React 18, TypeScript, Next.js, Tailwind CSS, and clean API state management.',
+    description: 'Full-stack web applications using modern JavaScript, component-based frontends, backend services and database integration.',
     curriculumCode: 'DFX-CSE-INT-2026-03',
     isActive: true,
     interconnections: {
@@ -170,7 +170,7 @@ export const DEFAULT_COURSES = [
     technology: 'Docker / Kubernetes / Jenkins / AWS',
     duration: '16 Weeks',
     level: 'Advanced',
-    description: 'Learn Linux systems, multi-stage Docker containers, automated CI/CD pipelines, Terraform, and Kubernetes deployments.',
+    description: 'Infrastructure management, cloud computing, containerisation, automated deployment pipelines and operational monitoring practices.',
     curriculumCode: 'DFX-CSE-INT-2026-04',
     isActive: true,
     interconnections: {
@@ -189,7 +189,7 @@ export const DEFAULT_COURSES = [
     technology: 'Python / FastAPI / React / LangGraph / AWS',
     duration: '16 Weeks',
     level: 'Advanced',
-    description: 'Ship real client solutions combining full-stack engineering, RAG and agentic AI workflows, enterprise APIs, and cloud observability.',
+    description: 'Translate business requirements into deployable solutions through full-stack engineering, applied AI and enterprise integrations.',
     curriculumCode: 'DFX-CSE-INT-2026-05',
     isActive: true,
     interconnections: {

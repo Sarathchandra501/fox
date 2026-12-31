@@ -121,7 +121,7 @@ const PORTAL_ROLES = [
     label: 'Students',
     badge: 'Student Workspace',
     title: 'Daily Work Logs, Attendance & Mentor Feedback',
-    summary: 'Track module completion, submit daily Git commit logs, and monitor your 75% attendance standing in real time.',
+    summary: 'Access programme resources, manage assignments, submit development logs and monitor individual academic progress.',
     highlights: [
       'Live attendance indicator aligned with the 75% college standard',
       'Fast daily log form for hours, tasks, and Git commit links',
@@ -136,7 +136,7 @@ const PORTAL_ROLES = [
     label: 'Teachers & Faculty',
     badge: 'Faculty Workspace',
     title: 'Assigned Courses, Lectures & Student Progress',
-    summary: 'Manage assigned tracks, publish lecture sessions, record daily attendance, and review student Git submissions from one console.',
+    summary: 'Manage learning materials, coordinate technical assignments, maintain attendance records and review student performance.',
     highlights: [
       'Edit assigned courses and add/update/remove course videos',
       'Track student enrollments, module progress, and student profiles',
@@ -151,7 +151,7 @@ const PORTAL_ROLES = [
     label: 'College Evaluators',
     badge: 'Evaluator Console',
     title: 'Live Oversight for Deans & Faculty Coordinators',
-    summary: 'Verify student attendance, mentor-approved hours, and evaluation remarks at any time with print-ready audit records.',
+    summary: 'Review student participation, approved internship hours, academic progress and programme evaluation records.',
     highlights: [
       'Live summary of enrolled students and active tracks',
       'Quick search by college, student name, or technology',
@@ -166,7 +166,7 @@ const PORTAL_ROLES = [
     label: 'Mentors & Admins',
     badge: 'Operations Console',
     title: 'Log Approvals, Cohort Management & Support',
-    summary: 'Inspect daily student commits before approving hours, manage college MOUs, and resolve student support tickets within 72 hours.',
+    summary: 'Coordinate programme operations, user administration, enrolments, assessments and institutional reporting.',
     highlights: [
       'Inspect daily student logs and Git links before approving hours',
       'Update course tracks, rosters, and college partnerships',
@@ -180,40 +180,40 @@ const PORTAL_ROLES = [
 
 const FAQS = [
   {
-    q: '01. Who is eligible to join the training programs?',
-    a: 'Eligibility varies by track. Review the prerequisites listed on each course card before registering to ensure the curriculum matches your current background.'
+    q: '01. What software, technology, and digital services does DIGIFOX provide?',
+    a: 'We deliver six core service practices: Web & Software Development (corporate websites, custom portals, REST APIs), Business Automation & System Integration, Digital Marketing (Google, Meta, and LinkedIn campaigns), Technical SEO & Search Visibility, Social Media Management, and Branding & Graphic Design.'
   },
   {
-    q: '02. Are the programs suitable for beginners?',
-    a: 'Foundational tracks start from core programming principles, while specialized tracks such as Cloud DevOps or Applied AI require prior coding familiarity.'
+    q: '02. How does a business project engagement work from enquiry to delivery?',
+    a: 'Submit your requirements via Enquire Now or the Services page. We follow a structured six-stage delivery process: Business Discovery & Requirements, Strategy & Planning, System Architecture & Design, Development & Integration, Quality Assurance & Validation, and Deployment & Lifecycle Support — with clear milestones agreed before work begins.'
   },
   {
-    q: '03. Which technologies are covered in the curriculum?',
-    a: 'Each track lists its complete stack upfront, spanning Java, Spring Boot, Python, React, Node.js, Docker, Kubernetes, and AWS.'
+    q: '03. How do you approach application security and post-deployment support?',
+    a: 'Our engineering practices emphasise role-based access control, validated data handling, secure session and CSRF protection, and modular, documented codebases. Following validation and production handover, post-deployment maintenance and enhancements are delivered according to the agreed service scope.'
   },
   {
-    q: '04. How is the training delivered?',
-    a: 'Sessions combine instructor-led walkthroughs, live technical demonstrations, hands-on assignments, and daily Git reviews. Schedules are shared during onboarding.'
+    q: '04. Can DIGIFOX automate workflows or integrate with existing business systems?',
+    a: 'Yes. Using Python, REST APIs, Apache Kafka, Docker, and third-party integration platforms, we connect CRMs, ERPs, booking/enquiry pipelines, and internal tools to eliminate repetitive manual handoffs and improve data consistency across your operations.'
   },
   {
-    q: '05. Do participants receive a certificate?',
-    a: 'Yes. Participants who meet the 75% attendance requirement and complete their mentor-reviewed capstone receive a verifiable certificate from DIGIFOX NEO TECHNOLOGIES.'
+    q: '05. Who is eligible for DIGIFOX training programmes and can beginners join?',
+    a: 'Engineering, BCA, MCA, and B.Sc. (CS/IT) students as well as recent graduates are eligible. Beginners can start with the 12-week Foundation MERN Stack & Modern Web Engineering track, while intermediate and advanced tracks publish exact prerequisites directly on each course card.'
   },
   {
-    q: '06. Does DIGIFOX provide placement support?',
-    a: 'We provide resume reviews, technical interview preparation, and mock interviews. While we do not guarantee job placement, graduates leave with documented project work.'
+    q: '06. What technologies, durations, and evaluations are included in training?',
+    a: 'Our five tracks span 12 to 16 weeks across Java, Spring Boot, React.js, Node.js, Python, Django, TensorFlow, FastAPI, Docker, Kubernetes, Jenkins, and AWS. Delivery combines mentor-led sessions, recorded lectures, study materials, daily Git-evidenced work logs, PR reviews, and a 75% attendance requirement.'
   },
   {
-    q: '07. How can colleges initiate an academic partnership?',
-    a: 'Authorized faculty or placement representatives can submit a request on the College MOUs page to discuss cohort schedules and partnership terms.'
+    q: '07. Are completion certificates verifiable, and do you guarantee job placement?',
+    a: 'Participants who meet the 75% attendance standard and complete a mentor-approved capstone receive a digital certificate carrying a unique SHA-256 hash record for authenticity verification. We do not guarantee job placement; instead, we focus on reviewed repositories, capstone proof, resume reviews, and interview preparation.'
   },
   {
-    q: '08. How can students raise program or portal issues?',
-    a: 'Enrolled students can submit a ticket directly through the Grievance Cell in their workspace; tickets are tracked and addressed within 72 hours.'
+    q: '08. How can colleges initiate an academic partnership or MOU?',
+    a: 'Deans, HoDs, or placement representatives can visit the College MOUs page to review our proposed collaboration framework and initiate a discussion. Partner institutions gain access to the dedicated Evaluator Console to monitor live attendance percentages, approved hours, and evaluation remarks.'
   },
   {
-    q: '09. How can businesses enquire about software development services?',
-    a: 'Use the Enquire Now button or visit the Services page to share your project requirements, and our engineering team will follow up to scope the engagement.'
+    q: '09. How are support issues resolved and where are open roles published?',
+    a: 'Signed-in portal members can file tracked tickets (DFX-TKT-XXXX) in the Grievance Redressal Cell with a documented 72-hour resolution SLA. Current job openings (Remote, Hybrid, On-Site) and remote-only student internships are published on our Careers page with automatic deadline closing.'
   }
 ];
 
@@ -380,7 +380,7 @@ const LandingPage = () => {
                 transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
                 className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
               >
-                We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems. Alongside client delivery, our training centre mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.
+                We build custom software, cloud applications and workflow integrations for businesses. Our engineering programmes give students practical experience in developing, testing and reviewing software under technical supervision.
               </motion.p>
 
               {/* Hero CTA Buttons */}
@@ -539,12 +539,12 @@ const LandingPage = () => {
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               <ElasticText trigger="scroll">
-                Structured execution. Transparent accountability.
+                A Structured Approach to Technology Delivery
               </ElasticText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               <ElasticText trigger="scroll" delay={0.08}>
-                Every engagement runs on defined milestones, documented handoffs, and measurable progress across engineering, training, and digital growth.
+                Our delivery methodology brings together business analysis, technical planning, engineering, quality assurance and deployment management. Each stage establishes clear deliverables, defined responsibilities and review mechanisms to maintain alignment with business objectives throughout the project lifecycle.
               </ElasticText>
             </p>
           </motion.div>
@@ -557,51 +557,99 @@ const LandingPage = () => {
                 pillars={[
                 {
                   number: '01',
-                  tag: 'Delivery',
-                  title: '01. SOFTWARE DEVELOPMENT',
+                  tag: 'Discovery',
+                  title: '01. Business Discovery & Requirement Analysis',
                   description:
-                    'Custom web applications, internal portals, and cloud APIs engineered for security, maintainability, and long-term scale.',
+                    'We evaluate business objectives, operational processes, technical dependencies and stakeholder expectations to establish clear requirements before development begins.',
                   points: [
-                    'Full-stack web apps & portals',
-                    'API integrations & cloud hosting',
-                    'Clean documentation & handover'
+                    'Business process assessment',
+                    'Functional & non-functional requirements',
+                    'Technical feasibility & scope definition'
                   ],
-                  footerLabel: `${services.length} Service Practices`,
-                  to: '/services#web-software-dev',
+                  footerLabel: 'Stage 01 of 06',
+                  to: '/services',
                   cta: 'Explore Services',
                   icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />
                 },
                 {
                   number: '02',
-                  tag: 'Training',
-                  title: '02. TECHNOLOGY TRAINING',
+                  tag: 'Strategy',
+                  title: '02. Solution Strategy & Project Planning',
                   description:
-                    'Structured cohorts in full-stack engineering, cloud DevOps, and applied AI supported by daily Git and pull-request reviews.',
+                    'We establish the implementation strategy, technology stack, delivery milestones and resource requirements while evaluating risks and dependencies.',
                   points: [
-                    'Daily mentor code & PR reviews',
-                    'Verified attendance & hour logs',
-                    'Live production project tracks'
+                    'Technology stack evaluation',
+                    'Project estimation & scheduling',
+                    'Risk assessment & mitigation'
                   ],
-                  footerLabel: `${internships.length} Engineering Tracks`,
-                  to: '/internships',
-                  cta: 'Training Centre',
-                  icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />
+                  footerLabel: 'Stage 02 of 06',
+                  to: '/services',
+                  cta: 'Explore Services',
+                  icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />
                 },
                 {
                   number: '03',
-                  tag: 'Growth',
-                  title: '03. DIGITAL SOLUTIONS',
+                  tag: 'Architecture',
+                  title: '03. System Architecture & Experience Design',
                   description:
-                    'Brand identity, technical SEO, and practical workflow automation tailored to day-to-day business operations.',
+                    'We translate requirements into application architecture, database structures, integration models and user experiences focused on usability, security and performance.',
                   points: [
-                    'Visual identity & graphic systems',
-                    'SEO, paid growth & analytics',
-                    'CRM & repetitive task automation'
+                    'Application & system architecture',
+                    'UI/UX design & prototyping',
+                    'Database, API & security planning'
                   ],
-                  footerLabel: 'Branding & Automation',
-                  to: '/services#branding-identity',
-                  cta: 'Explore Solutions',
+                  footerLabel: 'Stage 03 of 06',
+                  to: '/services#web-software-dev',
+                  cta: 'Explore Architecture',
                   icon: <School className="w-5 h-5 text-[#C68A2B]" />
+                },
+                {
+                  number: '04',
+                  tag: 'Development',
+                  title: '04. Software Development & Integration',
+                  description:
+                    'Development progresses through defined milestones using version-controlled codebases, modular practices and periodic technical reviews with integrations where required.',
+                  points: [
+                    'Frontend & backend engineering',
+                    'API development & integration',
+                    'Version control & code reviews'
+                  ],
+                  footerLabel: 'Stage 04 of 06',
+                  to: '/services#automation-integration',
+                  cta: 'Explore Integration',
+                  icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />
+                },
+                {
+                  number: '05',
+                  tag: 'Validation',
+                  title: '05. Quality Assurance & Validation',
+                  description:
+                    'Application functionality and system behaviour are evaluated against documented requirements; identified defects are tracked, prioritised and resolved before release.',
+                  points: [
+                    'Functional & regression testing',
+                    'Performance & compatibility testing',
+                    'Security validation & UAT'
+                  ],
+                  footerLabel: 'Stage 05 of 06',
+                  to: '/services',
+                  cta: 'Explore Services',
+                  icon: <GitCommit className="w-5 h-5 text-[#C68A2B]" />
+                },
+                {
+                  number: '06',
+                  tag: 'Deployment',
+                  title: '06. Deployment & Lifecycle Support',
+                  description:
+                    'Following validation, we coordinate production deployment, environment configuration and technical handover. Post-deployment maintenance follows the agreed service scope.',
+                  points: [
+                    'Production release management',
+                    'Infrastructure & technical handover',
+                    'Maintenance & application support'
+                  ],
+                  footerLabel: 'Stage 06 of 06',
+                  to: '/services',
+                  cta: 'Explore Services',
+                  icon: <Terminal className="w-5 h-5 text-[#C68A2B]" />
                 }
               ]}
               />
@@ -627,11 +675,11 @@ const LandingPage = () => {
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               <WhipAndSnapText trigger="scroll">
-                SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
+                Software Engineering &amp; Digital Business Solutions
               </WhipAndSnapText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Dedicated engineering, growth, and integration services built for reliability from day one.
+              Our services address the technology, operational and digital requirements of businesses through custom application development, integrated business systems, digital marketing and process automation.
             </p>
           </motion.div>
 
@@ -666,6 +714,78 @@ const LandingPage = () => {
         </div>
       </section>
 
+      {/* 3B. ENGINEERING PORTFOLIO (IN-HOUSE PLATFORM MODULES) */}
+      <section
+        id="portfolio"
+        className="relative z-10 isolate py-14 sm:py-20 bg-[#051627]/75 border-t border-white/[0.08] scroll-mt-24"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <motion.div
+            className="text-center max-w-3xl mx-auto mb-10 space-y-2.5"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 'some' }}
+            transition={{ duration: 0.35, ease: MOTION_EASE }}
+          >
+            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
+              Engineering Portfolio
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-extrabold font-heading text-white">
+              Our Engineering Capabilities in Practice
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
+              Explore modules of our integrated in-house platform, demonstrating our approach to software architecture, workflow automation, role-based access management and digital operations.
+            </p>
+          </motion.div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {[
+              {
+                code: '01',
+                title: 'Learning & Training Management Module',
+                desc: 'Centralised workspace for managing technical programmes, learning resources, student enrolments, assignments and progress through dedicated role-based access.'
+              },
+              {
+                code: '02',
+                title: 'Examination & Assessment Module',
+                desc: 'Digital assessment workflow supporting examination administration, student submissions, evaluation tracking and consolidated performance reporting.'
+              },
+              {
+                code: '03',
+                title: 'Institutional Evaluation & Reporting Module',
+                desc: 'Dedicated academic oversight interface enabling authorised faculty members to review student participation, attendance, approved work records and progress.'
+              },
+              {
+                code: '04',
+                title: 'Internship & Recruitment Management Module',
+                desc: 'Integrated recruitment module supporting opportunity publishing, candidate applications, applicant information management and administrative review.'
+              }
+            ].map((item) => (
+              <div
+                key={item.code}
+                className="rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 sm:p-6 space-y-2"
+              >
+                <span className="text-[11px] font-mono font-bold text-[#e0a648] tracking-wider">
+                  MODULE {item.code}
+                </span>
+                <h3 className="text-base sm:text-lg font-bold text-white">{item.title}</h3>
+                <p className="text-sm text-slate-300 leading-relaxed">{item.desc}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-8 text-center">
+            <Link
+              to="/portfolio"
+              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
+            >
+              <span>Explore Full Portfolio</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
       {/* 4. TRAINING CENTRE TRACKS PREVIEW */}
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -683,11 +803,11 @@ const LandingPage = () => {
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
                 <WhipAndSnapText trigger="scroll">
-                  Engineering Tracks Built for Production
+                  Industry-Aligned Technical Education &amp; Professional Development
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                12-to-16 week programs centered on clean system architecture, daily Git collaboration, and mentor-reviewed capstone projects.
+                Our technical training programmes are structured around the competencies required in contemporary software engineering environments. Each programme combines conceptual instruction, practical implementation, collaborative development and technical evaluation.
               </p>
             </div>
 
@@ -851,39 +971,34 @@ const LandingPage = () => {
               transition={{ duration: 0.35, ease: MOTION_EASE }}
             >
               <span className="text-xs font-semibold text-[#e0a648] uppercase tracking-wider">
-                Why Partner With Us
+                Why Choose DIGIFOX
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
                 <WhipAndSnapText trigger="scroll">
-                  Consistent mentorship backed by verifiable records
+                  Our Commitment to Engineering Quality and Accountability
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Students develop disciplined engineering habits under practicing developers, while partner institutions gain transparent attendance and project oversight.
+                Our approach combines technical expertise, structured delivery practices and transparent communication to support dependable technology implementation and professional development.
               </p>
 
-              <div className="space-y-3.5 pt-1">
-                <div className="flex items-start gap-3">
-                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">01</span>
-                  <div>
-                    <strong className="text-white text-sm block">Daily Git &amp; Work Logs</strong>
-                    <span className="text-sm text-slate-300">Every logged hour ties directly to a real commit reviewed by a technical lead.</span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+                {[
+                  { num: '01', title: 'Business-Oriented Engineering', desc: 'Technology decisions guided by operational requirements, feasibility and long-term business objectives.' },
+                  { num: '02', title: 'Structured Project Governance', desc: 'Defined responsibilities, delivery milestones and review processes throughout the engagement.' },
+                  { num: '03', title: 'Maintainable Architecture', desc: 'Modular application design and documented practices that support future enhancements.' },
+                  { num: '04', title: 'Quality & Reliability', desc: 'Systematic testing and validation aligned with functional and operational requirements.' },
+                  { num: '05', title: 'Transparent Communication', desc: 'Clear reporting of progress, dependencies, technical considerations and delivery expectations.' },
+                  { num: '06', title: 'Professional Skill Development', desc: 'Technical education informed by practical software engineering methodologies and collaborative practices.' }
+                ].map((item) => (
+                  <div key={item.num} className="flex items-start gap-2.5 rounded-xl bg-[#081e34]/65 border border-white/[0.08] p-3">
+                    <span className="text-[11px] font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">{item.num}</span>
+                    <div>
+                      <strong className="text-white text-xs block">{item.title}</strong>
+                      <span className="text-xs text-slate-300 leading-relaxed">{item.desc}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">02</span>
-                  <div>
-                    <strong className="text-white text-sm block">College Evaluator Access</strong>
-                    <span className="text-sm text-slate-300">Faculty coordinators can review attendance percentages and approved hours whenever required.</span>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <span className="text-xs font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">03</span>
-                  <div>
-                    <strong className="text-white text-sm block">Structured College MOUs</strong>
-                    <span className="text-sm text-slate-300">Clear institutional partnership agreements aligned with university semester calendars.</span>
-                  </div>
-                </div>
+                ))}
               </div>
 
               <div className="pt-3 flex flex-col sm:flex-row gap-3">
@@ -1015,10 +1130,10 @@ const LandingPage = () => {
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041221]/90 border-t border-white/[0.08] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Ready to start a project or join the next cohort?
+            Let&apos;s Discuss Your Technology Requirements
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Connect with our team for client software delivery, establish a college partnership, or apply for an upcoming engineering track.
+            Whether you are planning a new software application, modernising existing business operations or exploring an institutional training partnership, our team can work with you to define the requirements and evaluate an appropriate implementation approach.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
             <Link

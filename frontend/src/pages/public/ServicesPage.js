@@ -56,7 +56,7 @@ const ServicesPage = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl mx-auto">
-              Development and digital services to fulfill the technological and operational needs of business clients. Services provided include all aspects of digital presence, application development and process integration.
+              Our services address the technology, operational and digital requirements of businesses through custom application development, integrated business systems, digital marketing and process automation.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">

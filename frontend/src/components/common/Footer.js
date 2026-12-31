@@ -51,7 +51,7 @@ const Footer = () => {
             </div>
 
             <p className="text-sm leading-relaxed text-slate-300">
-              Full-stack software engineering, digital growth, and mentor-led technical training for engineering students.
+              DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specialising in software engineering, business automation, digital solutions and industry-aligned technical education. Based in Visakhapatnam, Andhra Pradesh, India.
             </p>
 
             {!isAuthenticated && (
@@ -140,6 +140,16 @@ const Footer = () => {
               </h3>
               <ul className="space-y-2.5 text-sm">
                 <li>
+                  <Link to="/about" className="hover:text-[#e0a648] transition-colors">
+                    About Us
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/portfolio" className="hover:text-[#e0a648] transition-colors">
+                    Engineering Portfolio
+                  </Link>
+                </li>
+                <li>
                   <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
                     Training Centre Courses
                   </Link>
@@ -202,13 +212,10 @@ const Footer = () => {
               <div className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-[#C68A2B] shrink-0 mt-0.5" />
                 <div className="flex flex-col gap-1 min-w-0">
-                  <a href="mailto:digifoxneotech@gmail.com" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
-                    digifoxneotech@gmail.com
-                  </a>
-                  <a href="mailto:himaswaroop@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
+                  <a href="mailto:himaswaroop@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[12px] xl:text-[13px]">
                     himaswaroop@digifoxneotech.online
                   </a>
-                  <a href="mailto:sarath@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium break-all min-w-0">
+                  <a href="mailto:sarath@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[12px] xl:text-[13px]">
                     sarath@digifoxneotech.online
                   </a>
                 </div>

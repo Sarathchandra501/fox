@@ -4,6 +4,8 @@ import { ChevronRight, Home } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const PUBLIC_BREADCRUMB_MAP = {
+  '/about': [{ label: 'About Us', to: '/about' }],
+  '/portfolio': [{ label: 'Engineering Portfolio', to: '/portfolio' }],
   '/services': [{ label: 'Our Services', to: '/services' }],
   '/internships': [{ label: 'Technical Training', to: '/internships' }],
   '/careers': [{ label: 'Careers', to: '/careers' }],

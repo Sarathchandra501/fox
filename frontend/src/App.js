@@ -20,6 +20,8 @@ const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBack
 
 // Public Pages (LandingPage eager for instant /, secondary routes lazy-loaded)
 import LandingPage from './pages/public/LandingPage';
+const AboutPage = lazy(() => import('./pages/public/AboutPage'));
+const PortfolioPage = lazy(() => import('./pages/public/PortfolioPage'));
 const ServicesPage = lazy(() => import('./pages/public/ServicesPage'));
 const InternshipCatalogPage = lazy(() => import('./pages/public/InternshipCatalogPage'));
 const CareersPage = lazy(() => import('./pages/public/CareersPage'));
@@ -73,6 +75,16 @@ const ROUTE_SEO_META = {
   '/services': {
     title: 'Our Services | DIGIFOX NEO TECHNOLOGIES',
     description: 'Web & software engineering, digital marketing, SEO, branding, and enterprise automation solutions.',
+    robots: 'index, follow'
+  },
+  '/about': {
+    title: 'About Us | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Learn about DIGIFOX NEO TECHNOLOGIES — software engineering, application development, business automation, and technical education in Visakhapatnam.',
+    robots: 'index, follow'
+  },
+  '/portfolio': {
+    title: 'Engineering Portfolio | DIGIFOX NEO TECHNOLOGIES',
+    description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic oversight, and recruitment.',
     robots: 'index, follow'
   },
   '/internships': {
@@ -303,6 +315,8 @@ function AnimatedRoutes() {
           <Routes location={location}>
           {/* Public Routes (landing/auth pages redirect to dedicated dashboard while signed in) */}
           <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/services/:slug" element={<ServicesPage />} />
           <Route path="/internships" element={<InternshipCatalogPage />} />

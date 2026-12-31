@@ -4,6 +4,8 @@
 
 ## Canonical Overview
 - Official Website: https://www.digifoxneotech.online/
+- [About Us](https://www.digifoxneotech.online/about): Engineering expertise, business-focused solutions, company profile, and quality commitments.
+- [Engineering Portfolio](https://www.digifoxneotech.online/portfolio): In-house platform architecture across LMS, assessments, institutional evaluation, and recruitment management.
 - UDYAM Registration: UDYAM-AP-10-0153227
 - Location: Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam, Andhra Pradesh 530029, India
 - Support Email: digifoxneotech@gmail.com

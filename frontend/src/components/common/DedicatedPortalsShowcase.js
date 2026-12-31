@@ -91,7 +91,7 @@ const DedicatedPortalsShowcase = ({
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
             <WhipAndSnapText trigger="scroll">
-              One platform for every role
+              Integrated Learning, Administration &amp; Academic Oversight
             </WhipAndSnapText>
           </h2>
           <motion.p
@@ -101,7 +101,7 @@ const DedicatedPortalsShowcase = ({
             transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
             className="text-sm sm:text-base text-slate-300"
           >
-            Clear views for students, teachers &amp; faculty, college evaluators, and engineering admins.
+            Our digital platform brings together programme delivery, student participation, technical mentorship and institutional evaluation through dedicated role-based workspaces.
           </motion.p>
         </motion.div>
 
