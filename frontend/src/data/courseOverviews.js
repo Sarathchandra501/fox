@@ -243,7 +243,7 @@ export const COURSE_OVERVIEWS = {
     ],
     outcomes: [
       'Develop Python applications and automation scripts.',
-      'Analyse, clean and visualise datasets.',
+      'Analyze, clean and visualize datasets.',
       'Build and evaluate machine learning models.',
       'Understand deep learning, NLP and generative AI.',
       'Integrate LLMs into practical applications.',
@@ -498,7 +498,7 @@ export const COURSE_OVERVIEWS = {
     curriculumCode: 'DFX-CSE-INT-2026-05',
     title: 'Forward Deployed Engineering (FDE) & Applied AI Solutions',
     overview:
-      'A comprehensive engineering programme combining software development, artificial intelligence, enterprise system integration and cloud technologies. The curriculum focuses on translating real-world business requirements into customised technology solutions through application development, AI integration, workflow automation and cloud deployment.',
+      'A comprehensive engineering program combining software development, artificial intelligence, enterprise system integration and cloud technologies. The curriculum focuses on translating real-world business requirements into customized technology solutions through application development, AI integration, workflow automation and cloud deployment.',
     technologies: [
       { category: 'Programming', items: 'Python, JavaScript, TypeScript, SQL' },
       { category: 'Frontend', items: 'React.js, Next.js, HTML5, CSS3, Tailwind CSS' },

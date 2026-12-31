@@ -86,7 +86,7 @@ const AboutPage = () => {
                 </span>
               </h1>
               <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
-                DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specialising in software engineering, application development, business automation and professional technical education.
+                DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specializing in software engineering, application development, business automation and professional technical education.
               </p>
             </div>
             <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-3">
@@ -138,7 +138,7 @@ const AboutPage = () => {
                   <span>Who We Are</span>
                 </span>
                 <p className="text-sm sm:text-[15px] text-slate-200 leading-relaxed">
-                  We work with businesses to understand their operational challenges and translate them into practical, maintainable technology solutions. Our engineering approach emphasises architectural consistency, application security, system performance and long-term maintainability throughout the development lifecycle.
+                  We work with businesses to understand their operational challenges and translate them into practical, maintainable technology solutions. Our engineering approach emphasizes architectural consistency, application security, system performance and long-term maintainability throughout the development lifecycle.
                 </p>
                 <p className="text-sm text-slate-300 leading-relaxed">
                   Through our technical education division, we extend professional engineering practices into structured learning environments, providing students with practical exposure to software development methodologies, collaborative workflows and industry-relevant technologies.
@@ -175,7 +175,7 @@ const AboutPage = () => {
                   </div>
                   <h2 className="text-base font-bold text-white">Technical Education Division</h2>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Structured engineering programmes with daily Git reviews, attendance tracking, faculty oversight, and verifiable completion records.
+                    Structured engineering programs with daily Git reviews, attendance tracking, faculty oversight, and verifiable completion records.
                   </p>
                   <Link to="/internships" className="inline-flex items-center gap-1 text-xs font-bold text-sky-300 hover:underline">
                     <span>Explore Training</span>

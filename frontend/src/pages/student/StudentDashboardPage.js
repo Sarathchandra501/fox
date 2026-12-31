@@ -1402,7 +1402,7 @@ const StudentDashboardPage = () => {
                                 DIGIFOX <span className="text-[#e0a648]">NEO</span> TECHNOLOGIES
                               </div>
                               <div className="text-[10px] text-slate-300">
-                                Enterprise Technology Solutions &amp; Technical Training Centre
+                                Enterprise Technology Solutions &amp; Technical Training Center
                               </div>
                             </div>
                           </div>

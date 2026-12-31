@@ -80,8 +80,8 @@ const FIELD_PROFILES = [
   {
     id: 'training',
     label: 'Training',
-    eyebrow: 'Training Centre',
-    title: 'Professional Engineering Programmes',
+    eyebrow: 'Training Center',
+    title: 'Professional Engineering Programs',
     summary: 'Engineering students work alongside practicing developers, maintain daily Git commit logs, meet the 75% attendance standard, and gain practical software development experience.',
     highlights: ['Code Reviews', '75%+ Attendance', 'Daily Git Logs'],
     ctaText: 'Explore Training',
@@ -129,7 +129,7 @@ const PORTAL_ROLES = [
     label: 'Students',
     badge: 'Student Workspace',
     title: 'Daily Work Logs, Attendance & Mentor Feedback',
-    summary: 'Access programme resources, manage assignments, submit development logs and monitor individual academic progress.',
+    summary: 'Access program resources, manage assignments, submit development logs and monitor individual academic progress.',
     highlights: [
       'Live attendance indicator aligned with the 75% college standard',
       'Fast daily log form for hours, tasks, and Git commit links',
@@ -159,7 +159,7 @@ const PORTAL_ROLES = [
     label: 'College Evaluators',
     badge: 'Evaluator Console',
     title: 'Live Oversight for Deans & Faculty Coordinators',
-    summary: 'Review student participation, approved internship hours, academic progress and programme evaluation records.',
+    summary: 'Review student participation, approved internship hours, academic progress and program evaluation records.',
     highlights: [
       'Live summary of enrolled students and active tracks',
       'Quick search by college, student name, or technology',
@@ -174,7 +174,7 @@ const PORTAL_ROLES = [
     label: 'Mentors & Admins',
     badge: 'Operations Console',
     title: 'Log Approvals, Cohort Management & Support',
-    summary: 'Coordinate programme operations, user administration, enrolments, assessments and institutional reporting.',
+    summary: 'Coordinate program operations, user administration, enrollments, assessments and institutional reporting.',
     highlights: [
       'Inspect daily student logs and Git links before approving hours',
       'Update course tracks, rosters, and college partnerships',
@@ -197,14 +197,14 @@ const FAQS = [
   },
   {
     q: '03. How do you approach application security and post-deployment support?',
-    a: 'Our engineering practices emphasise role-based access control, validated data handling, secure session and CSRF protection, and modular, documented codebases. Following validation and production handover, post-deployment maintenance and enhancements are delivered according to the agreed service scope.'
+    a: 'Our engineering practices emphasize role-based access control, validated data handling, secure session and CSRF protection, and modular, documented codebases. Following validation and production handover, post-deployment maintenance and enhancements are delivered according to the agreed service scope.'
   },
   {
     q: '04. Can DIGIFOX automate workflows or integrate with existing business systems?',
     a: 'Yes. Using Python, REST APIs, Apache Kafka, Docker, and third-party integration platforms, we connect CRMs, ERPs, booking/enquiry pipelines, and internal tools to eliminate repetitive manual handoffs and improve data consistency across your operations.'
   },
   {
-    q: '05. Who is eligible for DIGIFOX training programmes and can beginners join?',
+    q: '05. Who is eligible for DIGIFOX training programs and can beginners join?',
     a: 'Engineering, BCA, MCA, and B.Sc. (CS/IT) students as well as recent graduates are eligible. Beginners can start with the 12-week Foundation MERN Stack & Modern Web Engineering track, while intermediate and advanced tracks publish exact prerequisites directly on each course card.'
   },
   {
@@ -397,7 +397,7 @@ const LandingPage = () => {
                 transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
                 className="text-sm sm:text-base lg:text-[17px] text-slate-200/95 max-w-xl leading-relaxed"
               >
-                We build custom software, cloud applications and workflow integrations for businesses. Our engineering programmes give students practical experience in developing, testing and reviewing software under technical supervision.
+                We build custom software, cloud applications and workflow integrations for businesses. Our engineering programs give students practical experience in developing, testing and reviewing software under technical supervision.
               </motion.p>
 
               {/* Hero CTA Buttons: Mobile 2-up + centered tertiary; Desktop single aligned row */}
@@ -415,7 +415,7 @@ const LandingPage = () => {
                     className="h-11 px-4 sm:px-6 rounded-xl bg-[#07192b]/70 hover:bg-[#102b44] text-white border border-slate-400/40 font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm active:scale-[0.98] whitespace-nowrap"
                   >
                     <GraduationCap className="w-4 h-4 text-[#e0a648] shrink-0" />
-                    <span>Training Centre</span>
+                    <span>Training Center</span>
                   </Link>
                 </div>
                 <button
@@ -668,7 +668,7 @@ const LandingPage = () => {
                   tag: 'Validation',
                   title: '05. Quality Assurance & Validation',
                   description:
-                    'Application functionality and system behaviour are evaluated against documented requirements; identified defects are tracked, prioritised and resolved before release.',
+                    'Application functionality and system behavior are evaluated against documented requirements; identified defects are tracked, prioritized and resolved before release.',
                   points: [
                     'Functional & regression testing',
                     'Performance & compatibility testing',
@@ -788,7 +788,7 @@ const LandingPage = () => {
                 code: '01',
                 span: 'md:col-span-7',
                 title: 'Learning & Training Management Module',
-                desc: 'Centralised workspace for managing technical programmes, learning resources, student enrolments, assignments and progress through dedicated role-based access.'
+                desc: 'Centralized workspace for managing technical programs, learning resources, student enrollments, assignments and progress through dedicated role-based access.'
               },
               {
                 code: '02',
@@ -847,7 +847,7 @@ const LandingPage = () => {
             <div className="max-w-2xl space-y-2.5">
               <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] border border-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
                 <GraduationCap className="w-4 h-4 text-[#C68A2B]" />
-                Training Centre
+                Training Center
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
                 <WhipAndSnapText trigger="scroll">
@@ -1027,7 +1027,7 @@ const LandingPage = () => {
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Six core practices that guide our software projects, client communication and training programmes.
+                Six core practices that guide our software projects, client communication and training programs.
               </p>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">

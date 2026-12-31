@@ -281,7 +281,7 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                   <Sparkles className="w-4 h-4 text-[#C68A2B]" /> {COMMON_PROGRAM_HIGHLIGHTS.title}
                 </h3>
                 <p className="text-xs text-slate-300 mt-1">
-                  Standardised across all Training Centre cohorts to support real-world execution, mentorship, and career readiness.
+                  Standardized across all Training Center cohorts to support real-world execution, mentorship, and career readiness.
                 </p>
               </div>
 

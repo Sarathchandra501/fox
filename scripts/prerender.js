@@ -204,7 +204,7 @@ const ORG_NODE = {
   email: 'digifoxneotech@gmail.com',
   telephone: '+91-7780376984',
   areaServed: 'IN',
-  description: 'Enterprise Technology Solutions, Software Engineering, Digital Growth, Automation, and Applied Technical Training Centre.',
+  description: 'Enterprise Technology Solutions, Software Engineering, Digital Growth, Automation, and Applied Technical Training Center.',
   address: {
     '@type': 'PostalAddress',
     streetAddress: 'Sreemitra Heights, Block 1, RRV Puram',
@@ -284,8 +284,8 @@ function buildHomeBody() {
   return shellHtml(`
     <section>
       <h1>Software built to last. Engineers trained for production.</h1>
-      <p>We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems. Alongside client delivery, our training centre mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.</p>
-      <p><a href="/services">Explore Services</a> | <a href="/internships">Training Centre</a> | <a href="/register">Apply Now</a></p>
+      <p>We at DIGIFOX NEO TECHNOLOGIES partner with businesses to build reliable web platforms, cloud APIs, and workflow automation systems. Alongside client delivery, our training center mentors engineering students through production-grade codebases, daily Git reviews, and semester-aligned capstone projects.</p>
+      <p><a href="/services">Explore Services</a> | <a href="/internships">Training Center</a> | <a href="/register">Apply Now</a></p>
     </section>
     <section>
       <h2>How We Work</h2>
@@ -302,7 +302,7 @@ function buildHomeBody() {
       </ul>
     </section>
     <section>
-      <h2>Training Centre Engineering Tracks</h2>
+      <h2>Training Center Engineering Tracks</h2>
       <ul>
         ${COURSES.map(c => `<li><h3><a href="/internships/${c.slug}">${esc(c.title)}</a> (${esc(c.duration)} • ${esc(c.curriculumCode)})</h3><p>${esc(c.description)} Stack: ${esc(c.technology)}.</p></li>`).join('')}
       </ul>
@@ -331,7 +331,7 @@ function buildRoutes() {
   // 1. Home
   routes.push({
     route: '/',
-    title: 'DIGIFOX NEO TECHNOLOGIES | Enterprise Engineering & Training Centre',
+    title: 'DIGIFOX NEO TECHNOLOGIES | Enterprise Engineering & Training Center',
     description: 'Enterprise software engineering, digital growth, automation solutions, and mentor-led technical training cohorts in Visakhapatnam, India.',
     robots: 'index, follow',
     schema: {
@@ -431,7 +431,7 @@ function buildRoutes() {
         <h2>Key Deliverables</h2>
         <ul>${s.features.map(ft => `<li>${esc(ft)}</li>`).join('')}</ul>
         <p><strong>Technologies &amp; Platforms:</strong> ${esc(s.technologies.join(', '))}</p>
-        <p><a href="/services">View All Services</a> | <a href="/internships">Explore Training Centre</a></p>
+        <p><a href="/services">View All Services</a> | <a href="/internships">Explore Training Center</a></p>
       `)
     });
   }
@@ -446,7 +446,7 @@ function buildRoutes() {
       '@context': 'https://schema.org',
       '@graph': [
         ORG_NODE,
-        makeBreadcrumb([{ name: 'Home', path: '/' }, { name: 'Training Centre', path: '/internships' }]),
+        makeBreadcrumb([{ name: 'Home', path: '/' }, { name: 'Training Center', path: '/internships' }]),
         {
           '@type': 'ItemList',
           name: 'DIGIFOX Technical Training Tracks',
@@ -460,7 +460,7 @@ function buildRoutes() {
       ]
     },
     html: shellHtml(`
-      <h1>Training Centre</h1>
+      <h1>Training Center</h1>
       <p>12-to-16 week engineering cohorts centered on clean system architecture, daily Git collaboration, 75%+ attendance, and mentor-reviewed capstone projects.</p>
       ${COURSES.map(c => `
         <article>
@@ -485,7 +485,7 @@ function buildRoutes() {
           ORG_NODE,
           makeBreadcrumb([
             { name: 'Home', path: '/' },
-            { name: 'Training Centre', path: '/internships' },
+            { name: 'Training Center', path: '/internships' },
             { name: c.title, path: `/internships/${c.slug}` }
           ]),
           {
@@ -674,7 +674,7 @@ function main() {
     html: shellHtml(`
       <h1>404 — Page Not Found</h1>
       <p>The page you requested does not exist or has moved.</p>
-      <p><a href="/">Return Home</a> | <a href="/services">Explore Services</a> | <a href="/internships">Training Centre</a></p>
+      <p><a href="/">Return Home</a> | <a href="/services">Explore Services</a> | <a href="/internships">Training Center</a></p>
     `)
   });
   fs.writeFileSync(path.join(DIST_DIR, '404.html'), notFoundHtml, 'utf8');

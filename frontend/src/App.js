@@ -69,7 +69,7 @@ function PublicOnlyRoute({ children }) {
 
 const ROUTE_SEO_META = {
   '/': {
-    title: 'DIGIFOX NEO TECHNOLOGIES | Enterprise Engineering & Training Centre',
+    title: 'DIGIFOX NEO TECHNOLOGIES | Enterprise Engineering & Training Center',
     description: 'Enterprise software engineering, digital growth, automation solutions, and mentor-led technical training cohorts.',
     robots: 'index, follow'
   },

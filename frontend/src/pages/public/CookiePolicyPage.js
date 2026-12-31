@@ -52,7 +52,7 @@ const STORAGE_INVENTORY = [
     provider: 'DIGIFOX Web',
     type: 'sessionStorage · Essential storage',
     purpose: 'Remembers the selected training track while redirecting a student through registration or sign-in.',
-    removal: 'Cleared after enrolment or when the browser tab closes.'
+    removal: 'Cleared after enrollment or when the browser tab closes.'
   }
 ];
 

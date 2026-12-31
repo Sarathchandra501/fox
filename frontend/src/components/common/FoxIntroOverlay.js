@@ -737,7 +737,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
         </div>
 
         <p className="mt-2 text-xs sm:text-sm text-slate-300 tracking-wide">
-          Enterprise Technology Solutions &bull; Engineering Training Centre
+          Enterprise Technology Solutions &bull; Engineering Training Center
         </p>
 
         <div className="mt-5 mx-auto w-56 sm:w-64 h-[3px] rounded-full bg-white/10 overflow-hidden">

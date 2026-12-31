@@ -29,7 +29,7 @@ const PLATFORM_MODULES = [
     title: 'Learning & Training Management Module',
     subtitle: 'Cohort Delivery, Course Content & Daily Engineering Logs',
     summary:
-      'A centralised operational workspace for delivering structured technical programmes, organising recorded lectures and documents, tracking daily student Git commit logs, and monitoring live module progress across cohorts.',
+      'A centralized operational workspace for delivering structured technical programs, organizing recorded lectures and documents, tracking daily student Git commit logs, and monitoring live module progress across cohorts.',
     capabilities: [
       'Course catalog CRUD with prerequisites, syllabi, and linked modules',
       'Video lecture streaming and multi-format study notes (PDF, PPTX, DOCX)',
@@ -53,7 +53,7 @@ const PLATFORM_MODULES = [
       'Exam scheduling linked directly to assigned technical tracks',
       'Safe multipart document uploads with binary signature validation',
       'Structured attendance tracking with automated <75% alert flagging',
-      'Centralised faculty review and grading status workflows'
+      'Centralized faculty review and grading status workflows'
     ],
     stack: ['Multipart Uploads', 'MIME & Magic-Byte Guard', 'SQLite', 'React'],
     ctaLabel: 'Open Portal Sign In',
@@ -174,7 +174,7 @@ const WORKFLOW_STAGES = [
     title: 'Institutional Oversight & Credit Audit',
     badge: 'Status: Audit Ready',
     badgeTone: 'bg-amber-500/15 border-amber-400/35 text-[#f0d090]',
-    summary: 'Authorised institutional evaluators view read-only attendance compliance, mentor-approved hours and progress for their assigned cohort only.',
+    summary: 'Authorized institutional evaluators view read-only attendance compliance, mentor-approved hours and progress for their assigned cohort only.',
     recordTitle: 'Sample Audit Row · Cohort A (Fictional)',
     timestamp: 'Week 04 Summary',
     fields: [

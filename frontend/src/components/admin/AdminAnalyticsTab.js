@@ -25,7 +25,7 @@ const AdminAnalyticsTab = () => {
       ['Total Service Enquiries', report.serviceInterest?.totalEnquiries ?? ''],
       ['Total Student Accounts', report.studentApplications?.totalStudents ?? ''],
       ['Verified Student Accounts', report.studentApplications?.verifiedStudents ?? ''],
-      ['Confirmed Enrolments', report.learningOutcomes?.confirmedEnrolments ?? ''],
+      ['Confirmed Enrollments', report.learningOutcomes?.confirmedEnrolments ?? ''],
       ['Certificates Issued', report.learningOutcomes?.certificatesIssued ?? ''],
       ['Audit Events (7d)', report.reliability?.auditEvents7d ?? ''],
       ['Failed/Blocked Events (7d)', report.reliability?.failedOrBlockedEvents7d ?? '']
@@ -157,7 +157,7 @@ const AdminAnalyticsTab = () => {
             </div>
 
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
-              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enrolments &amp; Attendance</div>
+              <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enrollments &amp; Attendance</div>
               <div className="text-3xl font-extrabold text-[#0a3d62] mt-1">{report.learningOutcomes.confirmedEnrolments}</div>
               <div className="text-xs text-slate-600 mt-1">
                 Attendance: <strong>{report.learningOutcomes.attendancePresent}/{report.learningOutcomes.attendanceRecorded}</strong> ({fmtPct(report.learningOutcomes.attendanceRatePct)})

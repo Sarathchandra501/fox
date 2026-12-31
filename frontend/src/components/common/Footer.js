@@ -51,7 +51,7 @@ const Footer = () => {
             </div>
 
             <p className="text-sm leading-relaxed text-slate-300">
-              DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specialising in software engineering, business automation, digital solutions and industry-aligned technical education. Based in Visakhapatnam, Andhra Pradesh, India.
+              DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specializing in software engineering, business automation, digital solutions and industry-aligned technical education. Based in Visakhapatnam, Andhra Pradesh, India.
             </p>
 
             {!isAuthenticated && (
@@ -151,7 +151,7 @@ const Footer = () => {
                 </li>
                 <li>
                   <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
-                    Training Centre Courses
+                    Training Center Courses
                   </Link>
                 </li>
                 <li>

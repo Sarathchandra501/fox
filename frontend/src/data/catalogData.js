@@ -53,7 +53,7 @@ export const DEFAULT_SERVICES = [
     featureHeading: 'Key Services',
     features: [
       'Technical SEO audits covering crawlability, indexing, canonicals and Core Web Vitals',
-      'On-page optimisation, structured data (JSON-LD) and internal linking',
+      'On-page optimization, structured data (JSON-LD) and internal linking',
       'Keyword research, service-page mapping and content briefs',
       'Search Console monitoring, rank tracking and organic traffic reporting'
     ],
@@ -106,7 +106,7 @@ export const DEFAULT_SERVICES = [
       'REST API development, webhooks and middleware orchestration',
       'Automated approvals, notifications, reporting and lead-routing workflows',
       'Third-party integrations with CRMs, email services, spreadsheets and cloud tools',
-      'Scheduled data synchronisation, validation pipelines and error logging'
+      'Scheduled data synchronization, validation pipelines and error logging'
     ],
     techLabel: 'Technologies',
     technologiesSummary: 'Python, REST APIs, Apache Kafka, Docker and automation platforms.',

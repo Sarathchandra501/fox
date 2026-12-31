@@ -25,7 +25,7 @@ const TermsOfServicePage = () => {
                 DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
               </p>
               <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
-                These Terms govern your use of the DIGIFOX NEO TECHNOLOGIES website, student portal and institutional workspaces, with due regard to applicable Indian data protection and information technology laws. They explain the conditions for accessing our services, participating in programmes and using materials provided by DIGIFOX.
+                These Terms govern your use of the DIGIFOX NEO TECHNOLOGIES website, student portal and institutional workspaces, with due regard to applicable Indian data protection and information technology laws. They explain the conditions for accessing our services, participating in programs and using materials provided by DIGIFOX.
               </p>
             </header>
 
@@ -35,7 +35,7 @@ const TermsOfServicePage = () => {
                 <span>Scope and acceptance</span>
               </h2>
               <p>
-                These Terms apply when you browse our website, submit an enquiry or application, or sign in to a DIGIFOX workspace. If you accept these Terms on behalf of an organisation, you must have authority to act for it.
+                These Terms apply when you browse our website, submit an enquiry or application, or sign in to a DIGIFOX workspace. If you accept these Terms on behalf of an organization, you must have authority to act for it.
               </p>
               <p>
                 Our{' '}
@@ -70,18 +70,18 @@ const TermsOfServicePage = () => {
             <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
               <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
                 <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">03</span>
-                <span>Registration, programme schedules and completion</span>
+                <span>Registration, program schedules and completion</span>
               </h2>
               <p>
                 Students can create their own accounts and verify their email addresses using a one-time password (OTP). Only DIGIFOX administrators can create accounts for teachers, evaluators and other administrators.
               </p>
               <p>
-                Published programme durations are estimates. We confirm the duration and schedule for each cohort when the programme is finalised or during onboarding.
+                Published program durations are estimates. We confirm the duration and schedule for each cohort when the program is finalised or during onboarding.
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-slate-300/80">
                 <li>The standard attendance requirement is 75%, unless an agreement with your institution specifies a different threshold.</li>
-                <li>You must submit your own work, keep accurate activity records and complete the assessments required for your programme.</li>
-                <li>Completion certificates depend on the applicable attendance, coursework and evaluation requirements. A certificate records programme completion. It does not guarantee employment. Your institution determines whether to award academic credit.</li>
+                <li>You must submit your own work, keep accurate activity records and complete the assessments required for your program.</li>
+                <li>Completion certificates depend on the applicable attendance, coursework and evaluation requirements. A certificate records program completion. It does not guarantee employment. Your institution determines whether to award academic credit.</li>
               </ul>
               <p>
                 DIGIFOX may withhold or withdraw a completion certificate if plagiarism, fabricated activity logs or assessment misconduct is verified.

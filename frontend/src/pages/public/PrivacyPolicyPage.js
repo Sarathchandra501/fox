@@ -17,14 +17,14 @@ const DATA_ACTIVITIES = [
     icon: Inbox,
     title: 'Business and institutional enquiries',
     body: [
-      'When you contact us about a project or institutional partnership, we use the details you provide to assess your requirements, respond to your enquiry and discuss next steps. These details may include your name, email address, phone number, organisation and project brief.'
+      'When you contact us about a project or institutional partnership, we use the details you provide to assess your requirements, respond to your enquiry and discuss next steps. These details may include your name, email address, phone number, organization and project brief.'
     ]
   },
   {
     icon: GraduationCap,
     title: 'Student registration and account access',
     body: [
-      'We use your name, contact details, institution, roll number, degree, branch and year of study to manage your student account and identify the programme you are applying for. We use your email address to send one-time passwords (OTPs) and account notices.',
+      'We use your name, contact details, institution, roll number, degree, branch and year of study to manage your student account and identify the program you are applying for. We use your email address to send one-time passwords (OTPs) and account notices.',
       'Only DIGIFOX administrators create staff and institutional accounts. The role assigned to each account determines which records and functions the user can access.'
     ]
   },
@@ -32,7 +32,7 @@ const DATA_ACTIVITIES = [
     icon: FileCheck2,
     title: 'Training, assessment and certification',
     body: [
-      'During a programme, we record attendance, activity logs, submitted work, repository links, assessment results and mentor feedback. We use these records to review progress and determine whether you meet the requirements for completion. Completion certificates record a verification hash so authorised parties can confirm authenticity without exposing private coursework.'
+      'During a program, we record attendance, activity logs, submitted work, repository links, assessment results and mentor feedback. We use these records to review progress and determine whether you meet the requirements for completion. Completion certificates record a verification hash so authorized parties can confirm authenticity without exposing private coursework.'
     ]
   },
   {
@@ -81,7 +81,7 @@ const PrivacyPolicyPage = () => {
                 DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
               </p>
               <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
-                DIGIFOX NEO TECHNOLOGIES uses personal information to respond to enquiries, manage applications, operate learning programmes and provide access to its portals. This notice explains what we collect, how we use it and how you can contact us about your information, with due regard to applicable Indian data protection and information technology laws.
+                DIGIFOX NEO TECHNOLOGIES uses personal information to respond to enquiries, manage applications, operate learning programs and provide access to its portals. This notice explains what we collect, how we use it and how you can contact us about your information, with due regard to applicable Indian data protection and information technology laws.
               </p>
             </header>
 
@@ -95,7 +95,7 @@ const PrivacyPolicyPage = () => {
                 This Privacy Policy is issued by <strong className="text-slate-100">DIGIFOX NEO TECHNOLOGIES</strong> (DIGIFOX, we, us, our), based in Visakhapatnam, Andhra Pradesh, India.
               </p>
               <p>
-                DIGIFOX acts as the <strong className="text-slate-100">Data Fiduciary</strong> when you browse our website, apply for a role or programme, register a student account, or submit an enquiry directly to us. For client-owned data processed under a software or automation contract, DIGIFOX acts on the client&apos;s documented instructions as a <strong className="text-slate-100">Data Processor</strong>.
+                DIGIFOX acts as the <strong className="text-slate-100">Data Fiduciary</strong> when you browse our website, apply for a role or program, register a student account, or submit an enquiry directly to us. For client-owned data processed under a software or automation contract, DIGIFOX acts on the client&apos;s documented instructions as a <strong className="text-slate-100">Data Processor</strong>.
               </p>
             </section>
 
@@ -137,7 +137,7 @@ const PrivacyPolicyPage = () => {
                 <span>Who can access personal information</span>
               </h2>
               <p>
-                Assigned mentors use your submissions and assessment records to review your work. If you participate through a partner institution, authorised evaluators may review the attendance, progress and evaluation records relevant to their assigned cohort.
+                Assigned mentors use your submissions and assessment records to review your work. If you participate through a partner institution, authorized evaluators may review the attendance, progress and evaluation records relevant to their assigned cohort.
               </p>
               <p>
                 We use service providers for hosting, email delivery and file storage solely to operate the website and portals. We do not sell personal information to advertisers or data brokers. We disclose information when required by applicable Indian law or a lawful order.
@@ -158,7 +158,7 @@ const PrivacyPolicyPage = () => {
               </p>
               <ul className="list-disc pl-5 space-y-1.5 text-slate-300/80">
                 <li><strong className="text-slate-100">Enquiries and correspondence:</strong> kept while assessing and responding to the request and for follow-up record-keeping.</li>
-                <li><strong className="text-slate-100">Student, faculty and institutional accounts:</strong> kept while the account remains active or affiliated with a programme, and removed or anonymised upon verified closure where no retention obligation applies.</li>
+                <li><strong className="text-slate-100">Student, faculty and institutional accounts:</strong> kept while the account remains active or affiliated with a program, and removed or anonymised upon verified closure where no retention obligation applies.</li>
                 <li><strong className="text-slate-100">Recruitment applications and resumes:</strong> kept during evaluation of the application and, where permitted, for future-role consideration until deletion is requested or the record is no longer needed.</li>
                 <li><strong className="text-slate-100">Certificates and verification hashes:</strong> maintained so completed credentials can remain verifiable against tampering.</li>
                 <li><strong className="text-slate-100">Security, audit and grievance logs:</strong> retained as needed for portal security, incident review, dispute resolution and applicable legal obligations.</li>
@@ -211,7 +211,7 @@ const PrivacyPolicyPage = () => {
                 <span>Requests, corrections and privacy contact</span>
               </h2>
               <p>
-                To ask about personal information we hold about you, request a correction or ask us to delete a record, contact our privacy office below. Identify the relevant account, application or programme and describe your request. Please do not send passwords, verification codes or unnecessary identity documents.
+                To ask about personal information we hold about you, request a correction or ask us to delete a record, contact our privacy office below. Identify the relevant account, application or program and describe your request. Please do not send passwords, verification codes or unnecessary identity documents.
               </p>
               <div className="bg-[#041120]/80 p-4 sm:p-5 rounded-xl border border-white/[0.08] space-y-1.5 text-xs sm:text-sm">
                 <div className="font-bold text-slate-100">DIGIFOX NEO TECHNOLOGIES · Privacy &amp; Grievance Office</div>

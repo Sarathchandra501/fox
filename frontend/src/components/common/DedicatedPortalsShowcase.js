@@ -101,7 +101,7 @@ const DedicatedPortalsShowcase = ({
             transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
             className="text-sm sm:text-base text-slate-300"
           >
-            Our digital platform brings together programme delivery, student participation, technical mentorship and institutional evaluation through dedicated role-based workspaces.
+            Our digital platform brings together program delivery, student participation, technical mentorship and institutional evaluation through dedicated role-based workspaces.
           </motion.p>
         </motion.div>
 

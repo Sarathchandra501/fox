@@ -128,10 +128,10 @@ const MOUAccreditationPage = () => {
               </h1>
               <div className="space-y-2.5 text-sm sm:text-base text-slate-200 leading-relaxed">
                 <p>
-                  DIGIFOX NEO TECHNOLOGIES invites engineering colleges, universities and academic institutions to collaborate on technical skill development, internship programmes and applied engineering education.
+                  DIGIFOX NEO TECHNOLOGIES invites engineering colleges, universities and academic institutions to collaborate on technical skill development, internship programs and applied engineering education.
                 </p>
                 <p className="text-slate-300 text-sm">
-                  Our proposed collaboration framework supports semester-aligned programme delivery, technical mentorship, documented student participation and dedicated institutional evaluation mechanisms. Academic representatives can engage with our team to discuss curriculum requirements, programme schedules and formal collaboration arrangements.
+                  Our proposed collaboration framework supports semester-aligned program delivery, technical mentorship, documented student participation and dedicated institutional evaluation mechanisms. Academic representatives can engage with our team to discuss curriculum requirements, program schedules and formal collaboration arrangements.
                 </p>
               </div>
             </div>

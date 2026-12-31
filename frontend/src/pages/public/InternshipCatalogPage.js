@@ -109,7 +109,7 @@ const InternshipCatalogPage = () => {
                 <ShieldCheck className="w-4 h-4 text-[#C68A2B]" /> Practical Engineering Tracks
               </div>
               <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
-                Training Centre
+                Training Center
               </h1>
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
                 Five hands-on engineering tracks guided by working developers, with clear weekly milestones and code reviews.

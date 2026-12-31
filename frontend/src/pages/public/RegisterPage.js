@@ -688,7 +688,7 @@ const RegisterPage = () => {
                     <div>
                       <strong className="text-white block">Administrative Access</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Teacher, evaluator and administrator accounts are created and managed exclusively by authorised DIGIFOX administrators.
+                        Teacher, evaluator and administrator accounts are created and managed exclusively by authorized DIGIFOX administrators.
                       </span>
                     </div>
                   </div>

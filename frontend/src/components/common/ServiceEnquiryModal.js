@@ -223,7 +223,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', helperPromp
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="pr-8">
               <span className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
-                {isTraining ? 'Training Centre' : 'Our Services'}
+                {isTraining ? 'Training Center' : 'Our Services'}
               </span>
               <h3 id="service-enquiry-title" className="text-2xl font-extrabold text-white mt-1">
                 Enquire Now
