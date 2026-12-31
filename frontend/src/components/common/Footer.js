@@ -211,11 +211,11 @@ const Footer = () => {
 
               <div className="flex items-start gap-2.5">
                 <Mail className="w-4 h-4 text-[#C68A2B] shrink-0 mt-0.5" />
-                <div className="flex flex-col gap-1 min-w-0">
-                  <a href="mailto:himaswaroop@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[12px] xl:text-[13px]">
+                <div className="flex flex-col gap-1 min-w-0 max-w-full overflow-x-auto">
+                  <a href="mailto:himaswaroop@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[11px] sm:text-[12px] xl:text-[13px]">
                     himaswaroop@digifoxneotech.online
                   </a>
-                  <a href="mailto:sarath@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[12px] xl:text-[13px]">
+                  <a href="mailto:sarath@digifoxneotech.online" className="hover:text-[#e0a648] transition-colors font-medium whitespace-nowrap text-[11px] sm:text-[12px] xl:text-[13px]">
                     sarath@digifoxneotech.online
                   </a>
                 </div>

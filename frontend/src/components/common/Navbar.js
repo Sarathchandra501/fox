@@ -11,7 +11,13 @@ import {
   LogOut,
   LogIn,
   Phone,
-  BookOpen
+  BookOpen,
+  Home,
+  Building2,
+  Code2,
+  GraduationCap,
+  Layers,
+  ArrowRight
 } from 'lucide-react';
 import ContactUsModal from './ContactUsModal';
 
@@ -24,6 +30,15 @@ const NAV_ITEMS = [
   { to: '/portfolio', label: 'Portfolio' }
 ];
 
+const MOBILE_BENTO_META = {
+  '/': { icon: Home, subtitle: 'Overview & solutions', full: true },
+  '/about': { icon: Building2, subtitle: 'Company profile', full: false },
+  '/services': { icon: Code2, subtitle: '6 core practices', full: false },
+  '/internships': { icon: GraduationCap, subtitle: '5 tech tracks', full: false },
+  '/careers': { icon: Briefcase, subtitle: 'Jobs & remote', full: false },
+  '/portfolio': { icon: Layers, subtitle: '4 platform modules', full: true }
+};
+
 const Navbar = () => {
   const { isAuthenticated, logout, isAdmin, isTeacher, isStudent, isEvaluator } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
@@ -35,6 +50,15 @@ const Navbar = () => {
   useEffect(() => {
     setIsOpen(false);
   }, [location.pathname, location.hash]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 12);
@@ -285,7 +309,7 @@ const Navbar = () => {
           </div>
         </div>
 
-        {/* Animated Mobile Drawer */}
+        {/* Animated Soft-Elevated Bento Mobile Drawer */}
         <AnimatePresence initial={false}>
           {isOpen && (
             <motion.div
@@ -296,51 +320,98 @@ const Navbar = () => {
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               className="lg:hidden overflow-hidden border-t border-white/10"
             >
-              <div className="pb-5 pt-3 space-y-1.5">
-                {visibleNavItems.map((item, idx) => (
-                  <motion.div
-                    key={item.to}
-                    initial={{ x: -12, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    transition={{ duration: 0.22, delay: idx * 0.04 }}
-                  >
-                    <Link
-                      to={item.to}
-                      onClick={() => setIsOpen(false)}
-                      className={`block px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                        isActive(item.to)
-                          ? 'text-[#e0a648] bg-white/10'
-                          : 'text-slate-200 hover:bg-white/10 hover:text-white'
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  </motion.div>
-                ))}
+              <div className="pb-5 pt-3.5 space-y-2.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  {visibleNavItems.map((item, idx) => {
+                    const meta = MOBILE_BENTO_META[item.to] || {};
+                    const Icon = meta.icon || ArrowRight;
+                    const active = isActive(item.to);
+                    const isFull = !isAuthenticated ? Boolean(meta.full) : true;
+                    return (
+                      <motion.div
+                        key={item.to}
+                        initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                        transition={{ duration: 0.22, delay: idx * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                        whileTap={{ scale: 0.97 }}
+                        className={isFull ? 'col-span-2' : 'col-span-1'}
+                      >
+                        <Link
+                          to={item.to}
+                          onClick={() => setIsOpen(false)}
+                          className={`group flex ${
+                            isFull ? 'flex-row items-center justify-between px-4 py-3' : 'flex-col justify-between p-3.5 min-h-[78px]'
+                          } rounded-2xl border shadow-lg shadow-black/25 backdrop-blur-md transition-all duration-200 touch-manipulation ${
+                            active
+                              ? 'bg-[#C68A2B]/15 border-[#C68A2B]/60 text-[#f5d08a]'
+                              : 'bg-[#081f36]/90 border-white/10 hover:border-[#C68A2B]/45 hover:bg-[#0c2946]/95 text-white'
+                          }`}
+                        >
+                          <div className={`flex ${isFull ? 'items-center gap-3' : 'flex-col gap-2'}`}>
+                            <div
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center border shrink-0 transition-colors ${
+                                active
+                                  ? 'bg-[#C68A2B]/20 border-[#C68A2B]/50 text-[#f5d08a]'
+                                  : 'bg-white/[0.06] border-white/10 text-[#e0a648] group-hover:border-[#C68A2B]/40'
+                              }`}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-sm font-bold leading-tight truncate">{item.label}</div>
+                              {meta.subtitle && (
+                                <div className={`text-[11px] leading-tight mt-0.5 truncate ${active ? 'text-[#f5d08a]/80' : 'text-slate-400'}`}>
+                                  {meta.subtitle}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          {isFull && (
+                            <ArrowRight
+                              className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 ${
+                                active ? 'text-[#f5d08a]' : 'text-[#C68A2B]'
+                              }`}
+                            />
+                          )}
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
 
-                <motion.div
-                  initial={{ x: -12, opacity: 0 }}
-                  animate={{ x: 0, opacity: 1 }}
-                  transition={{ duration: 0.22, delay: NAV_ITEMS.length * 0.04 }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsOpen(false);
-                      setContactOpen(true);
-                    }}
-                    className="w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium text-slate-200 hover:bg-white/10 hover:text-white flex items-center gap-2 transition-colors"
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 6, scale: 0.97 }}
+                    transition={{ duration: 0.22, delay: visibleNavItems.length * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                    whileTap={{ scale: 0.97 }}
+                    className="col-span-2"
                   >
-                    <Phone className="w-4 h-4 text-[#C68A2B]" />
-                    <span>Contact Us</span>
-                  </button>
-                </motion.div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsOpen(false);
+                        setContactOpen(true);
+                      }}
+                      className="w-full px-4 py-2.5 rounded-2xl bg-[#071b30]/85 hover:bg-[#0c2946]/95 border border-white/10 hover:border-[#C68A2B]/45 shadow-md shadow-black/20 text-sm font-semibold text-slate-100 flex items-center justify-between transition-all duration-200 touch-manipulation"
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <span className="w-7 h-7 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/35 flex items-center justify-center text-[#e0a648]">
+                          <Phone className="w-3.5 h-3.5" />
+                        </span>
+                        <span>Contact Us</span>
+                      </span>
+                      <span className="text-[11px] text-slate-400">Call / Email / WhatsApp</span>
+                    </button>
+                  </motion.div>
+                </div>
 
                 <motion.div
                   initial={{ y: 8, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
-                  transition={{ duration: 0.24, delay: (NAV_ITEMS.length + 1) * 0.04 }}
-                  className="pt-3 mt-2 border-t border-white/10 flex flex-col gap-2.5"
+                  exit={{ y: 4, opacity: 0 }}
+                  transition={{ duration: 0.24, delay: (visibleNavItems.length + 1) * 0.035, ease: [0.16, 1, 0.3, 1] }}
+                  className="pt-2.5 border-t border-white/10 flex flex-col gap-2.5"
                 >
                   {isAuthenticated ? (
                     <>
@@ -348,7 +419,7 @@ const Navbar = () => {
                         <Link
                           to="/student/dashboard"
                           onClick={() => setIsOpen(false)}
-                          className="h-11 px-4 rounded-xl bg-[#3c6382] text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                          className="h-11 px-4 rounded-xl bg-[#3c6382] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition"
                         >
                           <LayoutDashboard className="w-4 h-4" />
                           <span>Student Dashboard</span>
@@ -358,7 +429,7 @@ const Navbar = () => {
                         <Link
                           to="/teacher/dashboard"
                           onClick={() => setIsOpen(false)}
-                          className="h-11 px-4 rounded-xl bg-sky-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                          className="h-11 px-4 rounded-xl bg-sky-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition"
                         >
                           <BookOpen className="w-4 h-4" />
                           <span>Faculty Console</span>
@@ -368,7 +439,7 @@ const Navbar = () => {
                         <Link
                           to="/evaluator/dashboard"
                           onClick={() => setIsOpen(false)}
-                          className="h-11 px-4 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2"
+                          className="h-11 px-4 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition"
                         >
                           <ShieldCheck className="w-4 h-4" />
                           <span>Evaluator Console</span>
@@ -378,7 +449,7 @@ const Navbar = () => {
                         <Link
                           to="/admin/dashboard"
                           onClick={() => setIsOpen(false)}
-                          className="h-11 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
+                          className="h-11 px-4 rounded-xl bg-emerald-600 text-white text-sm font-semibold inline-flex items-center justify-center gap-2 shadow-md active:scale-[0.98] transition"
                         >
                           <Briefcase className="w-4 h-4" />
                           <span>Admin Console</span>
@@ -390,25 +461,25 @@ const Navbar = () => {
                           handleLogout();
                           setIsOpen(false);
                         }}
-                        className="h-11 px-4 rounded-xl border border-white/15 text-slate-200 hover:bg-white/10 text-sm font-semibold inline-flex items-center justify-center gap-2"
+                        className="h-11 px-4 rounded-xl border border-white/15 bg-white/[0.04] text-slate-200 hover:bg-white/10 text-sm font-semibold inline-flex items-center justify-center gap-2 active:scale-[0.98] transition"
                       >
                         <LogOut className="w-4 h-4" />
                         <span>Sign Out</span>
                       </button>
                     </>
                   ) : (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-2 gap-2.5">
                       <Link
                         to="/login"
                         onClick={() => setIsOpen(false)}
-                        className="h-11 rounded-xl bg-[#0d2740] border border-slate-500/45 text-white text-sm font-semibold inline-flex items-center justify-center hover:bg-[#133352] transition"
+                        className="h-11 rounded-xl bg-[#0d2740]/95 border border-slate-500/45 text-white text-xs sm:text-sm font-semibold inline-flex items-center justify-center hover:bg-[#133352] shadow-md shadow-black/25 active:scale-[0.97] transition"
                       >
                         Sign In
                       </Link>
                       <Link
                         to="/register"
                         onClick={() => setIsOpen(false)}
-                        className="h-11 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-bold inline-flex items-center justify-center hover:bg-[#d89935] transition"
+                        className="btn-sheen h-11 px-2 rounded-xl bg-[#C68A2B] text-slate-950 text-xs sm:text-sm font-bold inline-flex items-center justify-center text-center leading-tight hover:bg-[#d89935] shadow-md shadow-[#C68A2B]/20 active:scale-[0.97] transition"
                       >
                         Apply for Internship
                       </Link>

@@ -335,7 +335,7 @@ const CareerApplyPage = () => {
               <Briefcase className="w-3 h-3" />
               <span>Candidate Application</span>
             </div>
-            <h1 className="font-heading text-xl sm:text-2xl font-bold text-white">
+            <h1 className="font-heading text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               Apply for a Position
             </h1>
             <p className="text-xs text-slate-300">
@@ -950,7 +950,7 @@ const CareerApplyPage = () => {
               <button
                 type="submit"
                 disabled={submitting || uploadingResume}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs uppercase tracking-wider transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-2 h-11 px-5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs uppercase tracking-wider transition-colors disabled:opacity-60"
               >
                 <Send className="w-3.5 h-3.5" />
                 <span>{submitting ? 'Submitting...' : 'Submit Application'}</span>

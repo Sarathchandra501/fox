@@ -85,7 +85,7 @@ const CareersPage = () => {
                 <Briefcase className="w-3 h-3" />
                 <span>Careers &amp; Internships</span>
               </div>
-              <h1 className="font-heading text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 Careers at <span className="text-[#e0a648]">DIGIFOX NEO</span>
               </h1>
               <p className="text-slate-300 text-xs sm:text-sm leading-relaxed">
@@ -289,7 +289,7 @@ const CareersPage = () => {
                   </span>
                   <Link
                     to={`/careers/apply?openingId=${job.id}&type=${encodeURIComponent(job.type || 'INTERNSHIP')}`}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-[11px] uppercase tracking-wider transition-colors whitespace-nowrap"
+                    className="inline-flex items-center gap-1.5 h-10 sm:h-9 px-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-[11px] uppercase tracking-wider transition-colors whitespace-nowrap"
                   >
                     <span>Apply Now</span>
                     <ArrowRight className="w-3 h-3" />

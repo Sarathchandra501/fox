@@ -337,7 +337,7 @@ const InternshipCatalogPage = () => {
                     <button
                         type="button"
                         onClick={() => setOverviewProgram(program)}
-                        className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
+                        className="h-10 sm:h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
                       >
                         <BookOpen className="w-3.5 h-3.5 text-[#e0a648]" />
                         <span>Course Overview</span>
@@ -346,7 +346,7 @@ const InternshipCatalogPage = () => {
                       <button
                         type="button"
                         onClick={() => openEnrollFlow(program)}
-                        className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
+                        className="btn-sheen h-10 sm:h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition shadow-sm shrink-0"
                       >
                         <span>Enroll Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />

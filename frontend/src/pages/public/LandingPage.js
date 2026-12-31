@@ -5,6 +5,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   ArrowRight,
+  ArrowUpRight,
   ExternalLink,
   GitCommit,
   Clock,
@@ -12,7 +13,10 @@ import {
   GraduationCap,
   ChevronDown,
   Terminal,
-  School
+  School,
+  Code2,
+  TrendingUp,
+  Layers
 } from 'lucide-react';
 import api from '../../services/api';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
@@ -343,13 +347,22 @@ const LandingPage = () => {
     <div className="min-h-screen bg-transparent text-slate-100 overflow-x-hidden">
 
       {/* 1. TRANSPARENT 3D HERO */}
-      <section className="relative z-10 isolate bg-transparent text-white pt-10 sm:pt-14 pb-16 sm:pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+      <section className="relative z-10 isolate bg-transparent text-white pt-6 sm:pt-8 lg:pt-10 pb-12 sm:pb-16">
+        {/* Localised directional scrim (existing #041221 only) for crisp text readability without dimming the 3D fox */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(4,18,33,0.72) 0%, rgba(4,18,33,0.42) 48%, rgba(4,18,33,0.0) 80%)'
+          }}
+        />
+        <div className="max-w-[1440px] mx-auto px-5 sm:px-6 lg:px-8 xl:px-10 relative z-10 space-y-6 lg:space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-[52fr_48fr] gap-6 lg:gap-10 items-center">
 
-            {/* Left 7 cols: Smooth Staggered Text Animations */}
+            {/* Left Column (~52%): Text & Actions */}
             <motion.div
-              className="lg:col-span-7 space-y-6"
+              className="space-y-5 lg:space-y-6"
               initial={{ opacity: 0, y: 18 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
@@ -358,13 +371,13 @@ const LandingPage = () => {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, delay: 0.05, ease: MOTION_EASE }}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.06] border border-white/10 text-xs font-semibold text-[#e0a648]"
+                className="inline-flex items-center gap-2.5 text-xs font-bold tracking-[0.14em] uppercase text-[#e0a648]"
               >
-                <ShieldCheck className="w-4 h-4 text-[#C68A2B] shrink-0" />
+                <span className="w-7 h-[2px] rounded-full bg-[#C68A2B] shrink-0" aria-hidden="true" />
                 <span>{companyInfo?.companyName || 'DIGIFOX NEO TECHNOLOGIES'}</span>
               </motion.div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-extrabold font-heading tracking-tight leading-[1.1] drop-shadow-sm">
+              <h1 className="text-[34px] sm:text-[42px] lg:text-[56px] xl:text-[64px] font-extrabold font-heading tracking-tight leading-[1.06] drop-shadow-sm">
                 <WhipAndSnapText trigger="load" delay={0.08}>
                   Software built to last.{' '}
                   <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
@@ -378,131 +391,158 @@ const LandingPage = () => {
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
-                className="text-sm sm:text-base text-slate-200 max-w-xl leading-relaxed"
+                className="text-sm sm:text-base lg:text-[17px] text-slate-200/95 max-w-xl leading-relaxed"
               >
                 We build custom software, cloud applications and workflow integrations for businesses. Our engineering programmes give students practical experience in developing, testing and reviewing software under technical supervision.
               </motion.p>
 
-              {/* Hero CTA Buttons */}
-              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
-                <Link
-                  to="/services"
-                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-lg inline-flex items-center justify-center gap-2 active:scale-[0.98]"
-                >
-                  <span>Explore Services</span>
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link
-                  to="/internships"
-                  className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm transition inline-flex items-center justify-center gap-2 shadow-sm active:scale-[0.98]"
-                >
-                  <GraduationCap className="w-4 h-4 text-[#e0a648]" />
-                  <span>Training Centre</span>
-                </Link>
+              {/* Hero CTA Buttons: Mobile 2-up + centered tertiary; Desktop single aligned row */}
+              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 sm:gap-4">
+                <div className="grid grid-cols-2 sm:flex items-center gap-3 w-full sm:w-auto">
+                  <Link
+                    to="/services"
+                    className="btn-sheen h-11 px-4 sm:px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg inline-flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98] whitespace-nowrap"
+                  >
+                    <span>Explore Services</span>
+                    <ArrowRight className="w-4 h-4 shrink-0" />
+                  </Link>
+                  <Link
+                    to="/internships"
+                    className="h-11 px-4 sm:px-6 rounded-xl bg-[#07192b]/70 hover:bg-[#102b44] text-white border border-slate-400/40 font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm active:scale-[0.98] whitespace-nowrap"
+                  >
+                    <GraduationCap className="w-4 h-4 text-[#e0a648] shrink-0" />
+                    <span>Training Centre</span>
+                  </Link>
+                </div>
                 <button
                   type="button"
                   onClick={() => {
                     setEnquiryService(services[0]?.title || '');
                     setEnquiryOpen(true);
                   }}
-                  className="h-11 px-5 rounded-xl bg-[#07192b]/90 hover:bg-[#102b44] text-slate-100 border border-slate-400/50 font-semibold text-sm transition inline-flex items-center justify-center shadow-sm active:scale-[0.98]"
+                  className="h-10 sm:h-11 px-3 text-slate-200 hover:text-[#e0a648] font-semibold text-sm transition inline-flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap"
                 >
-                  Enquire Now
+                  <span>Enquire Now</span>
+                  <ArrowUpRight className="w-4 h-4 text-[#e0a648]" />
                 </button>
               </div>
             </motion.div>
 
-            {/* Right 5 cols: Unobstructed Transparent 3D Stage */}
+            {/* Right Column (~48%): UNTOUCHED Original Interactive 3D Fox Stage */}
             <motion.div
-              className="lg:col-span-5 space-y-4 relative"
+              className="relative flex items-center justify-center"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.6, delay: 0.1, ease: MOTION_EASE }}
             >
-              <div ref={heroTabsRef} className="relative bg-transparent">
-                <div
-                  id="hero-digifox-stage"
-                  className={`relative z-10 h-[260px] sm:h-[320px] w-full bg-transparent transition-opacity duration-200 ${
-                    heroFoxReady ? 'opacity-100' : 'opacity-0'
-                  }`}
-                >
-                  <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-                    {heroFoxReady ? <Digifox3DStage /> : null}
-                  </Suspense>
-                </div>
+              <div
+                id="hero-digifox-stage"
+                className={`relative z-10 h-[280px] sm:h-[340px] lg:h-[420px] xl:h-[460px] w-full bg-transparent transition-opacity duration-200 ${
+                  heroFoxReady ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <Suspense fallback={<div className="h-full w-full rounded-2xl bg-[#071c30]/40 border border-white/10 animate-pulse" />}>
+                  {heroFoxReady ? <Digifox3DStage /> : null}
+                </Suspense>
+              </div>
+            </motion.div>
+          </div>
 
-                {/* 4-Field Switcher Tabs with Sliding Pill */}
-                <div className="pt-3">
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-[#06182b] p-2 rounded-xl border border-white/10 shadow-md">
-                    {FIELD_PROFILES.map((field, idx) => {
-                      const selected = idx === activeFieldIdx;
-                      return (
-                        <motion.button
-                          key={field.id}
-                          type="button"
-                          whileTap={{ scale: 0.96 }}
-                          onClick={() => handleFieldChange(idx)}
-                          className={`relative h-10 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer touch-manipulation ${
-                            selected
-                              ? 'text-slate-950'
-                              : 'text-slate-200 hover:bg-white/[0.07] hover:text-white'
-                          }`}
-                        >
-                          {selected && (
-                            <motion.span
-                              layoutId="hero-field-pill"
-                              transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                              className="absolute inset-0 rounded-lg bg-[#C68A2B] shadow"
-                            />
-                          )}
-                          <span className="relative z-10">{field.label}</span>
-                        </motion.button>
-                      );
-                    })}
-                  </div>
-                </div>
+          {/* Full-Width Horizontal Interactive Service Panel Below Hero */}
+          <div ref={heroTabsRef}>
+            <DepthSurface3D
+              tiltStrength={1.5}
+              spotlightColor="rgba(198, 138, 43, 0.06)"
+              className="rounded-2xl border border-white/10 hover:border-[#C68A2B]/40 bg-[#071b30]/85 backdrop-blur-md shadow-xl shadow-black/30 transition-colors overflow-hidden"
+            >
+              {/* Single-row 4-Tab Header with Bottom Gold Underline Indicator */}
+              <div
+                role="tablist"
+                aria-label="Core capability divisions"
+                className="grid grid-cols-4 border-b border-white/10 px-2 sm:px-6"
+              >
+                {FIELD_PROFILES.map((field, idx) => {
+                  const selected = idx === activeFieldIdx;
+                  const TabIcon =
+                    field.id === 'software'
+                      ? Code2
+                      : field.id === 'growth'
+                        ? TrendingUp
+                        : field.id === 'creative'
+                          ? Layers
+                          : GraduationCap;
+                  return (
+                    <button
+                      key={field.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      onClick={() => handleFieldChange(idx)}
+                      className={`relative h-12 sm:h-14 px-1.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-colors cursor-pointer touch-manipulation ${
+                        selected
+                          ? 'text-white'
+                          : 'text-slate-400 hover:text-slate-200'
+                      }`}
+                    >
+                      <TabIcon
+                        className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:block ${
+                          selected ? 'text-[#e0a648]' : 'text-slate-400'
+                        }`}
+                      />
+                      <span className="truncate">{field.label}</span>
+                      {selected && (
+                        <motion.span
+                          layoutId="hero-field-underline"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          className="absolute bottom-0 left-2 right-2 sm:left-0 sm:right-auto sm:w-32 h-[2px] rounded-full bg-[#C68A2B]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
               </div>
 
-              {/* Active Division 3D Depth Card (Supports horizontal swipe on touch) */}
-              <DepthSurface3D
-                tiltStrength={3}
-                spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 bg-[#081e34] p-6 sm:p-7 shadow-xl shadow-black/30 transition-colors overflow-hidden"
-              >
+              {/* Active Tab Content (Horizontal on Desktop, Clean Stacked on Mobile) */}
+              <div className="p-5 sm:p-6 lg:px-8 lg:py-6">
                 <AnimatePresence mode="wait" initial={false}>
                   <motion.div
                     key={activeField.id}
                     onPanEnd={handleDivisionSwipe}
-                    initial={{ opacity: 0, x: fieldDir === 'forward' ? 18 : -18 }}
+                    initial={{ opacity: 0, x: fieldDir === 'forward' ? 16 : -16 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: fieldDir === 'forward' ? -18 : 18 }}
+                    exit={{ opacity: 0, x: fieldDir === 'forward' ? -16 : 16 }}
                     transition={{ duration: 0.2, ease: MOTION_EASE }}
-                    className="touch-pan-y"
+                    className="touch-pan-y flex flex-col lg:flex-row lg:items-center justify-between gap-5"
                   >
-                    <span className="text-xs font-semibold tracking-wide text-[#e0a648] block">
-                      {activeField.eyebrow}
-                    </span>
-                    <h2 className="text-lg sm:text-xl font-bold text-white mt-1.5">{activeField.title}</h2>
-                    <p className="text-sm text-slate-300 mt-2 leading-relaxed">
-                      {activeField.summary}
-                    </p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {activeField.highlights.map((item) => (
-                        <span
-                          key={item}
-                          className="text-xs px-3 py-1.5 rounded-lg bg-[#0f2942] border border-white/10 text-slate-200"
-                        >
-                          {item}
-                        </span>
-                      ))}
+                    <div className="space-y-2 max-w-2xl min-w-0">
+                      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#e0a648] block">
+                        {activeField.eyebrow}
+                      </span>
+                      <h2 className="text-lg sm:text-xl lg:text-2xl font-bold text-white leading-snug">
+                        {activeField.title}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        {activeField.summary}
+                      </p>
+                      <div className="pt-1.5 flex flex-wrap gap-2">
+                        {activeField.highlights.map((item) => (
+                          <span
+                            key={item}
+                            className="text-[11px] px-2.5 py-1 rounded-md bg-[#0d263e] border border-white/10 text-slate-200"
+                          >
+                            {item}
+                          </span>
+                        ))}
+                      </div>
                     </div>
-                    <div className="mt-5 pt-4 border-t border-white/[0.08] flex items-center justify-between gap-3">
+
+                    <div className="flex flex-wrap items-center gap-4 lg:gap-6 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 lg:border-l border-white/10 lg:pl-8">
                       <Link
                         to={activeField.ctaTo}
-                        className="text-xs font-semibold text-slate-200 hover:text-white inline-flex items-center gap-1.5 transition active:scale-95"
+                        className="text-xs sm:text-sm font-semibold text-white hover:text-[#e0a648] inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
                       >
                         <span>{activeField.ctaText}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-4 h-4 text-[#e0a648]" />
                       </Link>
                       <button
                         type="button"
@@ -510,16 +550,16 @@ const LandingPage = () => {
                           setEnquiryService(services[0]?.title || '');
                           setEnquiryOpen(true);
                         }}
-                        className="text-xs font-semibold text-[#e0a648] hover:underline active:scale-95 transition-transform"
+                        className="text-xs sm:text-sm font-semibold text-[#e0a648] hover:text-[#f5d08a] inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
                       >
-                        Enquire Now →
+                        <span>Enquire Now</span>
+                        <ArrowUpRight className="w-4 h-4" />
                       </button>
                     </div>
                   </motion.div>
                 </AnimatePresence>
-              </DepthSurface3D>
-            </motion.div>
-
+              </div>
+            </DepthSurface3D>
           </div>
         </div>
       </section>
@@ -717,7 +757,7 @@ const LandingPage = () => {
       {/* 3B. ENGINEERING PORTFOLIO (IN-HOUSE PLATFORM MODULES) */}
       <section
         id="portfolio"
-        className="relative z-10 isolate py-14 sm:py-20 bg-[#051627]/75 border-t border-white/[0.08] scroll-mt-24"
+        className="relative z-10 isolate py-16 sm:py-24 bg-[#051627]/75 border-t border-white/[0.08] scroll-mt-24"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
@@ -730,7 +770,7 @@ const LandingPage = () => {
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
               Engineering Portfolio
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold font-heading text-white">
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-heading text-white">
               Our Engineering Capabilities in Practice
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
@@ -738,32 +778,36 @@ const LandingPage = () => {
             </p>
           </motion.div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
             {[
               {
                 code: '01',
+                span: 'md:col-span-7',
                 title: 'Learning & Training Management Module',
                 desc: 'Centralised workspace for managing technical programmes, learning resources, student enrolments, assignments and progress through dedicated role-based access.'
               },
               {
                 code: '02',
+                span: 'md:col-span-5',
                 title: 'Examination & Assessment Module',
                 desc: 'Digital assessment workflow supporting examination administration, student submissions, evaluation tracking and consolidated performance reporting.'
               },
               {
                 code: '03',
+                span: 'md:col-span-5',
                 title: 'Institutional Evaluation & Reporting Module',
                 desc: 'Dedicated academic oversight interface enabling authorised faculty members to review student participation, attendance, approved work records and progress.'
               },
               {
                 code: '04',
+                span: 'md:col-span-7',
                 title: 'Internship & Recruitment Management Module',
                 desc: 'Integrated recruitment module supporting opportunity publishing, candidate applications, applicant information management and administrative review.'
               }
             ].map((item) => (
               <div
                 key={item.code}
-                className="rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 sm:p-6 space-y-2"
+                className={`${item.span} rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 sm:p-6 space-y-2`}
               >
                 <span className="text-[11px] font-mono font-bold text-[#e0a648] tracking-wider">
                   MODULE {item.code}
@@ -872,14 +916,14 @@ const LandingPage = () => {
                       <button
                         type="button"
                         onClick={() => setOverviewCourse(track)}
-                        className="h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
+                        className="h-10 sm:h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
                       >
                         <BookOpen className="w-3.5 h-3.5 text-[#e0a648]" />
                         <span>Course Overview</span>
                       </button>
                       <Link
                         to="/internships"
-                        className="btn-sheen h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1 transition shadow-sm"
+                        className="btn-sheen h-10 sm:h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1 transition shadow-sm"
                       >
                         <span>Enroll Now</span>
                         <ArrowRight className="w-3.5 h-3.5" />
@@ -1128,7 +1172,7 @@ const LandingPage = () => {
 
       {/* 9. FINAL CALL TO ACTION */}
       <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041221]/90 border-t border-white/[0.08] text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
             Let&apos;s Discuss Your Technology Requirements
           </h2>

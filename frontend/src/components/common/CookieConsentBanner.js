@@ -23,6 +23,7 @@ const CookieConsentBanner = () => {
   const panelRef = useRef(null);
   const lastFocusedRef = useRef(null);
   const savedPrefsRef = useRef(DEFAULT_PREFERENCES);
+  const openedFromFooterRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -49,6 +50,7 @@ const CookieConsentBanner = () => {
 
     const openPrefsHandler = () => {
       lastFocusedRef.current = document.activeElement;
+      openedFromFooterRef.current = true;
       setStatusMessage('');
       setStatusError('');
       setPrefs(savedPrefsRef.current);
@@ -66,6 +68,10 @@ const CookieConsentBanner = () => {
         setPrefs(savedPrefs);
         setShowPrefs(false);
         setStatusError('');
+        if (openedFromFooterRef.current) {
+          openedFromFooterRef.current = false;
+          setVisible(false);
+        }
         if (lastFocusedRef.current && typeof lastFocusedRef.current.focus === 'function') {
           lastFocusedRef.current.focus();
         }
@@ -123,6 +129,10 @@ const CookieConsentBanner = () => {
     setPrefs(savedPrefs);
     setStatusError('');
     setShowPrefs(false);
+    if (openedFromFooterRef.current) {
+      openedFromFooterRef.current = false;
+      setVisible(false);
+    }
   };
 
   return (

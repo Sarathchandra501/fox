@@ -69,13 +69,6 @@ const ServicesPage = () => {
                 <span>Enquire Now</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <Link
-                to="/internships"
-                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm inline-flex items-center justify-center gap-2 transition shadow-sm active:scale-[0.98]"
-              >
-                <GraduationCap className="w-4 h-4 text-[#e0a648]" />
-                <span>Training Centre</span>
-              </Link>
             </div>
 
             {/* Translucent Quick-Jump Service Anchor Strip */}
@@ -103,7 +96,7 @@ const ServicesPage = () => {
               <DepthSurface3D
                 tiltStrength={2}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#071c30]/75 backdrop-blur-xl rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
+                className="bg-[#071c30]/88 backdrop-blur-md rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
               >
                 <div id={service.id} className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
@@ -189,7 +182,7 @@ const ServicesPage = () => {
 
       {/* 3. TRANSLUCENT CONSULTATION CTA BAND */}
       <section className="bg-[#041221]/55 backdrop-blur-md text-white py-14 sm:py-16 border-t border-white/10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center space-y-4">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-extrabold font-heading">
             Need a tailored software, SEO, or automation scope?
           </h2>

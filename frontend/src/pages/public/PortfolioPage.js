@@ -250,16 +250,22 @@ const PortfolioPage = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22, ease: MOTION_EASE }}
-              className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+              className={activeFilter === 'ALL' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}
             >
-              {visibleModules.map((mod) => {
+              {visibleModules.map((mod, idx) => {
                 const Icon = mod.icon;
+                const bentoSpan =
+                  activeFilter === 'ALL'
+                    ? idx === 0 || idx === 3
+                      ? 'lg:col-span-7'
+                      : 'lg:col-span-5'
+                    : '';
                 return (
                   <DepthSurface3D
                     key={mod.id}
                     tiltStrength={2.5}
                     spotlightColor="rgba(198,138,43,0.10)"
-                    className="rounded-2xl bg-[#071c30]/90 border border-white/10 hover:border-[#C68A2B]/45 transition-colors p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-xl shadow-black/30"
+                    className={`${bentoSpan} rounded-2xl bg-[#071c30]/90 border border-white/10 hover:border-[#C68A2B]/45 transition-colors p-6 sm:p-7 flex flex-col justify-between gap-6 shadow-xl shadow-black/30`}
                   >
                     <div className="space-y-4">
                       <div className="flex items-start justify-between gap-3">
