@@ -38,6 +38,35 @@ const ALLOWED_DOCUMENT_EXTENSIONS = new Set([
   '.png', '.jpg', '.jpeg', '.webp', '.gif'
 ]);
 
+export function formatDateIN(value) {
+  if (!value) return '—';
+  const raw = String(value);
+  const parsed = new Date(raw.length === 10 ? `${raw}T00:00:00+05:30` : raw);
+  if (Number.isNaN(parsed.getTime())) return raw;
+  return parsed.toLocaleDateString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric'
+  });
+}
+
+export function formatDateTimeIST(value) {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return String(value);
+  const formatted = parsed.toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true
+  });
+  return `${formatted} IST`;
+}
+
 export function validateSafeDocumentFile(file, { excelOnly = false } = {}) {
   if (!file) return { valid: false, error: 'No file selected.' };
   const name = String(file.name || '').trim();

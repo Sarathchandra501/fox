@@ -351,11 +351,17 @@ async function sendEnquiryNotification(enquiry) {
       </div>
       <div style="padding:24px;color:#1e293b;font-size:14px;line-height:1.6;">
         <p>Dear ${escapeHtml(enquiry.name)},</p>
-        <p>Thank you for contacting DIGIFOX. We have received your <strong>${escapeHtml(enquiry.serviceTitle)}</strong> enquiry. Please include <strong>${escapeHtml(enquiry.referenceId)}</strong> in any follow-up correspondence.</p>
-        <p>Our team will review your requirements and contact you using the details provided.</p>
+        <p>Thank you for contacting DIGIFOX NEO TECHNOLOGIES regarding <strong>${escapeHtml(enquiry.serviceTitle)}</strong>. We have received your inquiry and will review the details provided. A member of our team will contact you to discuss your requirements and the appropriate next steps.</p>
+        <p style="margin:12px 0;padding:10px 12px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;">
+          <strong>Inquiry reference:</strong> ${escapeHtml(enquiry.referenceId)}<br/>
+          <strong>Service requested:</strong> ${escapeHtml(enquiry.serviceTitle)}<br/>
+          <strong>Date received:</strong> ${escapeHtml(new Date(enquiry.createdAt || Date.now()).toLocaleDateString('en-IN'))}
+        </p>
+        <p>You may reply to this email if you wish to provide additional information.</p>
         <p style="font-size:12px;color:#64748b;margin-top:20px;">
-          Registered Office: Sreemitra Heights, Block 1, RRV Puram, 530029, Visakhapatnam, Andhra Pradesh<br/>
-          Contact: +91 7780376984 / +91 8919254335 • ${escapeHtml(SMTP_USER)}
+          Regards,<br/>Business Development Team<br/>
+          DIGIFOX NEO TECHNOLOGIES / www.digifoxneotech.online<br/>
+          Registered Office: Sreemitra Heights, Block 1, RRV Puram, 530029, Visakhapatnam, Andhra Pradesh
         </p>
       </div>
     </div>
@@ -365,14 +371,14 @@ async function sendEnquiryNotification(enquiry) {
     sendMailSafe({
       to: SMTP_NOTIFY_TO,
       replyTo: enquiry.email,
-      subject: `[${enquiry.referenceId}] New ${enquiry.serviceTitle} enquiry`,
+      subject: `[${enquiry.referenceId}] New ${enquiry.serviceTitle} inquiry`,
       text: `Reference: ${enquiry.referenceId}\nService: ${enquiry.serviceTitle}\nSource: ${enquiry.sourcePage || '/'}\nName: ${enquiry.name}\nEmail: ${enquiry.email}\nPhone: ${enquiry.phone || 'Not provided'}\n\nOpen the Admin Leads CRM to review the project brief and assign an owner.`,
       html: adminHtml
     }),
     sendMailSafe({
       to: enquiry.email,
-      subject: `DIGIFOX enquiry received | ${enquiry.referenceId}`,
-      text: `Dear ${enquiry.name},\n\nThank you for contacting DIGIFOX. We have received your ${enquiry.serviceTitle} enquiry. Please include ${enquiry.referenceId} in any follow-up correspondence.\n\nDIGIFOX NEO TECHNOLOGIES`,
+      subject: 'We have received your inquiry – DIGIFOX NEO TECHNOLOGIES',
+      text: `Dear ${enquiry.name},\n\nThank you for contacting DIGIFOX NEO TECHNOLOGIES regarding ${enquiry.serviceTitle}. We have received your inquiry and will review the details provided. A member of our team will contact you to discuss your requirements and the appropriate next steps.\n\nInquiry reference: ${enquiry.referenceId}\nService requested: ${enquiry.serviceTitle}\nDate received: ${new Date(enquiry.createdAt || Date.now()).toLocaleDateString('en-IN')}\n\nYou may reply to this email if you wish to provide additional information.\n\nRegards,\nBusiness Development Team\nDIGIFOX NEO TECHNOLOGIES / www.digifoxneotech.online`,
       html: clientHtml
     })
   ]);

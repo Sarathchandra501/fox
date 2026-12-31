@@ -23,6 +23,7 @@ import LandingPage from './pages/public/LandingPage';
 const AboutPage = lazy(() => import('./pages/public/AboutPage'));
 const PortfolioPage = lazy(() => import('./pages/public/PortfolioPage'));
 const ServicesPage = lazy(() => import('./pages/public/ServicesPage'));
+const ServiceDeliverablesPage = lazy(() => import('./pages/public/ServiceDeliverablesPage'));
 const InternshipCatalogPage = lazy(() => import('./pages/public/InternshipCatalogPage'));
 const CareersPage = lazy(() => import('./pages/public/CareersPage'));
 const CareerApplyPage = lazy(() => import('./pages/public/CareerApplyPage'));
@@ -84,7 +85,7 @@ const ROUTE_SEO_META = {
   },
   '/portfolio': {
     title: 'Engineering Portfolio | DIGIFOX NEO TECHNOLOGIES',
-    description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic oversight, and recruitment.',
+    description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic monitoring, and recruitment.',
     robots: 'index, follow'
   },
   '/internships': {
@@ -230,13 +231,26 @@ function ScrollManager() {
     const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
     let seo = ROUTE_SEO_META[normalizedPath];
     if (!seo && normalizedPath.startsWith('/services/')) {
-      const svc = getServiceBySlug(normalizedPath.replace('/services/', ''));
-      if (svc) {
-        seo = {
-          title: `${svc.title} | DIGIFOX NEO TECHNOLOGIES`,
-          description: svc.tagline,
-          robots: 'index, follow'
-        };
+      const sub = normalizedPath.replace('/services/', '');
+      if (sub.endsWith('/deliverables')) {
+        const slug = sub.replace(/\/deliverables$/, '');
+        const svc = getServiceBySlug(slug);
+        if (svc) {
+          seo = {
+            title: `${svc.title} Deliverables | DIGIFOX NEO TECHNOLOGIES`,
+            description: `What you receive, ownership, handover and support details for ${svc.title} at DIGIFOX NEO TECHNOLOGIES.`,
+            robots: 'index, follow'
+          };
+        }
+      } else {
+        const svc = getServiceBySlug(sub);
+        if (svc) {
+          seo = {
+            title: `${svc.title} | DIGIFOX NEO TECHNOLOGIES`,
+            description: svc.tagline,
+            robots: 'index, follow'
+          };
+        }
       }
     } else if (!seo && normalizedPath.startsWith('/internships/')) {
       const crs = getCourseBySlug(normalizedPath.replace('/internships/', ''));
@@ -318,6 +332,7 @@ function AnimatedRoutes() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/services" element={<ServicesPage />} />
+          <Route path="/services/:slug/deliverables" element={<ServiceDeliverablesPage />} />
           <Route path="/services/:slug" element={<ServicesPage />} />
           <Route path="/internships" element={<InternshipCatalogPage />} />
           <Route path="/internships/:slug" element={<InternshipCatalogPage />} />

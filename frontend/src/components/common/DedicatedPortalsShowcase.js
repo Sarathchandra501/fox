@@ -91,7 +91,7 @@ const DedicatedPortalsShowcase = ({
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
             <WhipAndSnapText trigger="scroll">
-              Integrated Learning, Administration &amp; Academic Oversight
+              Integrated Learning, Administration &amp; Academic Monitoring
             </WhipAndSnapText>
           </h2>
           <motion.p

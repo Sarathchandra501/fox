@@ -38,6 +38,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import api from '../../services/api';
+import SessionDevicesCard from '../../components/common/SessionDevicesCard';
 import { useAuth } from '../../context/AuthContext';
 import { Link, useLocation } from 'react-router-dom';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
@@ -1356,6 +1357,7 @@ const StudentDashboardPage = () => {
 
         {/* TAB 3: CREDENTIALS, GRADUATION READINESS & EVALUATOR FEEDBACK */}
         {activeTab === 'credentials' && (
+          <div className="space-y-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             <div className="lg:col-span-7 space-y-6">
               {/* Earned SHA-256 Certificates */}
@@ -1568,6 +1570,8 @@ const StudentDashboardPage = () => {
                 ))}
               </div>
             </div>
+          </div>
+          <SessionDevicesCard />
           </div>
         )}
 

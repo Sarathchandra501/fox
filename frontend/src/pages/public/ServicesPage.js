@@ -2,16 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  CheckCircle2,
   ShieldCheck,
   Layers,
   ArrowRight,
-  MessageSquare,
-  GraduationCap
+  MessageSquare
 } from 'lucide-react';
 import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { DEFAULT_SERVICES, getServiceIcon } from '../../data/catalogData';
+import { SERVICE_DETAILS } from '../../data/serviceDetails';
 import { DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
 
 const ServicesPage = () => {
@@ -19,6 +18,7 @@ const ServicesPage = () => {
   const [services] = useState(DEFAULT_SERVICES);
   const [enquiryOpen, setEnquiryOpen] = useState(false);
   const [selectedService, setSelectedService] = useState('');
+  const [selectedPrompt, setSelectedPrompt] = useState('');
 
   useEffect(() => {
     if (!slug) return;
@@ -29,8 +29,9 @@ const ServicesPage = () => {
     return () => clearTimeout(timer);
   }, [slug]);
 
-  const openEnquiry = (serviceTitle) => {
+  const openEnquiry = (serviceTitle, promptText = '') => {
     setSelectedService(serviceTitle);
+    setSelectedPrompt(promptText);
     setEnquiryOpen(true);
   };
 
@@ -89,14 +90,16 @@ const ServicesPage = () => {
       </section>
 
       {/* 2. SERVICES DETAILED SHOWCASE */}
-      <section className="bg-[#041323]/35 backdrop-blur-[2px] py-12 sm:py-16 border-t border-white/10">
+      <section className="bg-[#041323]/65 backdrop-blur-[2px] py-12 sm:py-16 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {services.map((service) => (
+          {services.map((service) => {
+            const details = SERVICE_DETAILS[service.id];
+            return (
             <Reveal3DSection key={service.id}>
               <DepthSurface3D
                 tiltStrength={2}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#071c30]/88 backdrop-blur-md rounded-2xl border border-white/[0.08] hover:border-[#C68A2B]/45 shadow-lg shadow-black/25 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
+                className="bg-[#071c30]/95 backdrop-blur-md rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/35 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
               >
                 <div id={service.id} className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
@@ -143,7 +146,7 @@ const ServicesPage = () => {
                   </div>
 
                   {/* Right 7 cols: Key/Core Services & Action */}
-                  <div className="lg:col-span-7 bg-[#041221]/70 rounded-xl p-5 sm:p-6 border border-white/[0.06] space-y-4">
+                  <div className="lg:col-span-7 bg-[#041221]/90 rounded-xl p-5 sm:p-6 border border-white/10 space-y-4">
                     <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center gap-2">
                       <Layers className="w-4 h-4 text-[#C68A2B]" />
                       <span>{service.featureHeading || 'Key Services'}</span>
@@ -162,21 +165,31 @@ const ServicesPage = () => {
                       <div className="text-xs text-slate-400">
                         Category: <strong className="text-slate-200">{service.category}</strong>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => openEnquiry(service.title)}
-                        className="btn-sheen h-10 px-5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
-                      >
-                        <span>Enquire Now</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                          to={`/services/${service.id}/deliverables`}
+                          className="h-10 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-sm"
+                        >
+                          <span>Deliverables</span>
+                          <ArrowRight className="w-3.5 h-3.5 text-[#e0a648]" />
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => openEnquiry(service.title, details?.inquiryPrompt || '')}
+                          className="btn-sheen h-10 px-5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center gap-2 transition shadow-sm"
+                        >
+                          <span>Enquire Now</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
 
                 </div>
               </DepthSurface3D>
             </Reveal3DSection>
-          ))}
+            );
+          })}
         </div>
       </section>
 
@@ -212,6 +225,7 @@ const ServicesPage = () => {
         isOpen={enquiryOpen}
         onClose={() => setEnquiryOpen(false)}
         initialService={selectedService}
+        helperPrompt={selectedPrompt}
         servicesList={services}
       />
     </div>

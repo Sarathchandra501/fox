@@ -27,12 +27,12 @@ const DELIVERY_PHASES = [
   },
   {
     phase: 'Phase 02',
-    title: 'Execution & Mentorship',
+    title: 'Training and Mentorship',
     steps: ['04 Technical Training', '05 Daily Work Logs', '06 Mentor Review']
   },
   {
     phase: 'Phase 03',
-    title: 'Evaluation & Closure',
+    title: 'Assessment and Completion',
     steps: ['07 Assessment', '08 Institutional Reporting', '09 Completion']
   }
 ];
@@ -274,11 +274,11 @@ const MOUAccreditationPage = () => {
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-[#e0a648]">
-                  Governance Blueprint
+                  Program Management
                 </span>
-                <h2 className="text-xl font-bold text-white">Cohort Delivery Framework</h2>
+                <h2 className="text-xl font-bold text-white">Program Delivery Process</h2>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  A structured 9-stage operating model connecting academic nomination to audited institutional reporting.
+                  A structured 9-stage operating model connecting academic nomination to audited institutional reporting. Program durations and schedules are indicative. Final arrangements are confirmed in consultation with the participating institution before commencement.
                 </p>
               </div>
 
@@ -315,7 +315,7 @@ const MOUAccreditationPage = () => {
           <div className="lg:col-span-7 rounded-2xl bg-[#071c30]/88 border border-white/10 shadow-xl shadow-black/25 overflow-hidden flex flex-col">
             <div className="p-5 sm:p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#041221]/75">
               <div>
-                <h2 className="text-lg font-bold text-white">Institutional Oversight Preview</h2>
+                <h2 className="text-lg font-bold text-white">Institutional Dashboard Preview</h2>
                 <p className="text-xs text-slate-400 mt-0.5">
                   Switch between sample attendance monitoring and evaluation review records.
                 </p>

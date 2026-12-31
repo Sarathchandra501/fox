@@ -65,7 +65,7 @@ const PLATFORM_MODULES = [
     code: 'MODULE 03',
     icon: School,
     title: 'Institutional Evaluation & Reporting Module',
-    subtitle: 'Academic Oversight, Attendance Audits & Verifiable Records',
+    subtitle: 'Academic Monitoring, Attendance Audits & Verifiable Records',
     summary:
       'A dedicated governance console designed for college evaluators and academic coordinators to verify student participation, live attendance percentages, mentor-approved hours, and certificate authenticity in real time.',
     capabilities: [
@@ -103,7 +103,7 @@ const FILTERS = [
   { id: 'ALL', label: 'All Modules (4)' },
   { id: 'LEARNING', label: 'Learning & LMS' },
   { id: 'ASSESSMENT', label: 'Assessments' },
-  { id: 'OVERSIGHT', label: 'Academic Oversight' },
+  { id: 'OVERSIGHT', label: 'Academic Monitoring' },
   { id: 'RECRUITMENT', label: 'Recruitment' }
 ];
 

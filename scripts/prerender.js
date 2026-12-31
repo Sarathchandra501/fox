@@ -19,7 +19,7 @@ const SERVICES = [
   {
     id: 'web-software-dev',
     number: '01',
-    title: 'WEB & SOFTWARE DEVELOPMENT',
+    title: 'Web & Software Development',
     category: 'Software Development',
     tagline: 'Development of responsive websites, web applications and software solutions, focusing on functionality, performance and maintenance.',
     features: [
@@ -33,7 +33,7 @@ const SERVICES = [
   {
     id: 'digital-marketing',
     number: '02',
-    title: 'DIGITAL MARKETING',
+    title: 'Digital Marketing',
     category: 'Digital Solutions',
     tagline: 'Implementation of digital marketing campaigns to increase online visibility, engagement and performance.',
     features: [
@@ -47,7 +47,7 @@ const SERVICES = [
   {
     id: 'seo-visibility',
     number: '03',
-    title: 'SEO & SEARCH VISIBILITY',
+    title: 'SEO & Search Visibility',
     category: 'Search Visibility',
     tagline: 'Technical and content optimization to increase website accessibility, indexing by search engines and visibility on organic searches.',
     features: [
@@ -516,14 +516,14 @@ function buildRoutes() {
       title: 'About Us | DIGIFOX NEO TECHNOLOGIES',
       description: 'Learn about DIGIFOX NEO TECHNOLOGIES — software engineering, application development, business automation, and technical education in Visakhapatnam.',
       h1: 'Engineering Expertise. Business-Focused Solutions.',
-      body: '<p>DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specialising in software engineering, application development, business automation and professional technical education.</p><p>We work with businesses to understand their operational challenges and translate them into practical, maintainable technology solutions. Through our technical education division, we extend professional engineering practices into structured learning environments.</p>'
+      body: '<p>DIGIFOX NEO TECHNOLOGIES is an information technology and digital services company specializing in software engineering, application development, business automation and professional technical education.</p><p>We work with businesses to understand their operational challenges and translate them into practical, maintainable technology solutions. Through our technical education division, we extend professional engineering practices into structured learning environments.</p>'
     },
     {
       route: '/portfolio',
       title: 'Engineering Portfolio | DIGIFOX NEO TECHNOLOGIES',
-      description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic oversight, and recruitment.',
-      h1: 'Our Engineering Capabilities in Practice',
-      body: '<p>Explore the integrated in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES: Learning & Training Management, Examination & Assessment, Institutional Evaluation & Reporting, and Internship & Recruitment Management.</p><p>Built with role-based access control, HttpOnly session and CSRF security, SHA-256 certificate verification, structured audit logging, and DPDP Act 2023 aligned controls.</p>'
+      description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic monitoring, and recruitment.',
+      h1: 'Featured Engineering Projects',
+      body: '<p>Explore the integrated in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES: Learning & Training Management, Examination & Assessment, Institutional Evaluation & Reporting, and Internship & Recruitment Management.</p><p>Built with role-based access control, HttpOnly session and CSRF security, SHA-256 certificate verification, structured audit logging, and data protection controls aligned with applicable Indian privacy laws.</p>'
     },
     {
       route: '/careers',

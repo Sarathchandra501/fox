@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
+import { X, Send, CheckCircle2, Phone, Mail, AlertCircle, Copy, Check } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { DEFAULT_SERVICES, DEFAULT_COURSES } from '../../data/catalogData';
 import { useModalLock } from './useModalLock';
+import { useUnsavedChangesWarning } from './useUnsavedChangesWarning';
 import { MOTION_EASE } from './MotionPrimitives';
 
 const ENQUIRY_DRAFT_KEY = 'digifox_enquiry_draft';
@@ -26,7 +27,7 @@ const makeRequestId = () => {
   return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 };
 
-const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [], mode = 'SERVICE' }) => {
+const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', helperPrompt = '', servicesList = [], mode = 'SERVICE' }) => {
   const isTraining = mode === 'TRAINING';
   const fallbackList = isTraining ? DEFAULT_COURSES : DEFAULT_SERVICES;
   const baseOptions = servicesList.length > 0 ? servicesList : fallbackList;
@@ -49,7 +50,21 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [copiedRef, setCopiedRef] = useState(false);
   const [requestId, setRequestId] = useState(makeRequestId);
+
+  const hasUnsavedInput = isOpen && !receipt && Boolean(form.name.trim() || form.email.trim() || form.phone.trim() || form.message.trim());
+  useUnsavedChangesWarning(hasUnsavedInput);
+
+  const handleCopyRef = () => {
+    if (!receipt?.referenceId || typeof navigator === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard.writeText(receipt.referenceId)
+      .then(() => {
+        setCopiedRef(true);
+        setTimeout(() => setCopiedRef(false), 2000);
+      })
+      .catch(() => {});
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -170,8 +185,19 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed break-words">
               Your enquiry has been received. Keep this reference for follow-up:{' '}
-              <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
-                {receipt.referenceId}
+              <span className="inline-flex items-center gap-1.5 align-middle">
+                <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
+                  {receipt.referenceId}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCopyRef}
+                  aria-label="Copy reference number"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 border border-white/15 text-slate-200 transition"
+                >
+                  {copiedRef ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3" />}
+                  <span>{copiedRef ? 'Copied' : 'Copy'}</span>
+                </button>
               </span>
               . Our team will review your <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> requirements and contact you using the details provided.
             </p>
@@ -231,6 +257,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
                 <label className="block text-xs font-bold text-slate-200 mb-1">Full Name *</label>
                 <input
                   type="text"
+                  autoComplete="name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="Your name"
@@ -241,6 +268,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
                 <label className="block text-xs font-bold text-slate-200 mb-1">Email *</label>
                 <input
                   type="email"
+                  autoComplete="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder={isTraining ? 'student@college.edu' : 'you@company.com'}
@@ -253,6 +281,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               <label className="block text-xs font-bold text-slate-200 mb-1">Phone / WhatsApp</label>
               <input
                 type="tel"
+                autoComplete="tel"
                 inputMode="numeric"
                 maxLength={10}
                 pattern="[0-9]{10}"
@@ -268,6 +297,11 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               <label className="block text-xs font-bold text-slate-200 mb-1">
                 {isTraining ? 'Training Enquiry / Questions *' : 'Project Requirements *'}
               </label>
+              {helperPrompt && !isTraining && (
+                <p className="text-[11px] text-[#e0a648]/90 mb-1.5 leading-relaxed">
+                  {helperPrompt}
+                </p>
+              )}
               <textarea
                 rows={3}
                 value={form.message}

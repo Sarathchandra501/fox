@@ -122,8 +122,8 @@ const RegisterPage = () => {
   });
 
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [degreeProgram, setDegreeProgram] = useState(DEGREE_OPTIONS[0]);
-  const [academicYear, setAcademicYear] = useState(ACADEMIC_YEAR_OPTIONS[2]);
+  const [degreeProgram, setDegreeProgram] = useState('');
+  const [academicYear, setAcademicYear] = useState('');
   const [preferredTrack, setPreferredTrack] = useState(() =>
     resolveInitialTrack(DEFAULT_TRACKS, pendingEnrollCourse)
   );
@@ -252,13 +252,23 @@ const RegisterPage = () => {
     }
 
     if (formData.passwordHash !== confirmPassword) {
-      setError('Passwords do not match. Please check and try again.');
+      setError('The passwords do not match.');
       return;
     }
 
     const digitsOnly = formData.phone.replace(/\D/g, '');
     if (digitsOnly.length < 10) {
-      setError('Please enter a valid 10-digit mobile number.');
+      setError('Enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (selectedRole === 'ROLE_STUDENT' && !degreeProgram) {
+      setError('Select your degree and branch.');
+      return;
+    }
+
+    if (selectedRole === 'ROLE_STUDENT' && !academicYear) {
+      setError('Select your current academic year.');
       return;
     }
 
@@ -396,13 +406,13 @@ const RegisterPage = () => {
             <div className="space-y-2 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-[#e0a648] text-xs font-semibold">
                 <ShieldCheck className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
-                <span>Role Account Onboarding &amp; Email OTP Verification</span>
+                <span>Student Registration</span>
               </div>
               <h1 className="text-3xl sm:text-4xl font-extrabold font-heading tracking-tight">
-                Create Verified Portal Account
+                Create Your Student Account
               </h1>
               <p className="text-sm text-slate-200 leading-relaxed">
-                Select your role, submit your credentials, and verify the 6-digit OTP sent to your email to activate your portal workspace.
+                Register for DIGIFOX engineering programs using your personal and academic details. A six-digit verification code will be sent to your email address to confirm your registration and activate your student account.
               </p>
             </div>
 
@@ -730,7 +740,7 @@ const RegisterPage = () => {
                 <div className="bg-[#041221]/70 px-6 py-4 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 text-xs font-bold text-white uppercase tracking-wider">
                     <UserPlus className="w-4 h-4 text-[#C68A2B]" />
-                    <span>Portal Account Registration</span>
+                    <span>Registration Details</span>
                   </div>
                   <span className="text-xs text-slate-300">
                     Fields with <span className="text-red-400 font-bold">*</span> are required
@@ -748,7 +758,7 @@ const RegisterPage = () => {
                   {/* ROLE SELECTION */}
                   <div className="space-y-3">
                     <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider">
-                      Select Account Role <span className="text-red-400">*</span>
+                      Account Type <span className="text-red-400">*</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                       {REGISTRATION_ROLES.map((roleOpt) => {
@@ -948,6 +958,7 @@ const RegisterPage = () => {
                               onChange={(e) => setDegreeProgram(e.target.value)}
                               className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
                             >
+                              <option className="bg-[#061e33] text-slate-400" value="">Select your degree and branch</option>
                               {DEGREE_OPTIONS.map((deg) => (
                                 <option className="bg-[#061e33] text-white" key={deg} value={deg}>{deg}</option>
                               ))}
@@ -956,13 +967,14 @@ const RegisterPage = () => {
 
                           <div>
                             <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
-                              Current Year <span className="text-red-400">*</span>
+                              Academic Year <span className="text-red-400">*</span>
                             </label>
                             <select
                               value={academicYear}
                               onChange={(e) => setAcademicYear(e.target.value)}
                               className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
                             >
+                              <option className="bg-[#061e33] text-slate-400" value="">Select your academic year</option>
                               {ACADEMIC_YEAR_OPTIONS.map((yr) => (
                                 <option className="bg-[#061e33] text-white" key={yr} value={yr}>{yr}</option>
                               ))}
@@ -995,7 +1007,7 @@ const RegisterPage = () => {
                         03
                       </span>
                       <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                        Account Password
+                        Account Security
                       </h3>
                     </div>
 
@@ -1080,7 +1092,7 @@ const RegisterPage = () => {
                         04
                       </span>
                       <h3 className="text-sm font-bold text-white uppercase tracking-wider">
-                        Confirmations
+                        Declarations and Consent
                       </h3>
                     </div>
 
@@ -1142,7 +1154,7 @@ const RegisterPage = () => {
                     >
                       <UserPlus className="w-4 h-4" />
                       <span>
-                        {submitting ? 'Sending Verification OTP...' : `Create ${activeRoleMeta.label} Account & Send OTP`}
+                        {submitting ? 'Sending Verification Code...' : 'Create Account & Verify Email'}
                       </span>
                     </motion.button>
                     {!allDeclared && !submitting && (

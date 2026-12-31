@@ -775,7 +775,7 @@ const LandingPage = () => {
               Engineering Portfolio
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold font-heading text-white">
-              Our Engineering Capabilities in Practice
+              Featured Engineering Projects
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               Four core modules of our in-house platform, covering role-based operations, assessments and recruitment.
@@ -800,7 +800,7 @@ const LandingPage = () => {
                 code: '03',
                 span: 'md:col-span-5',
                 title: 'Institutional Evaluation & Reporting Module',
-                desc: 'Dedicated academic oversight interface enabling authorised faculty members to review student participation, attendance, approved work records and progress.'
+                desc: 'Dedicated academic monitoring interface enabling authorized faculty members to review student participation, attendance, approved work records and progress.'
               },
               {
                 code: '04',

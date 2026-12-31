@@ -14,6 +14,7 @@ import {
   FileText
 } from 'lucide-react';
 import api from '../../services/api';
+import { formatDateIN } from '../../utils/formatters';
 
 const WORK_MODE_LABELS = {
   ON_SITE: 'On-Site',
@@ -22,15 +23,8 @@ const WORK_MODE_LABELS = {
 };
 
 function formatDeadline(value) {
-  if (!value) return '—';
-  const raw = String(value);
-  const parsed = new Date(raw.length === 10 ? `${raw}T00:00:00+05:30` : raw);
-  if (Number.isNaN(parsed.getTime())) return raw;
-  return parsed.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
+  const formatted = formatDateIN(value);
+  return formatted === '—' ? formatted : `${formatted} (IST)`;
 }
 
 const CareersPage = () => {

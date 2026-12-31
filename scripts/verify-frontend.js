@@ -180,4 +180,23 @@ const notFoundHtml = fs.readFileSync(path.join(DIST, '404.html'), 'utf8');
 assert(/<meta\s+name="robots"\s+content="noindex,\s*nofollow"/i.test(notFoundHtml), 'dist/404.html must remain noindex, nofollow');
 check(true, `All ${privateRoutes.length} private/auth routes + 404.html retain noindex, nofollow`);
 
+// Automated internal broken-link check across pre-rendered public HTML files
+const brokenLinks = [];
+for (const urlStr of sitemapUrls) {
+  const u = new URL(urlStr);
+  const routePath = u.pathname === '/' ? '/' : u.pathname.replace(/\/+$/, '');
+  const htmlFile = routePath === '/' ? path.join(DIST, 'index.html') : path.join(DIST, ...routePath.split('/').filter(Boolean), 'index.html');
+  const html = fs.readFileSync(htmlFile, 'utf8');
+  const hrefMatches = html.matchAll(/<a\s+[^>]*href="(\/[^"#?]*)"/gi);
+  for (const m of hrefMatches) {
+    const target = m[1].replace(/\/+$/, '') || '/';
+    const asFile = target === '/' ? path.join(DIST, 'index.html') : path.join(DIST, ...target.split('/').filter(Boolean));
+    const asRoute = target === '/' ? path.join(DIST, 'index.html') : path.join(DIST, ...target.split('/').filter(Boolean), 'index.html');
+    if (!fs.existsSync(asFile) && !fs.existsSync(asRoute)) {
+      brokenLinks.push(`${routePath} -> ${m[1]}`);
+    }
+  }
+}
+check(brokenLinks.length === 0, `Zero broken internal links across ${sitemapUrls.length} public pages${brokenLinks.length ? `: ${brokenLinks.slice(0, 5).join(', ')}` : ''}`);
+
 console.log(`\nALL ${passed} FRONTEND SMOKE CHECKS PASSED.`);

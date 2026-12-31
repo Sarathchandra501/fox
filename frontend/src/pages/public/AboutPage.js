@@ -55,9 +55,9 @@ const COMMITMENTS = [
 
 const TRUST_FACTS = [
   { value: 'UDYAM', label: 'Registered MSME Entity', sub: 'UDYAM-AP-10-0153227' },
-  { value: 'PRIVACY', label: 'Structured Data Controls', sub: 'Applicable Indian privacy laws' },
-  { value: '72 hrs', label: 'Grievance Desk SLA', sub: 'Tracked support ticket resolution' },
-  { value: '4 Roles', label: 'Segregated Access Model', sub: 'Student · Faculty · Evaluator · Admin' }
+  { value: 'PRIVACY', label: 'Data Protection', sub: 'Applicable Indian privacy laws' },
+  { value: '72 hrs', label: 'Grievance Response Time', sub: 'Tracked support ticket resolution' },
+  { value: '4 Roles', label: 'Role-Based Access', sub: 'Student · Faculty · Evaluator · Admin' }
 ];
 
 const AboutPage = () => {
@@ -161,7 +161,7 @@ const AboutPage = () => {
                   </div>
                   <h2 className="text-base font-bold text-white">Engineering &amp; Digital Services</h2>
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Custom web platforms, cloud APIs, workflow automation, SEO, digital growth, and visual branding built for operational reliability.
+                    Custom web platforms, cloud APIs, workflow automation, SEO, digital growth, and visual branding built for reliable operations.
                   </p>
                   <Link to="/services" className="inline-flex items-center gap-1 text-xs font-bold text-[#e0a648] hover:underline">
                     <span>Explore Services</span>
@@ -196,8 +196,8 @@ const AboutPage = () => {
                   <div className="flex items-center gap-2.5">
                     <ShieldCheck className="w-5 h-5 text-[#C68A2B]" />
                     <div>
-                      <h2 className="text-sm font-bold text-white">Registered Corporate Profile</h2>
-                      <span className="text-[11px] text-slate-400">Official Entity Details</span>
+                      <h2 className="text-sm font-bold text-white">Business Registration Details</h2>
+                      <span className="text-[11px] text-slate-400">Registration Information</span>
                     </div>
                   </div>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25 font-semibold text-[11px]">

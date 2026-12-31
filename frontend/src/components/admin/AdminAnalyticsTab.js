@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { BarChart3, RefreshCw, AlertCircle, ShieldCheck } from 'lucide-react';
+import { BarChart3, RefreshCw, AlertCircle, ShieldCheck, Download } from 'lucide-react';
 import api from '../../services/api';
 
 const fmtPct = (value) => (value === null || value === undefined ? 'Unavailable' : `${value}%`);
@@ -8,6 +8,37 @@ const AdminAnalyticsTab = () => {
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+
+  const handleExportCsv = () => {
+    if (!report) return;
+    const rows = [
+      ['Metric', 'Value'],
+      ['Generated At', report.generatedAt || ''],
+      ['Active Students', report.operationalKpis?.activeStudents ?? ''],
+      ['Active Institutions', report.operationalKpis?.activeInstitutions ?? ''],
+      ['Pending Evaluations', report.operationalKpis?.pendingEvaluations ?? ''],
+      ['Attendance Exceptions (<75%)', report.operationalKpis?.attendanceExceptions ?? ''],
+      ['Pending Grievances', report.operationalKpis?.pendingGrievances ?? ''],
+      ['Failed Notifications', report.operationalKpis?.failedNotifications ?? ''],
+      ['Pending Certificates', report.operationalKpis?.pendingCertificates ?? ''],
+      ['Open Business Inquiries', report.operationalKpis?.openInquiries ?? ''],
+      ['Total Service Enquiries', report.serviceInterest?.totalEnquiries ?? ''],
+      ['Total Student Accounts', report.studentApplications?.totalStudents ?? ''],
+      ['Verified Student Accounts', report.studentApplications?.verifiedStudents ?? ''],
+      ['Confirmed Enrolments', report.learningOutcomes?.confirmedEnrolments ?? ''],
+      ['Certificates Issued', report.learningOutcomes?.certificatesIssued ?? ''],
+      ['Audit Events (7d)', report.reliability?.auditEvents7d ?? ''],
+      ['Failed/Blocked Events (7d)', report.reliability?.failedOrBlockedEvents7d ?? '']
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `digifox-admin-report-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const loadReport = useCallback(async () => {
     setLoading(true);
@@ -48,15 +79,26 @@ const AdminAnalyticsTab = () => {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={loadReport}
-          disabled={loading}
-          className="h-9 px-3.5 rounded-lg bg-[#0a3d62] hover:bg-[#08304d] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-60"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={!report}
+            className="h-9 px-3.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-[#0a3d62] text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-50"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export CSV</span>
+          </button>
+          <button
+            type="button"
+            onClick={loadReport}
+            disabled={loading}
+            className="h-9 px-3.5 rounded-lg bg-[#0a3d62] hover:bg-[#08304d] text-white text-xs font-semibold inline-flex items-center gap-1.5 transition disabled:opacity-60"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>{loading ? 'Refreshing...' : 'Refresh'}</span>
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -76,6 +118,27 @@ const AdminAnalyticsTab = () => {
 
       {report && (
         <>
+          {report.operationalKpis && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Active Students', value: report.operationalKpis.activeStudents, sub: 'Participation' },
+                { label: 'Active Institutions', value: report.operationalKpis.activeInstitutions, sub: 'Partnerships' },
+                { label: 'Pending Evaluations', value: report.operationalKpis.pendingEvaluations, sub: 'Academic queue' },
+                { label: 'Attendance Exceptions', value: report.operationalKpis.attendanceExceptions, sub: 'Below 75%' },
+                { label: 'Pending Grievances', value: report.operationalKpis.pendingGrievances, sub: 'Support SLA' },
+                { label: 'Failed Notifications', value: report.operationalKpis.failedNotifications, sub: 'Email delivery' },
+                { label: 'Pending Certificates', value: report.operationalKpis.pendingCertificates, sub: 'Eligible ≥75%' },
+                { label: 'Open Inquiries', value: report.operationalKpis.openInquiries, sub: 'New / review' }
+              ].map((kpi) => (
+                <div key={kpi.label} className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                  <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">{kpi.label}</div>
+                  <div className="text-2xl font-extrabold text-[#0a3d62] mt-1">{kpi.value}</div>
+                  <div className="text-[11px] text-slate-500">{kpi.sub}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
               <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Service Enquiries</div>

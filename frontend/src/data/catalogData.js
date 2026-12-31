@@ -15,7 +15,7 @@ export const DEFAULT_SERVICES = [
     number: '01',
     title: 'Web & Software Development',
     category: 'Software Development',
-    tagline: 'Responsive websites, web applications and backend systems built for maintainability, security and operational reliability.',
+    tagline: 'Responsive websites, web applications and backend systems built for maintainability, security and reliable operations.',
     featureHeading: 'Key Services',
     features: [
       'Corporate websites, marketing pages and responsive web portals',

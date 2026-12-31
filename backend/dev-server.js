@@ -6638,9 +6638,36 @@ const server = http.createServer((req, res) => {
         /FAIL|ERROR|BLOCKED|DENIED|LOCKED/i.test(String(l.action || ''))
       ).length;
 
+      const activeStudents = users.filter((u) => u.role === 'ROLE_STUDENT' && u.status === 'ACTIVE').length;
+      const activeInstitutions = new Set(
+        users
+          .filter((u) => u.organizationOrCollege)
+          .map((u) => String(u.organizationOrCollege).trim().toLowerCase())
+      ).size;
+      const pendingEvaluations = Array.isArray(typeof dailyLogs !== 'undefined' ? dailyLogs : null)
+        ? dailyLogs.filter((l) => String(l.status || '').toUpperCase() === 'SUBMITTED' || String(l.status || '').toUpperCase() === 'PENDING').length
+        : 0;
+      const attendanceExceptions = enrollments.filter((e) => Number(e.attendancePercentage ?? 100) < 75).length;
+      const pendingGrievances = Array.isArray(typeof grievances !== 'undefined' ? grievances : null)
+        ? grievances.filter((g) => !['RESOLVED', 'CLOSED'].includes(String(g.status || '').toUpperCase())).length
+        : 0;
+      const pendingCertificates = enrollments.filter(
+        (e) => Number(e.attendancePercentage ?? 0) >= 75 && !e.certificateId
+      ).length;
+
       return sendJson(req, res, 200, true, 'Admin analytics summary retrieved', {
         generatedAt: new Date(nowMs).toISOString(),
         window: 'All committed server records (reliability window: last 7 days)',
+        operationalKpis: {
+          activeStudents,
+          activeInstitutions,
+          pendingEvaluations,
+          attendanceExceptions,
+          pendingGrievances,
+          failedNotifications: enqEmailStatus.FAILED,
+          pendingCertificates,
+          openInquiries: unansweredEnquiries
+        },
         serviceInterest: {
           totalEnquiries: serviceEnquiries.length,
           unansweredCount: unansweredEnquiries,
