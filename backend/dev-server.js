@@ -3029,6 +3029,8 @@ const server = http.createServer((req, res) => {
         const serviceTitle = String(parsedBody.serviceTitle || 'Our Services').trim();
         const message = String(parsedBody.message || '').trim();
         const phone = String(parsedBody.phone || '').trim();
+        const requestId = String(parsedBody.requestId || '').trim().slice(0, 80);
+        const sourcePage = String(parsedBody.sourcePage || '/').trim().slice(0, 120);
         if (name.length < 2 || !isValidStandardEmail(email) || message.length < 5) {
           return sendJson(req, res, 400, false, 'Please provide valid name, standard email address, and requirements.');
         }
@@ -3037,6 +3039,12 @@ const server = http.createServer((req, res) => {
         }
         if (phone && !isValidTenDigitPhone(phone)) {
           return sendJson(req, res, 400, false, 'Phone number must be exactly 10 digits (0-9 only).');
+        }
+        if (requestId) {
+          const byRequestId = serviceEnquiries.find((e) => e.requestId && e.requestId === requestId);
+          if (byRequestId) {
+            return sendJson(req, res, 200, true, 'Service enquiry already received', byRequestId);
+          }
         }
         const nowMs = Date.now();
         const duplicateEnquiry = serviceEnquiries.find((e) =>
@@ -3050,22 +3058,42 @@ const server = http.createServer((req, res) => {
         }
         const maxEnqId = serviceEnquiries.reduce((max, e) => Math.max(max, Number(e.id) || 0), 0);
         const nextEnqId = maxEnqId + 1;
+        const nowIso = new Date().toISOString();
         const enquiry = {
           id: nextEnqId,
           referenceId: `DFX-ENQ-${1000 + nextEnqId}`,
+          requestId: requestId || '',
+          sourcePage,
           name,
           email,
           phone,
           serviceTitle,
           message,
           pipelineStatus: 'NEW',
+          emailStatus: 'PENDING',
+          owner: '',
+          nextAction: '',
+          dueDate: '',
           adminNotes: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
+          history: [{ status: 'NEW', at: nowIso, note: 'Enquiry received' }],
+          createdAt: nowIso,
+          updatedAt: nowIso
         };
         serviceEnquiries.unshift(enquiry);
-        recordAudit('ENQUIRY_RECEIVED', { email, role: 'PUBLIC_VISITOR' }, `${enquiry.referenceId}: ${serviceTitle}`, req);
-        void sendEnquiryNotification(enquiry);
+        saveSqliteCollection('serviceEnquiries', serviceEnquiries);
+        recordAudit('ENQUIRY_RECEIVED', { email, role: 'PUBLIC_VISITOR' }, `${enquiry.referenceId}: ${serviceTitle} (${sourcePage})`, req);
+        sendEnquiryNotification(enquiry)
+          .then((results) => {
+            const anyFailed = Array.isArray(results) && results.some((r) => r && r.sent === false);
+            enquiry.emailStatus = anyFailed ? 'FAILED' : 'SENT';
+            enquiry.updatedAt = new Date().toISOString();
+            saveSqliteCollection('serviceEnquiries', serviceEnquiries);
+          })
+          .catch(() => {
+            enquiry.emailStatus = 'FAILED';
+            enquiry.updatedAt = new Date().toISOString();
+            saveSqliteCollection('serviceEnquiries', serviceEnquiries);
+          });
         return sendJson(req, res, 201, true, 'Service enquiry submitted successfully', enquiry);
       }
 
@@ -6482,7 +6510,7 @@ const server = http.createServer((req, res) => {
       }
 
       const nextStage = (parsedBody.pipelineStatus || enquiry.pipelineStatus || 'NEW').toUpperCase();
-      const validStages = ['NEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED'];
+      const validStages = ['NEW', 'UNDER_REVIEW', 'CONTACTED', 'PROPOSAL_SENT', 'WON', 'ARCHIVED'];
       if (!validStages.includes(nextStage)) {
         return sendJson(req, res, 400, false, `Invalid pipeline status. Allowed: ${validStages.join(', ')}`);
       }
@@ -6490,7 +6518,25 @@ const server = http.createServer((req, res) => {
       if (parsedBody.adminNotes !== undefined) {
         enquiry.adminNotes = String(parsedBody.adminNotes).trim();
       }
-      enquiry.updatedAt = new Date().toISOString();
+      if (parsedBody.owner !== undefined) {
+        enquiry.owner = String(parsedBody.owner).trim().slice(0, 120);
+      }
+      if (parsedBody.nextAction !== undefined) {
+        enquiry.nextAction = String(parsedBody.nextAction).trim().slice(0, 240);
+      }
+      if (parsedBody.dueDate !== undefined) {
+        enquiry.dueDate = String(parsedBody.dueDate).trim().slice(0, 40);
+      }
+      const nowIso = new Date().toISOString();
+      enquiry.updatedAt = nowIso;
+      if (!Array.isArray(enquiry.history)) enquiry.history = [];
+      enquiry.history.push({
+        status: nextStage,
+        actorId: currentUser.id,
+        at: nowIso,
+        note: parsedBody.owner ? `Assigned: ${enquiry.owner}` : 'Status updated'
+      });
+      saveSqliteCollection('serviceEnquiries', serviceEnquiries);
 
       const replyMessage = (parsedBody.replyMessage || '').trim();
       if (replyMessage) {
@@ -6533,6 +6579,111 @@ const server = http.createServer((req, res) => {
       const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
       if (!currentUser) return;
       return sendPaginatedJson(req, res, 'Audit logs retrieved', auditLogs, parsedUrl.query);
+    }
+
+    // Admin-only aggregated business analytics & reporting (no PII, strictly ROLE_ADMIN)
+    if (pathname === '/api/v1/admin/analytics/summary' && req.method === 'GET') {
+      const currentUser = requireAuth(req, res, ['ROLE_ADMIN']);
+      if (!currentUser) return;
+
+      const nowMs = Date.now();
+      const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+
+      const enqByService = {};
+      const enqByStatus = {};
+      const enqEmailStatus = { SENT: 0, FAILED: 0, PENDING: 0, UNKNOWN: 0 };
+      let unansweredEnquiries = 0;
+      for (const e of serviceEnquiries) {
+        const svc = e.serviceTitle || 'Unspecified';
+        enqByService[svc] = (enqByService[svc] || 0) + 1;
+        const st = (e.pipelineStatus || 'NEW').toUpperCase();
+        enqByStatus[st] = (enqByStatus[st] || 0) + 1;
+        const es = String(e.emailStatus || 'UNKNOWN').toUpperCase();
+        if (Object.prototype.hasOwnProperty.call(enqEmailStatus, es)) {
+          enqEmailStatus[es] += 1;
+        } else {
+          enqEmailStatus.UNKNOWN += 1;
+        }
+        if (st === 'NEW' || st === 'UNDER_REVIEW') unansweredEnquiries += 1;
+      }
+
+      const roleCounts = { ROLE_STUDENT: 0, ROLE_TEACHER: 0, ROLE_EVALUATOR: 0, ROLE_ADMIN: 0 };
+      let verifiedStudents = 0;
+      let totalStudents = 0;
+      for (const u of users) {
+        const r = u.role || 'ROLE_STUDENT';
+        roleCounts[r] = (roleCounts[r] || 0) + 1;
+        if (r === 'ROLE_STUDENT') {
+          totalStudents += 1;
+          if (u.emailVerified !== false && u.status !== 'PENDING_OTP') verifiedStudents += 1;
+        }
+      }
+
+      const attendanceList = Array.isArray(typeof attendanceRecords !== 'undefined' ? attendanceRecords : null) ? attendanceRecords : [];
+      const attendedCount = attendanceList.filter((a) => String(a.status || '').toUpperCase() === 'PRESENT').length;
+
+      const openingList = Array.isArray(typeof careerOpenings !== 'undefined' ? careerOpenings : null) ? careerOpenings : [];
+      const appList = Array.isArray(typeof careerApplications !== 'undefined' ? careerApplications : null) ? careerApplications : [];
+      const appByStage = {};
+      for (const a of appList) {
+        const s = String(a.status || 'APPLIED').toUpperCase();
+        appByStage[s] = (appByStage[s] || 0) + 1;
+      }
+
+      const recentAudits = auditLogs.filter((l) => {
+        const ts = Date.parse(l.timestamp || l.createdAt || '');
+        return Number.isFinite(ts) && ts >= sevenDaysAgoMs;
+      });
+      const failedOrBlockedEvents = recentAudits.filter((l) =>
+        /FAIL|ERROR|BLOCKED|DENIED|LOCKED/i.test(String(l.action || ''))
+      ).length;
+
+      return sendJson(req, res, 200, true, 'Admin analytics summary retrieved', {
+        generatedAt: new Date(nowMs).toISOString(),
+        window: 'All committed server records (reliability window: last 7 days)',
+        serviceInterest: {
+          totalEnquiries: serviceEnquiries.length,
+          unansweredCount: unansweredEnquiries,
+          byService: enqByService,
+          byStatus: enqByStatus,
+          emailDelivery: enqEmailStatus,
+          wonRatePct: serviceEnquiries.length > 0
+            ? Number((((enqByStatus.WON || 0) / serviceEnquiries.length) * 100).toFixed(1))
+            : null
+        },
+        studentApplications: {
+          totalStudents,
+          verifiedStudents,
+          verificationRatePct: totalStudents > 0
+            ? Number(((verifiedStudents / totalStudents) * 100).toFixed(1))
+            : null,
+          roleCounts,
+          totalEnrolments: enrollments.length
+        },
+        learningOutcomes: {
+          confirmedEnrolments: enrollments.length,
+          attendanceRecorded: attendanceList.length,
+          attendancePresent: attendedCount,
+          attendanceRatePct: attendanceList.length > 0
+            ? Number(((attendedCount / attendanceList.length) * 100).toFixed(1))
+            : null,
+          certificatesIssued: certificates.filter((c) => !c.isRevoked).length,
+          certificatesRevoked: certificates.filter((c) => c.isRevoked).length
+        },
+        recruitment: {
+          openRoles: openingList.filter((o) => String(o.status || '').toUpperCase() === 'OPEN').length,
+          closedRoles: openingList.filter((o) => String(o.status || '').toUpperCase() !== 'OPEN').length,
+          totalApplications: appList.length,
+          byStage: appByStage
+        },
+        reliability: {
+          auditEvents7d: recentAudits.length,
+          failedOrBlockedEvents7d: failedOrBlockedEvents,
+          failureRatePct: recentAudits.length > 0
+            ? Number(((failedOrBlockedEvents / recentAudits.length) * 100).toFixed(1))
+            : null
+        }
+      });
     }
 
     // =========================================================================

@@ -264,7 +264,7 @@ const InternshipCatalogPage = () => {
                     <div className="flex flex-wrap items-center gap-5 pt-2 border-t border-white/[0.08] text-xs sm:text-sm">
                       <div className="flex items-center gap-2 text-slate-300">
                         <Clock className="w-4 h-4 text-[#C68A2B]" />
-                        <span>Duration: <strong className="text-white">{program.duration}</strong></span>
+                        <span>Est. Duration: <strong className="text-white">{program.duration}</strong></span>
                       </div>
                       <div className="flex items-center gap-2 text-slate-300">
                         <BookOpen className="w-4 h-4 text-slate-400" />

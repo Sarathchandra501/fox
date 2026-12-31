@@ -154,8 +154,15 @@ const PrivacyPolicyPage = () => {
                 We use HTTPS/TLS transport, account permissions, role boundaries, salted password hashing, double-submit CSRF tokens and email verification codes to control access to the portal. Keep your password and verification codes private. Do not share passwords or verification codes with anyone handling your request.
               </p>
               <p>
-                We keep personal information only for as long as needed to deliver the requested service, administer the relevant programme or application, support certificate verification, resolve disputes or meet legal obligations. When information is no longer required for those purposes, we delete or anonymise it.
+                We retain personal information by category rather than indefinitely:
               </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-300/80">
+                <li><strong className="text-slate-100">Enquiries and correspondence:</strong> kept while assessing and responding to the request and for follow-up record-keeping.</li>
+                <li><strong className="text-slate-100">Student, faculty and institutional accounts:</strong> kept while the account remains active or affiliated with a programme, and removed or anonymised upon verified closure where no retention obligation applies.</li>
+                <li><strong className="text-slate-100">Recruitment applications and resumes:</strong> kept during evaluation of the application and, where permitted, for future-role consideration until deletion is requested or the record is no longer needed.</li>
+                <li><strong className="text-slate-100">Certificates and verification hashes:</strong> maintained so completed credentials can remain verifiable against tampering.</li>
+                <li><strong className="text-slate-100">Security, audit and grievance logs:</strong> retained as needed for portal security, incident review, dispute resolution and applicable legal obligations.</li>
+              </ul>
             </section>
 
             {/* §5 */}

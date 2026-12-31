@@ -32,6 +32,25 @@ import { readPendingEnrollCourse } from '../../components/common/CourseRegistrat
 
 const DEFAULT_TRACKS = DEFAULT_COURSES.map((c) => `${c.title} (${c.duration})`);
 
+function resolveInitialTrack(tracks, pendingCourse) {
+  if (!Array.isArray(tracks) || tracks.length === 0) return DEFAULT_TRACKS[0];
+  if (!pendingCourse) return tracks[0];
+  const titleHint = String(pendingCourse.title || '').trim().toLowerCase();
+  if (titleHint) {
+    const byTitle = tracks.find((t) => t.toLowerCase().includes(titleHint));
+    if (byTitle) return byTitle;
+  }
+  if (pendingCourse.id) {
+    const courseMatch = DEFAULT_COURSES.find((c) => Number(c.id) === Number(pendingCourse.id));
+    if (courseMatch) {
+      const byIdTitle = tracks.find((t) => t.toLowerCase().includes(courseMatch.title.toLowerCase()));
+      if (byIdTitle) return byIdTitle;
+      return `${courseMatch.title} (${courseMatch.duration})`;
+    }
+  }
+  return tracks[0];
+}
+
 const REGISTRATION_ROLES = [
   {
     code: 'ROLE_STUDENT',
@@ -105,7 +124,9 @@ const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [degreeProgram, setDegreeProgram] = useState(DEGREE_OPTIONS[0]);
   const [academicYear, setAcademicYear] = useState(ACADEMIC_YEAR_OPTIONS[2]);
-  const [preferredTrack, setPreferredTrack] = useState(DEFAULT_TRACKS[0]);
+  const [preferredTrack, setPreferredTrack] = useState(() =>
+    resolveInitialTrack(DEFAULT_TRACKS, pendingEnrollCourse)
+  );
   const [availableTracks, setAvailableTracks] = useState(DEFAULT_TRACKS);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -137,10 +158,12 @@ const RegisterPage = () => {
         if (list.length > 0) {
           const formatted = list.map((t) => `${t.title} (${t.duration})`);
           setAvailableTracks(formatted);
-          const matched = pendingEnrollCourse?.title
-            ? formatted.find((f) => f.toLowerCase().includes(pendingEnrollCourse.title.toLowerCase()))
-            : null;
-          setPreferredTrack(matched || formatted[0]);
+          const matched = resolveInitialTrack(formatted, pendingEnrollCourse);
+          if (pendingEnrollCourse) {
+            setPreferredTrack(matched);
+          } else {
+            setPreferredTrack((prev) => (formatted.includes(prev) ? prev : formatted[0]));
+          }
         }
       })
       .catch(() => { });
@@ -630,8 +653,8 @@ const RegisterPage = () => {
                     <FileText className="w-5 h-5" />
                   </div>
                   <div>
-                    <h2 className="font-bold text-base text-white">Verification Steps</h2>
-                    <span className="text-xs text-slate-400">All roles require OTP</span>
+                    <h2 className="font-bold text-base text-white">Student Account Registration</h2>
+                    <span className="text-xs text-slate-400">Email OTP verification required</span>
                   </div>
                 </div>
 
@@ -641,9 +664,9 @@ const RegisterPage = () => {
                       1
                     </span>
                     <div>
-                      <strong className="text-white block">Choose Your Portal Role</strong>
+                      <strong className="text-white block">Student Account Registration</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Register as a Student Intern, College Evaluator, or Mentor &amp; Admin.
+                        Create your student account using your personal and academic details. Verify your registered email address using the six-digit verification code to activate your account.
                       </span>
                     </div>
                   </div>
@@ -653,9 +676,9 @@ const RegisterPage = () => {
                       2
                     </span>
                     <div>
-                      <strong className="text-white block">Receive Email Security OTP</strong>
+                      <strong className="text-white block">Administrative Access</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        A 6-digit verification passcode is mailed directly to your registered address.
+                        Teacher, evaluator and administrator accounts are created and managed exclusively by authorised DIGIFOX administrators.
                       </span>
                     </div>
                   </div>

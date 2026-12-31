@@ -55,7 +55,7 @@ const COMMITMENTS = [
 
 const TRUST_FACTS = [
   { value: 'UDYAM', label: 'Registered MSME Entity', sub: 'UDYAM-AP-10-0153227' },
-  { value: 'DPDP', label: 'Privacy-Aligned Portal', sub: 'India DPDP Act 2023 controls' },
+  { value: 'PRIVACY', label: 'Structured Data Controls', sub: 'Applicable Indian privacy laws' },
   { value: '72 hrs', label: 'Grievance Desk SLA', sub: 'Tracked support ticket resolution' },
   { value: '4 Roles', label: 'Segregated Access Model', sub: 'Student · Faculty · Evaluator · Admin' }
 ];
@@ -143,9 +143,12 @@ const AboutPage = () => {
                 <p className="text-sm text-slate-300 leading-relaxed">
                   Through our technical education division, we extend professional engineering practices into structured learning environments, providing students with practical exposure to software development methodologies, collaborative workflows and industry-relevant technologies.
                 </p>
-                <div className="pt-3 border-t border-white/10">
+                <div className="pt-3 border-t border-white/10 space-y-2">
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
+                    Leadership &amp; Engineering
+                  </h2>
                   <p className="text-sm text-white font-medium leading-relaxed">
-                    Our focus remains on responsible technology delivery, transparent communication and sustainable business relationships.
+                    Our team develops business applications, connects existing systems and delivers technical training. We work with clients to define requirements, agree on delivery milestones and review the software before handover.
                   </p>
                 </div>
               </div>
@@ -260,7 +263,7 @@ const AboutPage = () => {
                 Why Choose DIGIFOX
               </span>
               <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
-                Our Commitment to Engineering Quality and Accountability
+                Engineering Standards and Delivery Practices
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
                 Our approach combines technical expertise, structured delivery practices and transparent communication to support dependable technology implementation and professional development.

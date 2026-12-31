@@ -36,9 +36,11 @@ import {
   PlayCircle,
   Link as LinkIcon,
   CalendarCheck,
-  RotateCcw
+  RotateCcw,
+  BarChart3
 } from 'lucide-react';
 import api from '../../services/api';
+import AdminAnalyticsTab from '../../components/admin/AdminAnalyticsTab';
 import { useAuth } from '../../context/AuthContext';
 import RoleProfileBanner from '../../components/common/RoleProfileBanner';
 import CourseVideoPlayer from '../../components/common/CourseVideoPlayer';
@@ -76,6 +78,7 @@ const ADMIN_TABS = [
   { id: 'certificates', label: 'Certificates', icon: Award },
   { id: 'mous', label: 'College MOUs', icon: School },
   { id: 'grievances', label: 'Grievances', icon: ShieldAlert },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'audit', label: 'Audit & SMTP', icon: Activity }
 ];
 
@@ -3049,6 +3052,9 @@ const AdminDashboardPage = () => {
             onRequestConfirm={(cfg) => setConfirmAction(cfg)}
           />
         )}
+
+        {/* TAB: ANALYTICS & BUSINESS REPORTING (ROLE_ADMIN ONLY) */}
+        {activeTab === 'analytics' && <AdminAnalyticsTab />}
 
         {/* TAB 8: AUDIT & SMTP */}
         {activeTab === 'audit' && (

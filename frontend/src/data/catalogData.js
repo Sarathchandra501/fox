@@ -13,15 +13,15 @@ export const DEFAULT_SERVICES = [
   {
     id: 'web-software-dev',
     number: '01',
-    title: 'WEB & SOFTWARE DEVELOPMENT',
+    title: 'Web & Software Development',
     category: 'Software Development',
-    tagline: 'Development of responsive websites, web apps and backend systems focused on maintainability, security and operational performance.',
+    tagline: 'Responsive websites, web applications and backend systems built for maintainability, security and operational reliability.',
     featureHeading: 'Key Services',
     features: [
-      'Development of corporate and business websites',
-      'Development of frontend and backend applications',
-      "Development of databases and integration of API's",
-      'Customized software development'
+      'Corporate websites, marketing pages and responsive web portals',
+      'Frontend and backend application engineering with role-based access',
+      'Relational database design, REST API development and API integration',
+      'Custom software development covering administrative dashboards, customer portals, booking systems and workflow integrations'
     ],
     techLabel: 'Technologies',
     technologiesSummary: 'React.js, Java, Spring Boot, Python, Node.js, MySQL and cloud platforms.',
@@ -30,15 +30,15 @@ export const DEFAULT_SERVICES = [
   {
     id: 'digital-marketing',
     number: '02',
-    title: 'DIGITAL MARKETING',
+    title: 'Digital Marketing',
     category: 'Digital Solutions',
     tagline: 'Planned digital marketing campaigns across search and social platforms, supported by audience targeting and conversion analytics.',
     featureHeading: 'Key Services',
     features: [
-      'Search and social media advertising',
-      'Planning and managing digital marketing campaigns',
-      'Targeting and analyzing audiences',
-      'Marketing analytics and reporting'
+      'Search, display and social media ad campaigns with landing-page alignment',
+      'Campaign strategy, budget pacing and audience segmentation',
+      'Conversion tracking, funnel measurement and A/B creative testing',
+      'Periodic campaign analytics dashboards and ROI reporting'
     ],
     techLabel: 'Platforms',
     technologiesSummary: 'Google Ads, Meta Ads, LinkedIn and Google Analytics.',
@@ -47,15 +47,15 @@ export const DEFAULT_SERVICES = [
   {
     id: 'seo-visibility',
     number: '03',
-    title: 'SEO & SEARCH VISIBILITY',
+    title: 'SEO & Search Visibility',
     category: 'Search Visibility',
     tagline: 'Technical SEO, content strategy and search performance analysis to improve organic discoverability and inbound traffic.',
     featureHeading: 'Key Services',
     features: [
-      'Technical SEO audit',
-      'On-page optimization',
-      'Keyword and content optimization',
-      'Monitoring search performance'
+      'Technical SEO audits covering crawlability, indexing, canonicals and Core Web Vitals',
+      'On-page optimisation, structured data (JSON-LD) and internal linking',
+      'Keyword research, service-page mapping and content briefs',
+      'Search Console monitoring, rank tracking and organic traffic reporting'
     ],
     techLabel: 'Tools',
     technologiesSummary: 'Google Search Console, Ahrefs and Semrush.',
@@ -69,10 +69,10 @@ export const DEFAULT_SERVICES = [
     tagline: 'Strategic social media channel management covering content planning, brand communication, publishing and performance reporting.',
     featureHeading: 'Core Services',
     features: [
-      'Social media strategies and content planning',
-      'Content creation and publishing',
-      'Channel management',
-      'Performance reporting'
+      'Channel strategy, editorial calendars and campaign planning',
+      'Post copy, visual creatives and scheduled publishing across platforms',
+      'Community moderation, direct-message routing and brand consistency',
+      'Monthly reach, engagement and audience-growth reporting'
     ],
     techLabel: 'Platforms',
     technologiesSummary: 'Instagram, Facebook, LinkedIn and others.',
@@ -86,10 +86,10 @@ export const DEFAULT_SERVICES = [
     tagline: 'Cohesive visual identities, branding systems, digital interfaces and collateral that keep communication consistent across channels.',
     featureHeading: 'Core Services',
     features: [
-      'Branding and logo design',
-      'Graphic systems and visual identity',
-      'Website and app interface layouts',
-      'Digital graphics and branding guidelines'
+      'Brand identity systems, logo suites and typography palettes',
+      'Design systems, component libraries and brand-usage guidelines',
+      'Website and application UI wireframes and interactive Figma prototypes',
+      'Presentation decks, social templates and digital campaign graphics'
     ],
     techLabel: 'Tools',
     technologiesSummary: 'Figma and Adobe Creative Cloud.',
@@ -103,10 +103,10 @@ export const DEFAULT_SERVICES = [
     tagline: 'Automated workflows and API integrations that connect business applications and reduce repetitive administrative work.',
     featureHeading: 'Core Services',
     features: [
-      'APIs development and system integration',
-      'Process automation',
-      'Integration of third-party applications',
-      'Data and process automation'
+      'REST API development, webhooks and middleware orchestration',
+      'Automated approvals, notifications, reporting and lead-routing workflows',
+      'Third-party integrations with CRMs, email services, spreadsheets and cloud tools',
+      'Scheduled data synchronisation, validation pipelines and error logging'
     ],
     techLabel: 'Technologies',
     technologiesSummary: 'Python, REST APIs, Apache Kafka, Docker and automation platforms.',
@@ -128,7 +128,7 @@ export const DEFAULT_COURSES = [
     interconnections: {
       prerequisites: [{ id: 3, title: 'MERN Stack & Modern Web Engineering', curriculumCode: 'DFX-CSE-INT-2026-03' }],
       nextTracks: [{ id: 4, title: 'Enterprise Automation & Cloud DevOps', curriculumCode: 'DFX-CSE-INT-2026-04' }],
-      linkedService: { id: 'web-software-dev', title: 'WEB & SOFTWARE DEVELOPMENT' }
+      linkedService: { id: 'web-software-dev', title: 'Web & Software Development' }
     }
   },
   {

@@ -39,6 +39,20 @@ const STORAGE_INVENTORY = [
     type: 'sessionStorage · Essential storage',
     purpose: 'Prevents replaying the opening fox sequence during the same browser tab session.',
     removal: 'Cleared automatically when the browser tab closes.'
+  },
+  {
+    name: 'digifox_enquiry_draft',
+    provider: 'DIGIFOX Web',
+    type: 'sessionStorage · Essential storage',
+    purpose: 'Temporarily preserves unsent enquiry form entries in the current tab while you finish submitting.',
+    removal: 'Cleared on submission or when the browser tab closes.'
+  },
+  {
+    name: 'digifox_pending_enroll_course',
+    provider: 'DIGIFOX Web',
+    type: 'sessionStorage · Essential storage',
+    purpose: 'Remembers the selected training track while redirecting a student through registration or sign-in.',
+    removal: 'Cleared after enrolment or when the browser tab closes.'
   }
 ];
 
@@ -114,7 +128,7 @@ const CookiePolicyPage = () => {
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional</span>
                   </div>
                   <p className="text-xs text-slate-300/80 leading-6">
-                    With your permission, saves your selected dashboard views and filters on this browser. Off until selected.
+                    Reserved for optional dashboard views and filters. No optional display-preference keys are currently written until enabled in a future release.
                   </p>
                 </div>
 
@@ -124,7 +138,7 @@ const CookiePolicyPage = () => {
                     <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional</span>
                   </div>
                   <p className="text-xs text-slate-300/80 leading-6">
-                    With your permission, collects page errors and loading times to resolve technical problems. Off until selected.
+                    Off until you explicitly opt in. Only loads analytics if configured for the deployment and permitted under your saved preference.
                   </p>
                 </div>
               </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, CheckCircle2, Phone, Mail, AlertCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { DEFAULT_SERVICES, DEFAULT_COURSES } from '../../data/catalogData';
 import { useModalLock } from './useModalLock';
@@ -18,10 +19,22 @@ const readEnquiryDraft = () => {
   }
 };
 
+const makeRequestId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `req-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+};
+
 const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesList = [], mode = 'SERVICE' }) => {
   const isTraining = mode === 'TRAINING';
   const fallbackList = isTraining ? DEFAULT_COURSES : DEFAULT_SERVICES;
-  const activeOptions = servicesList.length > 0 ? servicesList : fallbackList;
+  const baseOptions = servicesList.length > 0 ? servicesList : fallbackList;
+  const activeOptions = isTraining
+    ? baseOptions
+    : baseOptions.some((o) => o?.title === 'Technical Training')
+      ? baseOptions
+      : [...baseOptions, { id: 'technical-training', title: 'Technical Training' }];
 
   const [form, setForm] = useState(() => {
     const draft = readEnquiryDraft();
@@ -36,14 +49,16 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState(null);
+  const [requestId, setRequestId] = useState(makeRequestId);
 
   useEffect(() => {
     if (isOpen) {
       setReceipt(null);
       setError('');
+      setRequestId(makeRequestId());
       setForm((prev) => ({
         ...prev,
-        serviceTitle: initialService || activeOptions[0]?.title || prev.serviceTitle || 'Website & Software Development'
+        serviceTitle: initialService || activeOptions[0]?.title || prev.serviceTitle || 'Web & Software Development'
       }));
     }
   }, [isOpen, initialService, servicesList, isTraining]);
@@ -71,7 +86,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setError('Please enter a valid email address.');
+      setError('Enter a complete email address, such as name@example.com.');
       return;
     }
     if (form.message.trim().length < 8) {
@@ -90,15 +105,18 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
         email: form.email.trim(),
         phone: form.phone.trim(),
         serviceTitle: form.serviceTitle,
-        message: form.message.trim()
+        message: form.message.trim(),
+        requestId,
+        sourcePage: typeof window !== 'undefined' ? window.location.pathname : '/'
       });
       setReceipt(res.data?.data);
       try { sessionStorage.removeItem(ENQUIRY_DRAFT_KEY); } catch {}
+      setRequestId(makeRequestId());
       setForm({ name: '', email: '', phone: '', serviceTitle: form.serviceTitle, message: '' });
     } catch (err) {
       setError(
         err.response?.data?.message ||
-          'Unable to submit your enquiry right now. Please try again or email digifoxneotech@gmail.com.'
+          'Unable to submit your enquiry right now. Please try again or email himaswaroop@digifoxneotech.online.'
       );
     } finally {
       setSubmitting(false);
@@ -151,12 +169,11 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               {isTraining ? 'Training Enquiry Submitted' : 'Service Enquiry Submitted'}
             </h3>
             <p className="text-sm text-slate-300 leading-relaxed break-words">
-              Thank you, <strong className="text-white">{receipt.name}</strong>. Your enquiry for{' '}
-              <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> has been registered with reference{' '}
+              Your enquiry has been received. Keep this reference for follow-up:{' '}
               <span className="font-mono text-xs bg-[#041221]/80 px-2 py-0.5 rounded border border-white/10 text-[#e0a648] font-bold">
                 {receipt.referenceId}
               </span>
-              . Our engineering team will review your requirements and get back to you shortly.
+              . Our team will review your <strong className="text-[#e0a648]">{receipt.serviceTitle}</strong> requirements and contact you using the details provided.
             </p>
             <div className="bg-[#041221]/75 rounded-xl border border-white/10 p-4 text-xs text-slate-300 space-y-2">
               <div className="flex items-center gap-2">
@@ -165,7 +182,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
               </div>
               <div className="flex items-center gap-2 min-w-0">
                 <Mail className="w-4 h-4 text-[#C68A2B] shrink-0" />
-                <span className="break-words min-w-0 flex-1">digifoxneotech@gmail.com</span>
+                <span className="whitespace-nowrap">himaswaroop@digifoxneotech.online</span>
               </div>
             </div>
             <button
@@ -265,11 +282,23 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', servicesLis
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 rounded-lg bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-xs text-rose-200">
+              <div role="alert" aria-live="polite" className="flex items-center gap-2 rounded-lg bg-rose-500/15 border border-rose-400/35 px-3 py-2 text-xs text-rose-200">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
+
+            <p className="text-[11px] text-slate-400 leading-relaxed">
+              We use these details only to respond to your enquiry. See our{' '}
+              <Link to="/privacy" onClick={onClose} className="text-[#e0a648] hover:underline font-medium">
+                Privacy Policy
+              </Link>{' '}
+              and{' '}
+              <Link to="/terms" onClick={onClose} className="text-[#e0a648] hover:underline font-medium">
+                Terms of Service
+              </Link>
+              .
+            </p>
 
             <button
               type="submit"

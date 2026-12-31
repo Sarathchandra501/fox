@@ -144,8 +144,16 @@ const CareersPage = () => {
               })}
             </div>
             <div className="text-[11px] text-slate-400">
-              Showing <strong className="text-white">{filteredOpenings.length}</strong> open{' '}
-              {filteredOpenings.length === 1 ? 'role' : 'roles'}
+              {loading ? (
+                <span>Loading roles...</span>
+              ) : loadError ? (
+                <span className="text-red-300">Openings temporarily unavailable</span>
+              ) : (
+                <>
+                  Showing <strong className="text-white">{filteredOpenings.length}</strong> open{' '}
+                  {filteredOpenings.length === 1 ? 'role' : 'roles'}
+                </>
+              )}
             </div>
           </div>
         </section>

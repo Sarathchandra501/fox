@@ -10,12 +10,97 @@ import {
 import api from '../../services/api';
 import PerspectiveCard3D from '../../components/common/PerspectiveCard3D';
 import ContactUsModal from '../../components/common/ContactUsModal';
+import ServiceEnquiryModal from '../../components/common/ServiceEnquiryModal';
+import { DEFAULT_SERVICES } from '../../data/catalogData';
 import { StaggerGrid, StaggerItem, DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
+
+const PARTNERSHIP_ENQUIRY_OPTIONS = [
+  { id: 'institutional-mou', title: 'Institutional Partnership / College MOU' },
+  ...DEFAULT_SERVICES
+];
+
+const DELIVERY_PHASES = [
+  {
+    phase: 'Phase 01',
+    title: 'Setup & Onboarding',
+    steps: ['01 Nomination', '02 Onboarding', '03 Access Allocation']
+  },
+  {
+    phase: 'Phase 02',
+    title: 'Execution & Mentorship',
+    steps: ['04 Technical Training', '05 Daily Work Logs', '06 Mentor Review']
+  },
+  {
+    phase: 'Phase 03',
+    title: 'Evaluation & Closure',
+    steps: ['07 Assessment', '08 Institutional Reporting', '09 Completion']
+  }
+];
+
+const SAMPLE_ATTENDANCE = [
+  {
+    name: 'Student A (Sample)',
+    track: 'Full Stack Java',
+    scheduled: 40,
+    attended: 36,
+    excused: 0,
+    pct: 90,
+    hours: '64 hrs',
+    status: 'Verified',
+    tone: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30',
+    bar: 'bg-emerald-400'
+  },
+  {
+    name: 'Student B (Sample)',
+    track: 'Python & AI/ML',
+    scheduled: 40,
+    attended: 28,
+    excused: 2,
+    pct: 75,
+    hours: '48 hrs',
+    status: 'Meets Threshold',
+    tone: 'bg-amber-500/15 text-[#f0d090] border-amber-400/30',
+    bar: 'bg-[#e0a648]'
+  },
+  {
+    name: 'Student C (Sample)',
+    track: 'MERN Engineering',
+    scheduled: 40,
+    attended: 24,
+    excused: 0,
+    pct: 60,
+    hours: '36 hrs',
+    status: 'Below 75% Alert',
+    tone: 'bg-rose-500/15 text-rose-300 border-rose-400/30',
+    bar: 'bg-rose-400'
+  }
+];
+
+const SAMPLE_EVALUATIONS = [
+  {
+    name: 'Student A (Sample)',
+    milestone: 'REST API & Database Integration',
+    criteria: 'Code quality · Test coverage · Commit discipline',
+    feedback: 'Clean controller separation and validated error responses.',
+    approvedHrs: '64 hrs',
+    signOff: 'Approved'
+  },
+  {
+    name: 'Student B (Sample)',
+    milestone: 'Data Pipeline & Model Evaluation',
+    criteria: 'Reproducibility · Documentation · Edge-case handling',
+    feedback: 'Baseline metrics recorded; add validation check on missing inputs.',
+    approvedHrs: '48 hrs',
+    signOff: 'Pending Review'
+  }
+];
 
 const MOUAccreditationPage = () => {
   const [mous, setMous] = useState([]);
   const [mouNotice, setMouNotice] = useState('');
+  const [previewTab, setPreviewTab] = useState('attendance');
   const [isLiaisonModalOpen, setIsLiaisonModalOpen] = useState(false);
+  const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
 
   useEffect(() => {
     api.get('/partnerships/mous')
@@ -52,18 +137,19 @@ const MOUAccreditationPage = () => {
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              <a
-                href="mailto:digifoxneotech@gmail.com?subject=Institutional%20MOU%20Partnership%20Request"
+              <button
+                type="button"
+                onClick={() => setIsEnquiryOpen(true)}
                 className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-md"
               >
                 Request Partnership
-              </a>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsLiaisonModalOpen(true)}
                 className="h-11 px-5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white font-semibold text-sm inline-flex items-center justify-center transition backdrop-blur-md"
               >
-                Call Academic Liaison
+                Academic Representative
               </button>
             </div>
           </div>
@@ -182,6 +268,190 @@ const MOUAccreditationPage = () => {
           </div>
         )}
 
+        {/* Delivery Framework & Sample Evaluation Preview */}
+        <div className="mb-12 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <div className="lg:col-span-5 rounded-2xl bg-[#071c30]/88 border border-white/10 p-6 sm:p-7 space-y-5 shadow-xl shadow-black/25 flex flex-col justify-between">
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#e0a648]">
+                  Governance Blueprint
+                </span>
+                <h2 className="text-xl font-bold text-white">Cohort Delivery Framework</h2>
+                <p className="text-xs text-slate-300 leading-relaxed">
+                  A structured 9-stage operating model connecting academic nomination to audited institutional reporting.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {DELIVERY_PHASES.map((group) => (
+                  <div
+                    key={group.phase}
+                    className="rounded-xl bg-[#041221]/80 border border-white/[0.08] p-3.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-xs font-bold text-white">{group.title}</strong>
+                      <span className="text-[10px] font-mono text-[#e0a648] uppercase">{group.phase}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {group.steps.map((step) => (
+                        <span
+                          key={step}
+                          className="text-[11px] font-medium px-2 py-0.5 rounded bg-white/[0.05] border border-white/[0.08] text-slate-200"
+                        >
+                          {step}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <p className="text-[11px] text-slate-400 border-t border-white/[0.08] pt-3 leading-relaxed">
+              Academic credit, attendance thresholds and final semester dates are confirmed with your institution during onboarding.
+            </p>
+          </div>
+
+          <div className="lg:col-span-7 rounded-2xl bg-[#071c30]/88 border border-white/10 shadow-xl shadow-black/25 overflow-hidden flex flex-col">
+            <div className="p-5 sm:p-6 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 bg-[#041221]/75">
+              <div>
+                <h2 className="text-lg font-bold text-white">Institutional Oversight Preview</h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Switch between sample attendance monitoring and evaluation review records.
+                </p>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-[#f0d090]">
+                Sample Data · Fictional
+              </span>
+            </div>
+
+            {/* Interactive Preview Tabs */}
+            <div role="tablist" aria-label="MOU preview views" className="flex border-b border-white/10 bg-[#041221]/50 px-5 gap-6">
+              {[
+                { id: 'attendance', label: 'Attendance Roster' },
+                { id: 'evaluation', label: 'Evaluation Rubric' }
+              ].map((tab) => {
+                const active = previewTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setPreviewTab(tab.id)}
+                    className={`relative py-3 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                      active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {tab.label}
+                    {active && (
+                      <motion.span
+                        layoutId="mou-preview-underline"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C68A2B]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+              <AnimatePresence mode="wait">
+                {previewTab === 'attendance' ? (
+                  <motion.div
+                    key="mou-attendance"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: MOTION_EASE }}
+                    className="overflow-x-auto rounded-xl border border-white/10 bg-[#041221]/80"
+                  >
+                    <table className="w-full text-left text-xs border-collapse min-w-[520px]">
+                      <thead>
+                        <tr className="border-b border-white/10 text-[#e0a648] bg-white/[0.02]">
+                          <th className="p-3 font-semibold">Sample Student</th>
+                          <th className="p-3 font-semibold">Sessions</th>
+                          <th className="p-3 font-semibold">Attendance</th>
+                          <th className="p-3 font-semibold">Hours</th>
+                          <th className="p-3 font-semibold">Standing</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/[0.06] text-slate-300">
+                        {SAMPLE_ATTENDANCE.map((row) => (
+                          <tr key={row.name}>
+                            <td className="p-3">
+                              <div className="font-semibold text-white">{row.name}</div>
+                              <div className="text-[11px] text-slate-400">{row.track}</div>
+                            </td>
+                            <td className="p-3 font-mono text-[11px] whitespace-nowrap">
+                              {row.attended}/{row.scheduled} {row.excused > 0 ? `(+${row.excused} exc.)` : ''}
+                            </td>
+                            <td className="p-3">
+                              <div className="flex items-center gap-2">
+                                <div className="w-16 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                                  <div className={`h-full rounded-full ${row.bar}`} style={{ width: `${row.pct}%` }} />
+                                </div>
+                                <span className="font-semibold text-white">{row.pct}%</span>
+                              </div>
+                            </td>
+                            <td className="p-3 font-semibold text-slate-200 whitespace-nowrap">{row.hours}</td>
+                            <td className="p-3">
+                              <span className={`inline-flex px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap ${row.tone}`}>
+                                {row.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="mou-evaluation"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: MOTION_EASE }}
+                    className="space-y-3"
+                  >
+                    {SAMPLE_EVALUATIONS.map((ev) => (
+                      <div
+                        key={ev.name}
+                        className="rounded-xl bg-[#041221]/80 border border-white/10 p-4 space-y-2.5"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-bold text-white">{ev.name}</div>
+                            <div className="text-[11px] text-[#e0a648] font-medium">{ev.milestone}</div>
+                          </div>
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                            ev.signOff === 'Approved'
+                              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+                              : 'bg-amber-500/15 text-[#f0d090] border-amber-400/30'
+                          }`}>
+                            {ev.signOff} · {ev.approvedHrs}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-400">
+                          <strong className="text-slate-300">Review criteria:</strong> {ev.criteria}
+                        </div>
+                        <p className="text-xs text-slate-300 leading-relaxed bg-white/[0.03] rounded-lg px-3 py-2 border border-white/[0.06]">
+                          &ldquo;{ev.feedback}&rdquo;
+                        </p>
+                      </div>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <p className="text-[11px] text-slate-400 border-t border-white/[0.08] pt-3">
+                Attendance formula: <code className="text-slate-300">(Attended + Excused) ÷ Scheduled × 100</code>. Fictional sample records shown for evaluation only — no actual college workspace is exposed.
+              </p>
+            </div>
+          </div>
+        </div>
+
         {/* Partnership Request Box */}
         <DepthSurface3D
           tiltStrength={2}
@@ -190,24 +460,25 @@ const MOUAccreditationPage = () => {
         >
           <div className="max-w-3xl">
             <h2 className="text-2xl font-bold text-white mb-3">
-              Partner with DIGIFOX NEO TECHNOLOGIES
+              Request a Partnership Discussion
             </h2>
             <p className="text-sm text-slate-300 leading-relaxed mb-6">
-              Principals, Placement Directors, and Heads of Department can request an institutional MOU to onboard student cohorts with dedicated Evaluator Console access.
+              Share your department, expected cohort size and preferred semester dates. Our academic team will review the proposed schedule, technical requirements and reporting arrangements with your institution. Do not send student lists at this stage.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <a
-                href="mailto:digifoxneotech@gmail.com?subject=Institutional%20MOU%20Partnership%20Request"
+              <button
+                type="button"
+                onClick={() => setIsEnquiryOpen(true)}
                 className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#b57c22] text-slate-950 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
               >
                 Request Partnership
-              </a>
+              </button>
               <button
                 type="button"
                 onClick={() => setIsLiaisonModalOpen(true)}
                 className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
               >
-                Call Academic Liaison
+                Academic Representative
               </button>
             </div>
           </div>
@@ -219,8 +490,14 @@ const MOUAccreditationPage = () => {
       <ContactUsModal
         isOpen={isLiaisonModalOpen}
         onClose={() => setIsLiaisonModalOpen(false)}
-        title="Academic Liaison Desk"
+        title="Academic Representative"
         subtitle="Direct phone numbers and official email for college partnerships, MOUs & evaluation oversight"
+      />
+      <ServiceEnquiryModal
+        isOpen={isEnquiryOpen}
+        onClose={() => setIsEnquiryOpen(false)}
+        initialService="Institutional Partnership / College MOU"
+        servicesList={PARTNERSHIP_ENQUIRY_OPTIONS}
       />
     </div>
   );

@@ -125,14 +125,75 @@ const ENGINEERING_STANDARDS = [
   },
   {
     icon: Database,
-    title: 'DPDP Act 2023 Readiness',
-    desc: 'Explicit consent timestamps, personal data export endpoints, and audited erasure request ticket workflows.'
+    title: 'Data Governance & Privacy Controls',
+    desc: 'Recorded consent preferences, role-scoped access controls and audited data-request workflows.'
+  }
+];
+
+const WORKFLOW_STAGES = [
+  {
+    id: 'student',
+    step: '01',
+    role: 'Student',
+    title: 'Submit Daily Work Log',
+    badge: 'Status: Submitted',
+    badgeTone: 'bg-sky-500/15 border-sky-400/35 text-sky-200',
+    summary: 'Students log daily engineering tasks, hours spent and commit or pull-request links inside their cohort workspace.',
+    recordTitle: 'Sample Log · #LOG-402 (Fictional)',
+    timestamp: 'Day 18 · 18:40 IST',
+    fields: [
+      { label: 'Track', value: 'Python Development & Applied AI/ML' },
+      { label: 'Task Summary', value: 'Implemented input validation & unit checks for REST API' },
+      { label: 'Reference Link', value: 'github.com/sample-cohort/api-demo/commit/9f2a1c' },
+      { label: 'Hours Claimed', value: '2.0 hrs · Pending mentor sign-off' }
+    ],
+    footnote: 'Locked from silent overwriting once submitted; revision requests retain full comment history.'
+  },
+  {
+    id: 'mentor',
+    step: '02',
+    role: 'Mentor',
+    title: 'Review & Verify Hours',
+    badge: 'Status: Approved',
+    badgeTone: 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300',
+    summary: 'Assigned mentors inspect the linked code reference, record constructive review notes and approve hours or request revision.',
+    recordTitle: 'Sample Review · #REV-118 (Fictional)',
+    timestamp: 'Day 19 · 10:15 IST',
+    fields: [
+      { label: 'Reviewer Role', value: 'Assigned Technical Mentor' },
+      { label: 'Decision', value: 'Approved (2.0 hrs verified)' },
+      { label: 'Mentor Feedback', value: 'Validation edge cases covered. Add boundary check for empty payload next.' },
+      { label: 'Revision Flow', value: 'One-click return to student if commit link is missing or incomplete' }
+    ],
+    footnote: 'Every approval or revision records actor role, timestamp and feedback inside the audit trail.'
+  },
+  {
+    id: 'evaluator',
+    step: '03',
+    role: 'College Evaluator',
+    title: 'Institutional Oversight & Credit Audit',
+    badge: 'Status: Audit Ready',
+    badgeTone: 'bg-amber-500/15 border-amber-400/35 text-[#f0d090]',
+    summary: 'Authorised institutional evaluators view read-only attendance compliance, mentor-approved hours and progress for their assigned cohort only.',
+    recordTitle: 'Sample Audit Row · Cohort A (Fictional)',
+    timestamp: 'Week 04 Summary',
+    fields: [
+      { label: 'Access Scope', value: 'Assigned institution only (cross-college data isolated)' },
+      { label: 'Attendance Standing', value: '90% (36 attended / 40 scheduled)' },
+      { label: 'Cumulative Verified Hrs', value: '64.0 hrs mentor-approved' },
+      { label: 'Assessment Status', value: 'Mid-cohort review completed · Ready for sign-off' }
+    ],
+    footnote: 'No personal passwords, phone numbers or unapproved draft entries are exposed in evaluator views.'
   }
 ];
 
 const PortfolioPage = () => {
   const [activeFilter, setActiveFilter] = useState('ALL');
+  const [activeWorkflow, setActiveWorkflow] = useState('student');
   const [enquiryOpen, setEnquiryOpen] = useState(false);
+
+  const selectedStage =
+    WORKFLOW_STAGES.find((s) => s.id === activeWorkflow) || WORKFLOW_STAGES[0];
 
   const visibleModules =
     activeFilter === 'ALL'
@@ -324,6 +385,113 @@ const PortfolioPage = () => {
               })}
             </motion.div>
           </AnimatePresence>
+
+          {/* In-House Workflow Demonstration (Sample Data) */}
+          <div className="pt-4 space-y-5">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-1.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#e0a648] uppercase tracking-wider">
+                  <Activity className="w-4 h-4 text-[#C68A2B]" />
+                  <span>In-House Project · Interactive Workflow Demo</span>
+                </span>
+                <h2 className="font-heading text-2xl sm:text-3xl font-extrabold text-white">
+                  From Daily Work Log to Institutional Audit
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  Select a stage below to inspect how one fictional work log moves across role-scoped workspaces with full traceability.
+                </p>
+              </div>
+              <span className="text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/35 text-[#f0d090]">
+                Sample Data · No Login Required
+              </span>
+            </div>
+
+            <div className="rounded-2xl bg-[#06182c]/92 border border-white/10 shadow-2xl shadow-black/30 overflow-hidden">
+              {/* Interactive Stage Selector Bar */}
+              <div
+                role="tablist"
+                aria-label="Workflow demonstration stages"
+                className="grid grid-cols-1 sm:grid-cols-3 border-b border-white/10 bg-[#041221]/80"
+              >
+                {WORKFLOW_STAGES.map((stage) => {
+                  const isActive = stage.id === activeWorkflow;
+                  return (
+                    <button
+                      key={stage.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveWorkflow(stage.id)}
+                      className={`relative px-5 py-4 text-left transition-colors cursor-pointer ${
+                        isActive ? 'bg-[#0a233d]/85 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isActive ? 'text-[#e0a648]' : 'text-slate-500'}`}>
+                          Step {stage.step} · {stage.role}
+                        </span>
+                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#C68A2B]' : 'bg-white/15'}`} />
+                      </div>
+                      <div className="text-sm font-bold mt-1">{stage.title}</div>
+                      {isActive && (
+                        <motion.span
+                          layoutId="portfolio-workflow-underline"
+                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C68A2B]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Stage Detail Panel */}
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={selectedStage.id}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: MOTION_EASE }}
+                  className="p-6 sm:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+                >
+                  <div className="lg:col-span-5 space-y-4">
+                    <span className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold border ${selectedStage.badgeTone}`}>
+                      {selectedStage.badge}
+                    </span>
+                    <h3 className="text-xl font-bold text-white leading-snug">
+                      {selectedStage.step}. {selectedStage.title}
+                    </h3>
+                    <p className="text-sm text-slate-300 leading-relaxed">
+                      {selectedStage.summary}
+                    </p>
+                    <p className="text-xs text-slate-400 leading-relaxed border-l-2 border-[#C68A2B]/60 pl-3">
+                      {selectedStage.footnote}
+                    </p>
+                  </div>
+
+                  <div className="lg:col-span-7 rounded-xl bg-[#041221]/90 border border-white/10 overflow-hidden shadow-inner">
+                    <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 bg-white/[0.02]">
+                      <span className="text-xs font-mono font-semibold text-[#e0a648]">
+                        {selectedStage.recordTitle}
+                      </span>
+                      <span className="text-[11px] text-slate-400 font-mono">
+                        {selectedStage.timestamp}
+                      </span>
+                    </div>
+                    <dl className="divide-y divide-white/[0.06] text-xs sm:text-[13px]">
+                      {selectedStage.fields.map((f) => (
+                        <div key={f.label} className="px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4">
+                          <dt className="text-slate-400 font-medium">{f.label}</dt>
+                          <dd className="sm:col-span-2 text-slate-100 font-medium break-words">{f.value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+          </div>
 
           {/* Engineering Standards Band */}
           <div className="pt-8 space-y-6">

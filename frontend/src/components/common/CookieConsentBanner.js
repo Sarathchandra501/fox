@@ -21,6 +21,7 @@ const CookieConsentBanner = () => {
   const [statusError, setStatusError] = useState('');
   const [storageUnavailable, setStorageUnavailable] = useState(false);
   const panelRef = useRef(null);
+  const prefsRef = useRef(null);
   const lastFocusedRef = useRef(null);
   const savedPrefsRef = useRef(DEFAULT_PREFERENCES);
   const openedFromFooterRef = useRef(false);
@@ -63,6 +64,13 @@ const CookieConsentBanner = () => {
 
   useEffect(() => {
     if (!visible || !showPrefs) return undefined;
+    const focusTimer = setTimeout(() => {
+      if (prefsRef.current && typeof prefsRef.current.focus === 'function') {
+        prefsRef.current.focus();
+      } else if (panelRef.current && typeof panelRef.current.focus === 'function') {
+        panelRef.current.focus();
+      }
+    }, 30);
     const onKeyDown = (e) => {
       if (e.key === 'Escape') {
         setPrefs(savedPrefs);
@@ -78,7 +86,10 @@ const CookieConsentBanner = () => {
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [visible, showPrefs, savedPrefs]);
 
   const persistConsent = (nextPrefs) => {
@@ -133,6 +144,9 @@ const CookieConsentBanner = () => {
       openedFromFooterRef.current = false;
       setVisible(false);
     }
+    if (lastFocusedRef.current && typeof lastFocusedRef.current.focus === 'function') {
+      lastFocusedRef.current.focus();
+    }
   };
 
   return (
@@ -140,6 +154,7 @@ const CookieConsentBanner = () => {
       {visible && (
         <motion.div
           ref={panelRef}
+          tabIndex={-1}
           initial={{ y: 32, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 32, opacity: 0 }}
@@ -214,7 +229,11 @@ const CookieConsentBanner = () => {
           </div>
 
           {showPrefs && (
-            <div className="mt-4 pt-4 border-t border-white/10 space-y-3 text-xs">
+            <div
+              ref={prefsRef}
+              tabIndex={-1}
+              className="mt-4 pt-4 border-t border-white/10 space-y-3 text-xs outline-none"
+            >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-[#041221]/80 p-3 rounded-xl border border-white/10">
                   <div className="flex items-center justify-between font-bold text-white mb-1">

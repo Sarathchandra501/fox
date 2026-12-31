@@ -52,7 +52,8 @@ const FIELD_PROFILES = [
     summary: 'We architect and deliver production web applications, internal portals, and backend APIs using React, Spring Boot, Node.js, and AWS.',
     highlights: ['Websites & SaaS Apps', 'Custom Admin Portals', 'Cloud APIs'],
     ctaText: 'Explore Services',
-    ctaTo: '/services#web-software-dev'
+    ctaTo: '/services#web-software-dev',
+    enquiryService: 'Web & Software Development'
   },
   {
     id: 'growth',
@@ -62,7 +63,8 @@ const FIELD_PROFILES = [
     summary: 'Technical SEO, conversion-focused landing pages, and Google and Meta campaigns backed by transparent lead attribution.',
     highlights: ['Google & Meta Ads', 'Technical SEO', 'Lead Tracking'],
     ctaText: 'Explore Growth',
-    ctaTo: '/services#digital-marketing'
+    ctaTo: '/services#digital-marketing',
+    enquiryService: 'Digital Marketing'
   },
   {
     id: 'creative',
@@ -72,17 +74,19 @@ const FIELD_PROFILES = [
     summary: 'Cohesive visual identities paired with automated WhatsApp, booking, and CRM integrations that eliminate manual handoffs.',
     highlights: ['Branding & Graphic Design', 'WhatsApp & CRM Sync', 'Workflow Tools'],
     ctaText: 'Explore Design',
-    ctaTo: '/services#branding-identity'
+    ctaTo: '/services#branding-identity',
+    enquiryService: 'Branding & Graphic Design'
   },
   {
     id: 'training',
     label: 'Training',
     eyebrow: 'Training Centre',
-    title: 'Industry-Led Engineering Cohorts',
-    summary: 'Engineering students work alongside practicing developers, maintain daily Git commit logs, meet the 75% attendance standard, and earn real-time experience.',
+    title: 'Professional Engineering Programmes',
+    summary: 'Engineering students work alongside practicing developers, maintain daily Git commit logs, meet the 75% attendance standard, and gain practical software development experience.',
     highlights: ['Code Reviews', '75%+ Attendance', 'Daily Git Logs'],
     ctaText: 'Explore Training',
-    ctaTo: '/internships'
+    ctaTo: '/internships',
+    enquiryService: 'Technical Training'
   }
 ];
 
@@ -547,7 +551,7 @@ const LandingPage = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          setEnquiryService(services[0]?.title || '');
+                          setEnquiryService(activeField.enquiryService || services[0]?.title || 'Web & Software Development');
                           setEnquiryOpen(true);
                         }}
                         className="text-xs sm:text-sm font-semibold text-[#e0a648] hover:text-[#f5d08a] inline-flex items-center gap-1.5 transition active:scale-95 whitespace-nowrap"
@@ -565,10 +569,10 @@ const LandingPage = () => {
       </section>
 
       {/* 2. HOW WE WORK */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
+            className="text-center max-w-3xl mx-auto mb-8 space-y-2.5"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -579,12 +583,12 @@ const LandingPage = () => {
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
               <ElasticText trigger="scroll">
-                A Structured Approach to Technology Delivery
+                Our Project Delivery Process
               </ElasticText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
               <ElasticText trigger="scroll" delay={0.08}>
-                Our delivery methodology brings together business analysis, technical planning, engineering, quality assurance and deployment management. Each stage establishes clear deliverables, defined responsibilities and review mechanisms to maintain alignment with business objectives throughout the project lifecycle.
+                Every engagement begins with a review of your business requirements, existing systems and delivery priorities. We define the project scope, establish milestones and agree on acceptance criteria before development begins. Throughout delivery, clients review progress at agreed stages, followed by testing, deployment and technical handover.
               </ElasticText>
             </p>
           </motion.div>
@@ -701,10 +705,10 @@ const LandingPage = () => {
       </section>
 
       {/* 3. OUR SERVICES SHOWCASE */}
-      <section className="relative z-10 isolate overflow-x-clip py-16 sm:py-24 bg-[#06182c]/60 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate overflow-x-clip py-12 sm:py-16 bg-[#06182c]/60 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="relative z-20 text-center max-w-3xl mx-auto mb-8 space-y-3"
+            className="relative z-20 text-center max-w-3xl mx-auto mb-6 space-y-2.5"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -719,7 +723,7 @@ const LandingPage = () => {
               </WhipAndSnapText>
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Our services address the technology, operational and digital requirements of businesses through custom application development, integrated business systems, digital marketing and process automation.
+              Custom applications, API integrations, digital marketing and process automation tailored to business goals.
             </p>
           </motion.div>
 
@@ -757,11 +761,11 @@ const LandingPage = () => {
       {/* 3B. ENGINEERING PORTFOLIO (IN-HOUSE PLATFORM MODULES) */}
       <section
         id="portfolio"
-        className="relative z-10 isolate py-16 sm:py-24 bg-[#051627]/75 border-t border-white/[0.08] scroll-mt-24"
+        className="relative z-10 isolate py-12 sm:py-16 bg-[#051627]/75 border-t border-white/[0.08] scroll-mt-24"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-3xl mx-auto mb-10 space-y-2.5"
+            className="text-center max-w-3xl mx-auto mb-8 space-y-2"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -774,7 +778,7 @@ const LandingPage = () => {
               Our Engineering Capabilities in Practice
             </h2>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-              Explore modules of our integrated in-house platform, demonstrating our approach to software architecture, workflow automation, role-based access management and digital operations.
+              Four core modules of our in-house platform, covering role-based operations, assessments and recruitment.
             </p>
           </motion.div>
 
@@ -831,10 +835,10 @@ const LandingPage = () => {
       </section>
 
       {/* 4. TRAINING CENTRE TRACKS PREVIEW */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+            className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8"
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -851,7 +855,7 @@ const LandingPage = () => {
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Our technical training programmes are structured around the competencies required in contemporary software engineering environments. Each programme combines conceptual instruction, practical implementation, collaborative development and technical evaluation.
+                Five structured tracks combining guided implementation, collaborative Git workflows and evaluated project work.
               </p>
             </div>
 
@@ -904,7 +908,7 @@ const LandingPage = () => {
                     <div className="flex flex-wrap items-center gap-4 text-slate-300">
                       <span className="inline-flex items-center gap-1.5">
                         <Clock className="w-4 h-4 text-[#C68A2B]" />
-                        <strong>{track.duration}</strong>
+                        <strong>Est. {track.duration}</strong>
                       </span>
                       <span className="inline-flex items-center gap-1.5">
                         <BookOpen className="w-4 h-4 text-slate-400" />
@@ -939,10 +943,10 @@ const LandingPage = () => {
       </section>
 
       {/* 5. HOW TRAINING WORKS */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#06182c]/70 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#06182c]/70 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
-            className="text-center max-w-3xl mx-auto mb-12 space-y-3"
+            className="text-center max-w-3xl mx-auto mb-8 space-y-2.5"
             initial={{ opacity: 0, y: 14 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 'some' }}
@@ -1004,11 +1008,11 @@ const LandingPage = () => {
       />
 
       {/* 7. COMPANY SNAPSHOT & ACADEMIC PARTNERSHIPS */}
-      <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-16 sm:py-24 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-12 sm:py-16 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
             <motion.div
-              className="space-y-5"
+              className="space-y-4"
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
@@ -1019,21 +1023,21 @@ const LandingPage = () => {
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
                 <WhipAndSnapText trigger="scroll">
-                  Our Commitment to Engineering Quality and Accountability
+                  Engineering Standards and Delivery Practices
                 </WhipAndSnapText>
               </h2>
               <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Our approach combines technical expertise, structured delivery practices and transparent communication to support dependable technology implementation and professional development.
+                Six core practices that guide our software projects, client communication and training programmes.
               </p>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                 {[
-                  { num: '01', title: 'Business-Oriented Engineering', desc: 'Technology decisions guided by operational requirements, feasibility and long-term business objectives.' },
-                  { num: '02', title: 'Structured Project Governance', desc: 'Defined responsibilities, delivery milestones and review processes throughout the engagement.' },
-                  { num: '03', title: 'Maintainable Architecture', desc: 'Modular application design and documented practices that support future enhancements.' },
-                  { num: '04', title: 'Quality & Reliability', desc: 'Systematic testing and validation aligned with functional and operational requirements.' },
-                  { num: '05', title: 'Transparent Communication', desc: 'Clear reporting of progress, dependencies, technical considerations and delivery expectations.' },
-                  { num: '06', title: 'Professional Skill Development', desc: 'Technical education informed by practical software engineering methodologies and collaborative practices.' }
+                  { num: '01', title: 'Business-Oriented Engineering', desc: 'Decisions driven by operational fit and practical feasibility.' },
+                  { num: '02', title: 'Structured Project Governance', desc: 'Clear owners, milestones and review checkpoints.' },
+                  { num: '03', title: 'Maintainable Architecture', desc: 'Modular design and documentation for future updates.' },
+                  { num: '04', title: 'Quality & Reliability', desc: 'Testing aligned with functional and operational requirements.' },
+                  { num: '05', title: 'Transparent Communication', desc: 'Direct updates on progress, risks and timelines.' },
+                  { num: '06', title: 'Professional Skill Development', desc: 'Training built on code reviews and team workflows.' }
                 ].map((item) => (
                   <div key={item.num} className="flex items-start gap-2.5 rounded-xl bg-[#081e34]/65 border border-white/[0.08] p-3">
                     <span className="text-[11px] font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">{item.num}</span>
@@ -1114,9 +1118,9 @@ const LandingPage = () => {
       </section>
 
       {/* 8. FAQ ACCORDION: OPEN EDITORIAL DIVIDER ROWS */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041323]/80 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-2.5 mb-12">
+          <div className="text-center space-y-2 mb-8">
             <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider">
               Common Questions
             </span>
@@ -1171,13 +1175,13 @@ const LandingPage = () => {
       </section>
 
       {/* 9. FINAL CALL TO ACTION */}
-      <section className="relative z-10 isolate py-16 sm:py-24 bg-[#041221]/90 border-t border-white/[0.08] text-white">
+      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041221]/90 border-t border-white/[0.08] text-white">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
           <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
             Let&apos;s Discuss Your Technology Requirements
           </h2>
           <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Whether you are planning a new software application, modernising existing business operations or exploring an institutional training partnership, our team can work with you to define the requirements and evaluate an appropriate implementation approach.
+            Planning a software project, process automation or college training partnership? Share your requirements to get started.
           </p>
           <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
             <Link

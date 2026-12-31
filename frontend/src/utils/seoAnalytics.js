@@ -6,11 +6,11 @@ let gaLoaded = false;
 function hasAnalyticsConsent() {
   try {
     const raw = localStorage.getItem('digifox_cookie_consent');
-    if (!raw) return true; // Default non-blocking unless user explicitly opted out to essential-only
+    if (!raw) return false; // Optional analytics stays off until explicit consent
     const parsed = JSON.parse(raw);
-    return parsed?.analytics !== false;
+    return parsed?.analytics === true;
   } catch {
-    return true;
+    return false;
   }
 }
 
