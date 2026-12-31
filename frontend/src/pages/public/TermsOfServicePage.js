@@ -6,104 +6,162 @@ import { DepthSurface3D } from '../../components/common/MotionPrimitives';
 
 const TermsOfServicePage = () => {
   return (
-    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-100">
+    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal3DSection>
           <DepthSurface3D
-            tiltStrength={1.5}
-            spotlightColor="rgba(255, 255, 255, 0.04)"
-            className="bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-xl space-y-8"
+            tiltStrength={1}
+            spotlightColor="rgba(198, 138, 43, 0.05)"
+            className="bg-[#051525]/92 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-2xl space-y-8"
           >
-            <div className="border-b border-white/15 pb-6 space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                <Scale className="w-3.5 h-3.5 text-[#C68A2B]" /> Client &amp; Portal Terms
+            <header className="border-b border-white/10 pb-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C68A2B]/10 border border-[#C68A2B]/30 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
+                <Scale className="w-3.5 h-3.5" /> Client &amp; Portal Terms
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Terms of Service</h1>
-              <p className="text-xs sm:text-sm text-slate-300">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227) • Last Updated: December 2026
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-100">
+                Terms of Service
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400">
+                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
               </p>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
-                These Terms of Service form a clear, binding agreement under the Indian Contract Act, 1872 and the Information Technology Act, 2000 between you and DIGIFOX NEO TECHNOLOGIES whenever you browse our website, enquire about commercial engineering services, or access our training and institutional portals.
+              <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
+                These Terms govern your use of the DIGIFOX NEO TECHNOLOGIES website, student portal and institutional workspaces, with due regard to applicable Indian data protection and information technology laws. They explain the conditions for accessing our services, participating in programmes and using materials provided by DIGIFOX.
               </p>
-            </div>
+            </header>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">1. Acceptance of These Terms</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">01</span>
+                <span>Scope and acceptance</span>
+              </h2>
               <p>
-                By using our website, submitting an enquiry or enrollment request, or signing in to any DigiFox workspace, you confirm that you have read and agreed to these Terms alongside our{' '}
-                <Link to="/privacy" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                These Terms apply when you browse our website, submit an enquiry or application, or sign in to a DIGIFOX workspace. If you accept these Terms on behalf of an organisation, you must have authority to act for it.
+              </p>
+              <p>
+                Our{' '}
+                <Link to="/privacy" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Privacy Policy
                 </Link>{' '}
-                and{' '}
-                <Link to="/cookies" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                explains how we handle personal information. You can manage optional browser storage in{' '}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('digifox:open-cookie-preferences'))}
+                  className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium cursor-pointer"
+                >
+                  Cookie Preferences
+                </button>{' '}
+                or read our{' '}
+                <Link to="/cookies" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Cookie Policy
-                </Link>. If you are accepting on behalf of a company or educational institution, you represent that you are authorized to bind that organization.
+                </Link>.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">2. Commercial Software &amp; Digital Services</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">02</span>
+                <span>Business enquiries and project agreements</span>
+              </h2>
               <p>
-                Submitting a project brief through <em>Enquire Now</em> or <em>Contact Us</em> initiates an exploratory consultation with our engineering, automation, SEO, digital growth, or branding specialists and does not by itself create a commercial delivery obligation. All paid client projects (including timelines, technical specifications, service-level targets, milestones, and payment schedules) are governed by an independently executed Master Services Agreement (MSA) or Statement of Work (SOW).
+                We use your enquiry to understand your requirements and assess the proposed work. Submitting a project brief does not authorise us to begin delivery. The written agreement for your project sets out the scope, deliverables, milestones, payment terms and support arrangements.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">3. Technical Training, Attendance &amp; Certification</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">03</span>
+                <span>Registration, programme schedules and completion</span>
+              </h2>
               <p>
-                Our training programs emphasize hands-on implementation, code reviews, and mentorship. Enrolled learners agree to:
+                Students can create their own accounts and verify their email addresses using a one-time password (OTP). Only DIGIFOX administrators can create accounts for teachers, evaluators and other administrators.
               </p>
-              <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
-                <li>Submit authentic daily work logs, original code, and real repository or pull-request links reflecting their own engineering effort.</li>
-                <li>Maintain minimum attendance benchmarks (75% standard threshold unless adjusted in an institutional agreement) and participate honestly in scheduled exams, labs, and reviews.</li>
-                <li>Understand that completion certificates are earned upon meeting curriculum, attendance, and mentor-evaluation criteria, and do not constitute an automatic employment guarantee unless expressly agreed in writing.</li>
+              <p>
+                Published programme durations are estimates. We confirm the duration and schedule for each cohort when the programme is finalised or during onboarding.
+              </p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-300/80">
+                <li>The standard attendance requirement is 75%, unless an agreement with your institution specifies a different threshold.</li>
+                <li>You must submit your own work, keep accurate activity records and complete the assessments required for your programme.</li>
+                <li>Completion certificates depend on the applicable attendance, coursework and evaluation requirements. A certificate records programme completion. It does not guarantee employment. Your institution determines whether to award academic credit.</li>
               </ul>
               <p>
-                DigiFox reserves the right to withhold or revoke a completion certificate if plagiarism, fabricated logs, or assessment misconduct is verified.
+                DIGIFOX may withhold or withdraw a completion certificate if plagiarism, fabricated activity logs or assessment misconduct is verified.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">4. Intellectual Property Rights</h2>
-              <ul className="list-disc pl-5 space-y-2 text-slate-300">
-                <li><strong className="text-white">DigiFox Platform &amp; Curriculum IP:</strong> All portal software, brand assets, pre-built engineering accelerators, lecture videos, slide decks, lab manuals, and study notes are the intellectual property of DIGIFOX NEO TECHNOLOGIES (or its licensors).</li>
-                <li><strong className="text-white">Personal Learning License:</strong> Enrolled students receive a limited, non-exclusive, non-transferable license to view lectures and download shared notes solely for personal study. Re-uploading, scraping, sharing login access, or commercially redistributing training materials is prohibited.</li>
-                <li><strong className="text-white">Client Proprietary IP:</strong> Commercial clients retain full ownership of their pre-existing codebases, trade secrets, and proprietary materials shared with us under consulting contracts, with deliverable ownership defined in the applicable SOW.</li>
-              </ul>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">04</span>
+                <span>Learning materials and submitted work</span>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                <div className="rounded-xl bg-[#041120]/75 border border-white/[0.08] p-4 space-y-1.5">
+                  <strong className="text-xs font-bold text-[#f0d090] block">DIGIFOX platform &amp; content</strong>
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    DIGIFOX and its licensors retain rights in the platform, brand assets, lecture videos, slide decks, lab manuals and study notes.
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#041120]/75 border border-white/[0.08] p-4 space-y-1.5">
+                  <strong className="text-xs font-bold text-[#f0d090] block">Personal study licence</strong>
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    Use learning resources for personal study only. You must not share account access, republish restricted materials or redistribute them commercially.
+                  </p>
+                </div>
+                <div className="rounded-xl bg-[#041120]/75 border border-white/[0.08] p-4 space-y-1.5">
+                  <strong className="text-xs font-bold text-[#f0d090] block">Client proprietary materials</strong>
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    Commercial clients retain ownership of their pre-existing codebases and materials. Deliverable ownership is governed by the signed agreement.
+                  </p>
+                </div>
+              </div>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">5. Accounts, Security &amp; Acceptable Use</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">05</span>
+                <span>Account security and acceptable use</span>
+              </h2>
               <p>
-                You are responsible for keeping your portal credentials secure and using only features authorized for your assigned role. You agree not to probe, scan, overload, reverse-engineer, upload malicious files, impersonate another person, or attempt unauthorized access to another user&apos;s workspace or institutional records. We may suspend accounts that violate security rules or harm platform integrity.
+                Keep your password and verification codes private. Use only the functions and records assigned to your account. You must not impersonate another person, access another institution&apos;s records without permission, probe or overload the service, upload harmful files or interfere with platform operations.
+              </p>
+              <p>
+                DIGIFOX may suspend an account that breaches these rules or threatens platform security.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">6. Confidentiality, Fees &amp; Cancellations</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">06</span>
+                <span>Confidentiality, Fees &amp; Cancellations</span>
+              </h2>
               <p>
                 Both DigiFox and our commercial clients agree to treat non-public business architectures, source code, and operational data shared during consultations as confidential. Where paid training cohorts or consulting retainers apply, fee schedules, rescheduling windows, and refund eligibility are communicated transparently prior to confirmation and honored without hidden conditions.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">7. Support &amp; Grievance Redressal</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">07</span>
+                <span>Grievance Cell</span>
+              </h2>
               <p>
-                If you encounter a billing question, mentorship concern, technical defect, or workplace issue, signed-in users can file a tracked ticket through our{' '}
-                <Link to="/grievance" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                Sign in with the account associated with your concern to submit a grievance. You can use the{' '}
+                <Link to="/grievance" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Grievance Cell
                 </Link>{' '}
-                or write directly to <strong className="text-[#e0a648]">digifoxneotech@gmail.com</strong> for prompt review.
+                to track its status and review updates. Only signed-in users can submit or view grievance tickets.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">8. Limitation of Liability &amp; Governing Law</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">08</span>
+                <span>Limitation of Liability &amp; Governing Law</span>
+              </h2>
               <p>
                 Our website and portals are provided on an &ldquo;as available&rdquo; basis. While we maintain high engineering reliability, DigiFox is not liable for indirect, incidental, or consequential losses resulting from third-party network outages or scheduled maintenance; to the extent permitted by law, aggregate liability for any portal claim is limited to fees paid to DigiFox for the specific service in the preceding three months.
               </p>
               <p>
-                These Terms are governed by the laws of India, with exclusive jurisdiction in the courts of Visakhapatnam, Andhra Pradesh. We may update these Terms periodically, and the revised date at the top of this page reflects the latest version in effect.
+                These Terms are governed by the laws of India, with exclusive jurisdiction in the courts of Visakhapatnam, Andhra Pradesh. We may update these Terms periodically as our services evolve.
               </p>
             </section>
           </DepthSurface3D>

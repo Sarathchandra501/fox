@@ -11,11 +11,22 @@ const Reveal3DSection = ({ children, className = '', delayMs = 0 }) => {
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) return undefined;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (
+      typeof window !== 'undefined' &&
+      (window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        typeof IntersectionObserver === 'undefined')
+    ) {
       setVisible(true);
-      return;
+      return undefined;
+    }
+
+    // Immediately reveal elements already within/near the viewport (avoids stuck opacity:0 on route transitions)
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight + 120 && rect.bottom > -120) {
+      setVisible(true);
+      return undefined;
     }
 
     const observer = new IntersectionObserver(
@@ -25,11 +36,21 @@ const Reveal3DSection = ({ children, className = '', delayMs = 0 }) => {
           observer.disconnect();
         }
       },
-      { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
+      { threshold: 0.01, rootMargin: '0px 0px 80px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
+
+    // Safety fallback so a page or footer can never stay stuck invisible
+    const safetyTimer = setTimeout(() => {
+      setVisible(true);
+      observer.disconnect();
+    }, 500);
+
+    return () => {
+      clearTimeout(safetyTimer);
+      observer.disconnect();
+    };
   }, []);
 
   return (

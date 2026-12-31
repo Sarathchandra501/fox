@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import * as THREE from 'three';
-import { isSoftwareWebGL } from '../../utils/webglCapability';
 import { motion, AnimatePresence, useMotionValue, useSpring, useTransform, useMotionTemplate } from 'framer-motion';
 import { ArrowRight, CheckCircle2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { SPRING_ELASTIC, MOTION_EASE } from './MotionPrimitives';
@@ -134,7 +133,6 @@ const HowWeWork3DCarousel = ({
 
   useEffect(() => {
     if (!nearViewport) return undefined;
-    if (isSoftwareWebGL()) return undefined;
     const host = canvasHostRef.current;
     if (!host) return undefined;
 

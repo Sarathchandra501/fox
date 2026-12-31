@@ -4,29 +4,69 @@ import { Cookie, SlidersHorizontal } from 'lucide-react';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { DepthSurface3D } from '../../components/common/MotionPrimitives';
 
+const STORAGE_INVENTORY = [
+  {
+    name: 'digifox_session',
+    provider: 'DIGIFOX API',
+    type: 'HttpOnly Cookie · Essential storage',
+    purpose: 'Keeps your signed-in portal session active. Set after login or OTP verification.',
+    removal: 'Cleared on sign-out or session expiry.'
+  },
+  {
+    name: 'digifox_csrf',
+    provider: 'DIGIFOX API',
+    type: 'Cookie · Essential storage',
+    purpose: 'Double-submit CSRF protection token for state-changing requests.',
+    removal: 'Cleared on sign-out or session expiry.'
+  },
+  {
+    name: 'digifox_cookie_consent',
+    provider: 'DIGIFOX Web',
+    type: 'localStorage · Essential storage',
+    purpose: 'Saves your privacy choices and timestamp so the notice remembers your selection.',
+    removal: 'Remains until cleared by you or your browser.'
+  },
+  {
+    name: 'digifox_user',
+    provider: 'DIGIFOX Web',
+    type: 'localStorage · Essential storage',
+    purpose: 'Caches non-sensitive signed-in display details (name and role) for fast workspace rendering.',
+    removal: 'Removed on sign-out or session expiry.'
+  },
+  {
+    name: 'dfx_intro_seen',
+    provider: 'DIGIFOX Web',
+    type: 'sessionStorage · Essential storage',
+    purpose: 'Prevents replaying the opening fox sequence during the same browser tab session.',
+    removal: 'Cleared automatically when the browser tab closes.'
+  }
+];
+
 const CookiePolicyPage = () => {
   const openPreferences = () => {
     window.dispatchEvent(new CustomEvent('digifox:open-cookie-preferences'));
   };
 
   return (
-    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-100">
+    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal3DSection>
           <DepthSurface3D
-            tiltStrength={1.5}
-            spotlightColor="rgba(255, 255, 255, 0.04)"
-            className="bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-xl space-y-8"
+            tiltStrength={1}
+            spotlightColor="rgba(198, 138, 43, 0.05)"
+            className="bg-[#051525]/92 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-2xl space-y-8"
           >
-            <div className="border-b border-white/15 pb-6 space-y-3">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                <Cookie className="w-3.5 h-3.5 text-[#C68A2B]" /> Cookies &amp; Browser Storage
+            <header className="border-b border-white/10 pb-6 space-y-3">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C68A2B]/10 border border-[#C68A2B]/30 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
+                <Cookie className="w-3.5 h-3.5" /> Cookies &amp; Browser Storage
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Cookie Policy</h1>
-                  <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                    DIGIFOX NEO TECHNOLOGIES • Last Updated: December 2026
+                  <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-100">
+                    Cookie Policy
+                  </h1>
+                  <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                    DIGIFOX NEO TECHNOLOGIES
                   </p>
                 </div>
                 <button
@@ -34,78 +74,125 @@ const CookiePolicyPage = () => {
                   onClick={openPreferences}
                   className="px-4 py-2 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center gap-2 transition self-start sm:self-auto"
                 >
-                  <SlidersHorizontal className="w-3.5 h-3.5" /> Manage Cookie Preferences
+                  <SlidersHorizontal className="w-3.5 h-3.5" /> Cookie Preferences
                 </button>
               </div>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                This Cookie Policy explains clearly how DIGIFOX NEO TECHNOLOGIES uses cookies and modern browser storage across our public website and role-based learning and consulting portals. We keep storage lean, purposeful, and free of third-party advertising trackers.
+              <p className="text-xs sm:text-sm text-slate-300/85 leading-7">
+                DIGIFOX NEO TECHNOLOGIES uses cookies and other browser storage to maintain sign-in sessions and remember your privacy choices. This policy explains what the website stores, how long it remains on your browser and which settings you can change.
               </p>
-            </div>
+            </header>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">1. What Are Cookies &amp; Browser Storage?</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">01</span>
+                <span>What browser storage does</span>
+              </h2>
               <p>
-                Cookies and browser local storage are small data entries saved in your browser so a web application can recognize your active sign-in session, protect against security threats, and remember preferences you intentionally select. They do not give us access to your personal files or device outside the portal.
+                Cookies are small pieces of information that a website can store in your browser. Your browser may send them back to the site with later requests. Websites can also save information directly in the browser, such as a selected view or filter.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">2. Categories We Use &amp; Why</h2>
-              <div className="space-y-3 pt-1">
-                <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <strong className="text-white">Strictly Necessary Storage</strong>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">Always Active</span>
+            <section className="space-y-3 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">02</span>
+                <span>Categories and purpose</span>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+                <div className="bg-[#041120]/75 p-4 rounded-xl border border-white/[0.08] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-xs font-bold text-[#f0d090]">Essential storage</strong>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Active</span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Essential to keep the website secure and functional, such as authenticating your portal session, preventing cross-site misuse, routing role dashboards safely, and saving your cookie consent choice so we do not re-prompt you on every page.
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    Keeps your session active, supports account security and remembers your privacy choices. Always active where needed.
                   </p>
                 </div>
 
-                <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <strong className="text-white">UI &amp; Portal Preferences</strong>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional (Consent-Based)</span>
+                <div className="bg-[#041120]/75 p-4 rounded-xl border border-white/[0.08] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-xs font-bold text-[#f0d090]">Display preferences</strong>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional</span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Remembers helpful interface choices, like selected cohort filters, layout views, and display preferences, to make repeat visits smoother. Disabled unless you opt in.
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    With your permission, saves your selected dashboard views and filters on this browser. Off until selected.
                   </p>
                 </div>
 
-                <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10">
-                  <div className="flex items-center justify-between gap-2 mb-1">
-                    <strong className="text-white">Performance &amp; Reliability Diagnostics</strong>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional (Consent-Based)</span>
+                <div className="bg-[#041120]/75 p-4 rounded-xl border border-white/[0.08] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <strong className="text-xs font-bold text-[#f0d090]">Diagnostics</strong>
+                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-white/10 text-slate-300">Optional</span>
                   </div>
-                  <p className="text-xs text-slate-300 leading-relaxed">
-                    Helps our engineering team detect page errors, broken flows, and load bottlenecks across desktop and mobile browsers. We never sell diagnostic data or embed cross-site ad retargeting pixels.
+                  <p className="text-xs text-slate-300/80 leading-6">
+                    With your permission, collects page errors and loading times to resolve technical problems. Off until selected.
                   </p>
                 </div>
               </div>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">3. Your Choices &amp; How to Update Consent</h2>
+            <section className="space-y-3 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">03</span>
+                <span>Verified storage inventory</span>
+              </h2>
+              <div className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#041120]/75">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-white/10 text-[#e0a648] bg-white/[0.02]">
+                      <th className="p-3 font-semibold">Key / Cookie</th>
+                      <th className="p-3 font-semibold">Type &amp; Category</th>
+                      <th className="p-3 font-semibold">Purpose</th>
+                      <th className="p-3 font-semibold">Removal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-white/[0.06]">
+                    {STORAGE_INVENTORY.map((row) => (
+                      <tr key={row.name}>
+                        <td className="p-3 align-top">
+                          <code className="text-slate-100 font-mono">{row.name}</code>
+                          <span className="block text-[10px] text-slate-400 mt-0.5">{row.provider}</span>
+                        </td>
+                        <td className="p-3 align-top text-slate-300/85 whitespace-nowrap">{row.type}</td>
+                        <td className="p-3 align-top text-slate-300/80">{row.purpose}</td>
+                        <td className="p-3 align-top text-slate-400">{row.removal}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">04</span>
+                <span>Managing your choices</span>
+              </h2>
               <p>
-                You can <strong className="text-white">Accept All</strong>, <strong className="text-white">Reject Non-Essential</strong>, or tailor individual categories anytime using our{' '}
-                <button type="button" onClick={openPreferences} className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                Select <strong className="text-slate-100">Accept all</strong> to allow both optional categories or <strong className="text-slate-100">Reject optional</strong> to keep only essential storage. To choose categories individually, select <strong className="text-slate-100">Manage preferences</strong>, adjust the settings and select <strong className="text-slate-100">Save choices</strong>.
+              </p>
+              <p>
+                You can review your selection at any time through{' '}
+                <button type="button" onClick={openPreferences} className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium cursor-pointer">
                   Cookie Preferences
                 </button>{' '}
-                control or the link in our website footer. You may also clear or block storage directly in your browser settings, though clearing strictly necessary storage will sign you out of active portal sessions.
+                in the footer. Clearing browser storage may sign you out or remove your saved choices.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">4. Questions &amp; Related Policies</h2>
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">05</span>
+                <span>Further information</span>
+              </h2>
               <p>
-                For full details on how we handle personal data, see our{' '}
-                <Link to="/privacy" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                For details about how DIGIFOX handles personal information, read our{' '}
+                <Link to="/privacy" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Privacy Policy
                 </Link>{' '}
                 and{' '}
-                <Link to="/terms" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                <Link to="/terms" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Terms of Service
-                </Link>, or write to us at <strong className="text-[#e0a648]">digifoxneotech@gmail.com</strong>.
+                </Link>. You can use the privacy contacts listed in our Privacy Policy to ask about information associated with your browser or account.
               </p>
             </section>
           </DepthSurface3D>

@@ -1,123 +1,223 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import {
+  Lock,
+  Briefcase,
+  GraduationCap,
+  FileCheck2,
+  ClipboardList,
+  Inbox,
+  ShieldCheck
+} from 'lucide-react';
 import Reveal3DSection from '../../components/common/Reveal3DSection';
 import { DepthSurface3D } from '../../components/common/MotionPrimitives';
 
+const DATA_ACTIVITIES = [
+  {
+    icon: Inbox,
+    title: 'Business and institutional enquiries',
+    body: [
+      'When you contact us about a project or institutional partnership, we use the details you provide to assess your requirements, respond to your enquiry and discuss next steps. These details may include your name, email address, phone number, organisation and project brief.'
+    ]
+  },
+  {
+    icon: GraduationCap,
+    title: 'Student registration and account access',
+    body: [
+      'We use your name, contact details, institution, roll number, degree, branch and year of study to manage your student account and identify the programme you are applying for. We use your email address to send one-time passwords (OTPs) and account notices.',
+      'Only DIGIFOX administrators create staff and institutional accounts. The role assigned to each account determines which records and functions the user can access.'
+    ]
+  },
+  {
+    icon: FileCheck2,
+    title: 'Training, assessment and certification',
+    body: [
+      'During a programme, we record attendance, activity logs, submitted work, repository links, assessment results and mentor feedback. We use these records to review progress and determine whether you meet the requirements for completion. Completion certificates record a verification hash so authorised parties can confirm authenticity without exposing private coursework.'
+    ]
+  },
+  {
+    icon: Briefcase,
+    title: 'Recruitment and resume processing',
+    body: [
+      'When you apply for an internship or job, we use your contact details, resume, qualifications, skills and relevant experience to assess your application and contact you about it. Depending on the role, we may also ask about your availability, location, professional profiles and expected compensation.',
+      'If you choose resume auto-fill, your file is uploaded to the DIGIFOX server so details can be extracted to complete parts of the application. Review the extracted information and correct any errors before submitting the form.'
+    ]
+  },
+  {
+    icon: ClipboardList,
+    title: 'General applications and future opportunities',
+    body: [
+      'A general application tells us you would like to be considered for future openings. It does not confirm that a vacancy is available or that you have been selected.'
+    ]
+  },
+  {
+    icon: ShieldCheck,
+    title: 'Support and security records',
+    body: [
+      'When you submit a grievance, we use your account details, the information you provide and the ticket history to investigate the issue and respond. Include only details relevant to your request. For portal security and auditing, we record login and account events, timestamps, trusted-device tokens and network IP addresses.'
+    ]
+  }
+];
+
 const PrivacyPolicyPage = () => {
   return (
-    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-100">
+    <div className="min-h-screen bg-transparent py-10 sm:py-14 text-slate-200">
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
         <Reveal3DSection>
           <DepthSurface3D
-            tiltStrength={1.5}
-            spotlightColor="rgba(255, 255, 255, 0.04)"
-            className="bg-[#071c30]/85 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-xl space-y-8"
+            tiltStrength={1}
+            spotlightColor="rgba(198, 138, 43, 0.05)"
+            className="bg-[#051525]/92 backdrop-blur-xl p-6 sm:p-10 rounded-2xl border border-white/[0.08] shadow-2xl space-y-8"
           >
-            <div className="border-b border-white/15 pb-6 space-y-2">
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-amber-300 text-xs font-bold uppercase tracking-wider">
-                <Lock className="w-3.5 h-3.5 text-[#C68A2B]" /> Trust &amp; Data Privacy
+            {/* Header */}
+            <header className="border-b border-white/10 pb-6 space-y-2.5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#C68A2B]/10 border border-[#C68A2B]/30 text-[#e0a648] text-xs font-bold uppercase tracking-wider">
+                <Lock className="w-3.5 h-3.5" /> Privacy Notice
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-white">Privacy Policy</h1>
-              <p className="text-xs sm:text-sm text-slate-300">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227) • Last Updated: December 2026
+              <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-slate-100">
+                Privacy Policy
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400">
+                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
               </p>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed pt-1">
-                We build digital products and train engineering talent. Protecting the trust placed in us by clients, learners, faculty, and partner institutions is foundational to how we operate. This notice is written in plain language and aligns with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023 and the Information Technology Act, 2000.
+              <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
+                DIGIFOX NEO TECHNOLOGIES uses personal information to respond to enquiries, manage applications, operate learning programmes and provide access to its portals. This notice explains what we collect, how we use it and how you can contact us about your information, with due regard to applicable Indian data protection and information technology laws.
               </p>
-            </div>
+            </header>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">1. Who We Are &amp; Scope of This Policy</h2>
+            {/* §1 */}
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">01</span>
+                <span>Who handles your information</span>
+              </h2>
               <p>
-                This Privacy Policy is issued by <strong className="text-white">DIGIFOX NEO TECHNOLOGIES</strong> (&ldquo;DigiFox&rdquo;, &ldquo;we&rdquo;, &ldquo;our&rdquo;, or &ldquo;us&rdquo;), headquartered in Visakhapatnam, Andhra Pradesh, India. It explains how we collect, use, store, share, and safeguard personal information across our public website, project consultation and enquiry channels, technical training and internship portals, faculty and evaluator workspaces, and grievance desk.
+                This Privacy Policy is issued by <strong className="text-slate-100">DIGIFOX NEO TECHNOLOGIES</strong> (DIGIFOX, we, us, our), based in Visakhapatnam, Andhra Pradesh, India.
               </p>
               <p>
-                When you browse our site, apply for a training cohort, or submit an enquiry directly to us, DigiFox acts as the <strong className="text-white">Data Fiduciary</strong>. When we engineer software, cloud infrastructure, or automation systems under a commercial client contract, we process any client-owned datasets strictly on the client&apos;s documented instructions as a <strong className="text-white">Data Processor</strong>.
+                DIGIFOX acts as the <strong className="text-slate-100">Data Fiduciary</strong> when you browse our website, apply for a role or programme, register a student account, or submit an enquiry directly to us. For client-owned data processed under a software or automation contract, DIGIFOX acts on the client&apos;s documented instructions as a <strong className="text-slate-100">Data Processor</strong>.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">2. Information You Share With Us &amp; What We Collect</h2>
-              <p>We follow data minimization: we ask only for information needed to deliver the service or program you choose.</p>
-              <ul className="list-disc pl-5 space-y-2 text-slate-300">
-                <li>
-                  <strong className="text-white">Consulting &amp; Service Leads:</strong> When you use <em>Enquire Now</em> or <em>Contact Us</em>, we collect your name, business or personal email, phone number, company or organization name, service area of interest, and project brief so an engineering or strategy lead can respond.
-                </li>
-                <li>
-                  <strong className="text-white">Learner &amp; Portal Account Details:</strong> When you register or are onboarded into a training cohort, faculty workspace, or institutional evaluator portal, we collect your name, email address, phone number, college or organization affiliation, roll or enrollment identifier, and assigned workspace role.
-                </li>
-                <li>
-                  <strong className="text-white">Training, Attendance &amp; Assessment Records:</strong> While participating in our technical cohorts, the portal records enrolled tracks, module completion, daily engineering logs and repository links, attendance marks, scheduled assessments, shared lecture notes, mentor feedback, and verifiable completion certificates.
-                </li>
-                <li>
-                  <strong className="text-white">Support Correspondence &amp; Essential Security Logs:</strong> If you raise a grievance ticket or sign in to a workspace, we retain ticket details along with basic security logs (timestamps, action records, and network IP addresses) to detect abuse and maintain audit integrity.
-                </li>
-              </ul>
+            {/* §2 */}
+            <section className="space-y-4 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">02</span>
+                <span>Information we collect and how we use it</span>
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {DATA_ACTIVITIES.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div
+                      key={item.title}
+                      className="rounded-xl bg-[#041120]/75 border border-white/[0.08] p-4 sm:p-5 space-y-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <Icon className="w-4 h-4 text-[#C68A2B] shrink-0" />
+                        <h3 className="text-xs sm:text-[13px] font-bold text-[#f0d090]">
+                          {item.title}
+                        </h3>
+                      </div>
+                      {item.body.map((para) => (
+                        <p key={para.slice(0, 24)} className="text-xs sm:text-[13px] text-slate-300/80 leading-6">
+                          {para}
+                        </p>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">3. How We Use Your Information</h2>
-              <p>We process your personal information for clear, distinct purposes rather than bundling everything together:</p>
-              <ul className="list-disc pl-5 space-y-2 text-slate-300">
-                <li><strong className="text-white">Delivering Client Projects &amp; Responding to Enquiries:</strong> Reviewing project specifications, preparing proposals, and managing ongoing engineering or marketing deliverables.</li>
-                <li><strong className="text-white">Operating Technical Training &amp; Mentorship:</strong> Enrolling students, managing course videos and study materials, scheduling exams, tracking attendance, reviewing engineering logs, and issuing tamper-evident completion certificates.</li>
-                <li><strong className="text-white">Account Security &amp; Identity Verification:</strong> Sending short-lived one-time passcodes (OTPs) for signup verification and password resets, enforcing role permissions, and protecting portals from unauthorized access.</li>
-                <li><strong className="text-white">Service Updates &amp; Optional Communications:</strong> Sending transactional alerts related to your active enquiries or cohort activity. We do not send unrelated promotional blasts without your affirmative opt-in.</li>
-              </ul>
-            </section>
-
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">4. When Information Is Shared</h2>
+            {/* §3 */}
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">03</span>
+                <span>Who can access personal information</span>
+              </h2>
               <p>
-                We <strong className="text-white">never sell, rent, or trade</strong> your personal data to third-party advertisers or data brokers. We share data only in limited, purposeful situations:
+                Assigned mentors use your submissions and assessment records to review your work. If you participate through a partner institution, authorised evaluators may review the attendance, progress and evaluation records relevant to their assigned cohort.
               </p>
-              <ul className="list-disc pl-5 space-y-2 text-slate-300">
-                <li><strong className="text-white">Assigned Faculty &amp; Institutional Evaluators:</strong> For learners in partnered college or corporate cohorts, your instructors and authorized institutional evaluators can view relevant attendance records, progress metrics, evaluation remarks, and certificate verification status.</li>
-                <li><strong className="text-white">Trusted Infrastructure Providers:</strong> Encrypted email delivery relays, cloud hosting, and database infrastructure bound by confidentiality and security safeguards solely to run our platform.</li>
-                <li><strong className="text-white">Legal Compliance:</strong> Where disclosure is required under applicable Indian law, court order, or lawful regulatory request.</li>
-              </ul>
-            </section>
-
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">5. Security Safeguards &amp; Data Retention</h2>
               <p>
-                We protect data in transit and at rest using HTTPS/TLS encryption, salted cryptographic password hashing, expiring verification passcodes, and strict role-based authorization boundaries. Personal data is kept only for as long as needed to fulfill the service you requested (such as the duration of a consulting engagement, active training mentorship, credential verification, or statutory compliance), after which it is securely deleted or anonymized.
+                We use service providers for hosting, email delivery and file storage solely to operate the website and portals. We do not sell personal information to advertisers or data brokers. We disclose information when required by applicable Indian law or a lawful order.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">6. Cookies &amp; Browser Preferences</h2>
+            {/* §4 */}
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">04</span>
+                <span>Security, retention and deletion</span>
+              </h2>
               <p>
-                We use strictly necessary browser storage to keep your signed-in session active and honor your privacy choices, while optional preference or diagnostic storage is controlled by your explicit consent. Please review our{' '}
-                <Link to="/cookies" className="text-[#e0a648] underline hover:text-amber-300 font-semibold">
+                We use HTTPS/TLS transport, account permissions, role boundaries, salted password hashing, double-submit CSRF tokens and email verification codes to control access to the portal. Keep your password and verification codes private. Do not share passwords or verification codes with anyone handling your request.
+              </p>
+              <p>
+                We keep personal information only for as long as needed to deliver the requested service, administer the relevant programme or application, support certificate verification, resolve disputes or meet legal obligations. When information is no longer required for those purposes, we delete or anonymise it.
+              </p>
+            </section>
+
+            {/* §5 */}
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">05</span>
+                <span>Cookies and stored preferences</span>
+              </h2>
+              <p>
+                Our{' '}
+                <Link to="/cookies" className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium">
                   Cookie Policy
                 </Link>{' '}
-                to learn more or adjust your settings at any time.
+                explains how the website uses cookies and other browser storage. Open{' '}
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent('digifox:open-cookie-preferences'))}
+                  className="text-[#e0a648] underline underline-offset-2 hover:text-amber-300 font-medium cursor-pointer"
+                >
+                  Cookie Preferences
+                </button>{' '}
+                in the footer to review or change your choices at any time.
               </p>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed">
-              <h2 className="text-base font-bold text-[#e0a648]">7. Your Rights Under the DPDP Act, 2023</h2>
-              <p>You stay in control of your personal information and may exercise the following rights at any time:</p>
-              <ul className="list-disc pl-5 space-y-1.5 text-slate-300">
-                <li><strong className="text-white">Right to Access &amp; Summary:</strong> Request a clear summary of the personal data we hold about you and how it has been used.</li>
-                <li><strong className="text-white">Right to Correction &amp; Erasure:</strong> Update inaccurate profile details or ask us to delete data that is no longer required for active programs, issued certificate verification, or legal obligations.</li>
-                <li><strong className="text-white">Right to Withdraw Consent:</strong> Opt out of optional communications or withdraw consent for optional browser storage without affecting strictly necessary platform functionality.</li>
-                <li><strong className="text-white">Right to Grievance Redressal &amp; Nomination:</strong> Escalate any privacy concern to our Grievance Officer or nominate another individual to exercise your rights in the event of incapacity.</li>
+            {/* §6 */}
+            <section className="space-y-2.5 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">06</span>
+                <span>Your rights and choices</span>
+              </h2>
+              <p>Subject to applicable Indian law, you may contact us to:</p>
+              <ul className="list-disc pl-5 space-y-1.5 text-slate-300/80">
+                <li>Request access to a summary of personal information we hold about you.</li>
+                <li>Request correction of inaccurate or incomplete details.</li>
+                <li>Request deletion of information that is no longer required for active services, certificate verification or legal obligations.</li>
+                <li>Withdraw consent for optional processing without affecting strictly necessary platform access.</li>
+                <li>Raise a grievance or nominate another individual as permitted by law.</li>
               </ul>
             </section>
 
-            <section className="space-y-2.5 text-sm text-slate-300 leading-relaxed border-t border-white/10 pt-6">
-              <h2 className="text-base font-bold text-[#e0a648]">8. Grievance Officer &amp; Privacy Contact</h2>
+            {/* §7 */}
+            <section className="space-y-3 text-sm text-slate-300/85 leading-7 border-t border-white/[0.07] pt-6">
+              <h2 className="text-base font-bold text-[#e0a648] flex items-center gap-2">
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/30">07</span>
+                <span>Requests, corrections and privacy contact</span>
+              </h2>
               <p>
-                If you have questions about this policy, wish to exercise any privacy right, or want to report a concern, please reach out to our Privacy &amp; Grievance Desk:
+                To ask about personal information we hold about you, request a correction or ask us to delete a record, contact our privacy office below. Identify the relevant account, application or programme and describe your request. Please do not send passwords, verification codes or unnecessary identity documents.
               </p>
-              <div className="bg-[#041221]/80 p-4 rounded-xl border border-white/10 space-y-1 text-xs sm:text-sm">
-                <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES: Privacy &amp; Grievance Office</div>
-                <div className="text-slate-300">Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam - 530029, Andhra Pradesh, India</div>
-                <div className="text-[#e0a648] font-semibold">Email: digifoxneotech@gmail.com</div>
-                <div className="text-slate-400">Phone: +91 7780376984 / +91 8919254335</div>
+              <div className="bg-[#041120]/80 p-4 sm:p-5 rounded-xl border border-white/[0.08] space-y-1.5 text-xs sm:text-sm">
+                <div className="font-bold text-slate-100">DIGIFOX NEO TECHNOLOGIES · Privacy &amp; Grievance Office</div>
+                <div className="text-slate-400">Sreemitra Heights, Block 1, RRV Puram, Visakhapatnam 530029, Andhra Pradesh, India</div>
+                <div className="flex flex-col gap-0.5 pt-1">
+                  <a href="mailto:himaswaroop@digifoxneotech.online" className="text-[#e0a648] font-medium hover:underline whitespace-nowrap text-xs sm:text-sm">
+                    himaswaroop@digifoxneotech.online
+                  </a>
+                  <a href="mailto:sarath@digifoxneotech.online" className="text-[#e0a648] font-medium hover:underline whitespace-nowrap text-xs sm:text-sm">
+                    sarath@digifoxneotech.online
+                  </a>
+                </div>
+                <div className="text-slate-400 pt-0.5">Phone: +91 7780376984 / +91 8919254335</div>
               </div>
             </section>
           </DepthSurface3D>

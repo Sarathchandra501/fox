@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import * as THREE from 'three';
-import { isSoftwareWebGL } from '../../utils/webglCapability';
 
 function createGlowSpriteTexture() {
   const size = 64;
@@ -43,10 +42,6 @@ const Ambient3DBackground = () => {
     if (!container) return;
 
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (isSoftwareWebGL()) {
-      setWebglActive(false);
-      return;
-    }
 
     let renderer;
     try {
@@ -240,10 +235,11 @@ const Ambient3DBackground = () => {
     ];
 
     const solidMat = trackMat(
-      new THREE.MeshStandardMaterial({
+      new THREE.MeshPhysicalMaterial({
         color: 0x0b2a47,
-        metalness: 0.78,
-        roughness: 0.16,
+        metalness: 0.75,
+        roughness: 0.18,
+        clearcoat: 0.9,
         transparent: true,
         opacity: 0.68,
         flatShading: true

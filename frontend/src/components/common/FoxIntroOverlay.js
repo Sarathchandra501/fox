@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import * as THREE from 'three';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { createOrbTexture, createSculptedFoxCore } from './digifoxMeshBuilder';
-import { isSoftwareWebGL } from '../../utils/webglCapability';
 
 const SPIN_DURATION_MS = 950;
 const DOCK_DURATION_MS = 700;
@@ -170,15 +169,6 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     const { w: initW, h: initH } = getSize();
     const isMobileViewport = initW < 768;
 
-    if (isSoftwareWebGL()) {
-      setWebglReady(false);
-      const fallbackTimer = setTimeout(finishImmediately, SPIN_DURATION_MS);
-      return () => {
-        clearTimeout(watchdog);
-        clearTimeout(fallbackTimer);
-      };
-    }
-
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -199,6 +189,7 @@ const FoxIntroOverlay = ({ onRevealStart, onComplete }) => {
     let isDisposed = false;
     let dockTargetDirty = false;
     let hiddenAt = null;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.25 : 1.5));
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(initW, initH);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;

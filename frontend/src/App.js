@@ -462,11 +462,9 @@ function AppShell() {
           />
         </Suspense>
       )}
-      {ambientReady && (
-        <Suspense fallback={null}>
-          <Ambient3DBackground />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <Ambient3DBackground />
+      </Suspense>
       <div
         className={`flex flex-col min-h-screen transition-opacity duration-500 ${
           revealShell ? 'opacity-100' : 'opacity-0 pointer-events-none'
