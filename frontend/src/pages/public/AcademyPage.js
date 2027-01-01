@@ -258,12 +258,13 @@ const AcademyPage = () => {
 
           {/* 4-Column Structural Highlights Strip */}
           <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            {ACADEMY_HIGHLIGHTS.map((item) => {
+            {ACADEMY_HIGHLIGHTS.map((item, idx) => {
               const Icon = item.icon;
+              const accent = idx % 2 === 0 ? 'border-t-[#C68A2B]/80' : 'border-t-[#38bdf8]/70';
               return (
                 <div
                   key={item.label}
-                  className="rounded-xl bg-[#071c30]/90 border border-white/10 p-4 sm:p-5 flex items-start gap-3 shadow-lg shadow-black/25"
+                  className={`rounded-xl bg-[#071c30]/95 border border-white/10 border-t-2 ${accent} p-4 sm:p-5 flex items-start gap-3 shadow-xl shadow-black/30 hover:border-[#C68A2B]/45 transition-colors`}
                 >
                   <div className="w-9 h-9 rounded-lg bg-[#C68A2B]/15 border border-[#C68A2B]/35 flex items-center justify-center text-[#e0a648] shrink-0">
                     <Icon className="w-4 h-4" />

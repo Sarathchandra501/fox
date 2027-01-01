@@ -157,7 +157,9 @@ textarea:focus-visible {
   background: linear-gradient(
     90deg,
     transparent,
-    rgba(255, 255, 255, 0.28),
+    rgba(56, 189, 248, 0.32),
+    rgba(255, 255, 255, 0.48),
+    rgba(224, 166, 72, 0.35),
     transparent
   );
   transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
@@ -167,6 +169,247 @@ textarea:focus-visible {
 .btn-sheen:hover::after,
 .btn-sheen:active::after {
   transform: translateX(120%) skewX(-18deg);
+}
+
+/* Global Liquid Button & Navigation Animation */
+@keyframes dfxLiquidSweep {
+  0% {
+    transform: translate3d(-130%, 0, 0) skewX(-22deg) scaleY(1);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(130%, 0, 0) skewX(-22deg) scaleY(1.1);
+    opacity: 0;
+  }
+}
+
+@keyframes dfxLiquidFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+/* Responsive liquid exchange blob morph when swapping between buttons */
+@keyframes dfxLiquidExchange {
+  0% {
+    transform: scale3d(1.24, 0.82, 1);
+    filter: brightness(1.28) saturate(1.25);
+  }
+  38% {
+    transform: scale3d(0.92, 1.09, 1);
+    filter: brightness(1.12) saturate(1.12);
+  }
+  68% {
+    transform: scale3d(1.04, 0.97, 1);
+    filter: brightness(1.04);
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+    filter: brightness(1) saturate(1);
+  }
+}
+
+@keyframes dfxLiquidFillSurge {
+  0% {
+    transform: translate3d(-115%, 0, 0) skewX(-18deg);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(115%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes dfxLiquidUnderlineExchange {
+  0% {
+    transform: scale3d(1.32, 1.45, 1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale3d(0.9, 1.15, 1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale3d(1, 1, 1);
+    opacity: 1;
+  }
+}
+
+.liquid-nav-pill {
+  overflow: hidden;
+  background: linear-gradient(
+    115deg,
+    rgba(56, 189, 248, 0.38) 0%,
+    rgba(14, 165, 233, 0.28) 36%,
+    rgba(224, 166, 72, 0.44) 70%,
+    rgba(56, 189, 248, 0.38) 100%
+  );
+  background-size: 220% 220%;
+  animation:
+    dfxLiquidExchange 0.56s cubic-bezier(0.22, 1, 0.36, 1) both,
+    dfxLiquidFlow 3.8s ease-in-out infinite;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  box-shadow:
+    0 0 22px rgba(56, 189, 248, 0.34),
+    0 0 12px rgba(224, 166, 72, 0.22),
+    0 4px 16px rgba(4, 18, 33, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    inset 0 -1px 0 rgba(224, 166, 72, 0.48);
+  will-change: transform, background-position;
+}
+
+.liquid-nav-pill::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 10%,
+    rgba(56, 189, 248, 0.5) 36%,
+    rgba(255, 255, 255, 0.55) 50%,
+    rgba(224, 166, 72, 0.55) 66%,
+    transparent 90%
+  );
+  animation: dfxLiquidFillSurge 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.liquid-nav-pill::after {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #bae6fd 45%, #e0a648 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.85);
+  pointer-events: none;
+}
+
+.liquid-nav-hover-pill {
+  background: linear-gradient(
+    115deg,
+    rgba(56, 189, 248, 0.2) 0%,
+    rgba(224, 166, 72, 0.22) 100%
+  );
+  border: 1px solid rgba(56, 189, 248, 0.32);
+  box-shadow:
+    0 0 12px rgba(56, 189, 248, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  will-change: transform;
+}
+
+.liquid-tab-underline {
+  background: linear-gradient(90deg, #38bdf8 0%, #bae6fd 45%, #e0a648 75%, #38bdf8 100%);
+  background-size: 200% 100%;
+  animation:
+    dfxLiquidUnderlineExchange 0.48s cubic-bezier(0.22, 1, 0.36, 1) both,
+    dfxLiquidFlow 3.2s ease-in-out infinite;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.82), 0 0 20px rgba(224, 166, 72, 0.45);
+  will-change: transform, background-position;
+}
+
+button:not(:disabled):not(.absolute):not(.fixed):not(.liquid-swap-item),
+header nav a:not(.absolute):not(.fixed):not(.nav-liquid-link):not(.liquid-swap-item),
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):not(.liquid-swap-item),
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):not(.liquid-swap-item),
+footer a:not(.group):not(.absolute):not(.fixed) {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.22s ease;
+}
+
+button:not(:disabled):not(.absolute):not(.fixed):not(.liquid-swap-item)::before,
+header nav a:not(.absolute):not(.fixed):not(.nav-liquid-link):not(.liquid-swap-item)::before,
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):not(.liquid-swap-item)::before,
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):not(.liquid-swap-item)::before,
+footer a:not(.group):not(.absolute):not(.fixed)::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+  background: linear-gradient(
+    108deg,
+    transparent 12%,
+    rgba(56, 189, 248, 0.18) 30%,
+    rgba(56, 189, 248, 0.48) 44%,
+    rgba(255, 255, 255, 0.42) 52%,
+    rgba(224, 166, 72, 0.48) 62%,
+    rgba(198, 138, 43, 0.16) 76%,
+    transparent 88%
+  );
+  transform: translate3d(-130%, 0, 0) skewX(-22deg);
+  opacity: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  z-index: 1;
+}
+
+button:not(:disabled):not(.absolute):not(.fixed):not(.liquid-swap-item):hover::before,
+button:not(:disabled):not(.absolute):not(.fixed):not(.liquid-swap-item):focus-visible::before,
+header nav a:not(.absolute):not(.fixed):not(.nav-liquid-link):not(.liquid-swap-item):hover::before,
+header nav a:not(.absolute):not(.fixed):not(.nav-liquid-link):not(.liquid-swap-item):focus-visible::before,
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):not(.liquid-swap-item):hover::before,
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):not(.liquid-swap-item):focus-visible::before,
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):not(.liquid-swap-item):hover::before,
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):not(.liquid-swap-item):focus-visible::before,
+footer a:not(.group):not(.absolute):not(.fixed):hover::before,
+footer a:not(.group):not(.absolute):not(.fixed):focus-visible::before {
+  animation: dfxLiquidSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Keep layoutId gliding pills unclipped when swapping between buttons/tabs */
+.nav-liquid-link,
+.liquid-swap-item {
+  position: relative;
+  overflow: visible;
+}
+
+button:not(:disabled):not(.absolute):not(.fixed):not([aria-expanded]):not(.liquid-swap-item):hover,
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):not(.liquid-swap-item):hover,
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):not(.liquid-swap-item):hover {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.2), 0 4px 14px rgba(4, 18, 33, 0.32);
+}
+
+button:not(:disabled):not(.absolute):not(.fixed):active,
+header nav a:not(.absolute):not(.fixed):active,
+a[class*="rounded-xl"]:not(.absolute):not(.fixed):active,
+a[class*="rounded-lg"]:not(.absolute):not(.fixed):active {
+  transform: scale3d(0.95, 1.03, 1);
+}
+
+/* Keep brand logo link clean without sweeping rectangle over circular avatar */
+header nav a.group::before {
+  display: none;
+}
+
+/* Keep FAQ accordion full-width rows legible while showing a soft cyan-gold wave */
+button[aria-expanded]::before {
+  background: linear-gradient(
+    110deg,
+    transparent 16%,
+    rgba(56, 189, 248, 0.14) 40%,
+    rgba(224, 166, 72, 0.16) 60%,
+    transparent 84%
+  );
 }
 
 @keyframes fieldEnter3DForward {
@@ -218,11 +461,20 @@ textarea:focus-visible {
   html {
     scroll-behavior: auto;
   }
-  .btn-sheen::after {
-    display: none;
+  .btn-sheen::after,
+  button::before,
+  header nav a::before,
+  a[class*="rounded-xl"]::before,
+  a[class*="rounded-lg"]::before,
+  footer a::before,
+  .liquid-nav-pill::before {
+    display: none !important;
+    animation: none !important;
   }
   .field-transition-forward,
-  .field-transition-backward {
+  .field-transition-backward,
+  .liquid-nav-pill,
+  .liquid-tab-underline {
     animation: none;
   }
   .reveal-3d-article {

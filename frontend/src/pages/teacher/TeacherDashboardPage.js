@@ -959,17 +959,18 @@ const TeacherDashboardPage = () => {
                   type="button"
                   disabled={Boolean(activeFeatureLock)}
                   onClick={() => !activeFeatureLock && setActiveTab(tab.id)}
-                  className={`relative whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 ${
-                    active ? 'text-slate-950' : 'text-slate-300 hover:text-white'
+                  className={`liquid-swap-item relative whitespace-nowrap px-3.5 sm:px-4 py-2 rounded-full text-xs font-bold transition inline-flex items-center gap-2 ${
+                    active ? 'text-[#fef3c7]' : 'text-slate-300 hover:text-white'
                   } ${activeFeatureLock ? 'opacity-45 cursor-not-allowed' : ''}`}
                 >
                   {active && (
                     <motion.span
                       layoutId="teacher-tab-pill"
-                      className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                      transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                      className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                     />
                   )}
-                  <Icon className={`relative z-10 w-3.5 h-3.5 ${active ? 'text-slate-950' : 'text-[#e0a648]'}`} />
+                  <Icon className={`relative z-10 w-3.5 h-3.5 ${active ? 'text-[#38bdf8]' : 'text-[#e0a648]'}`} />
                   <span className="relative z-10">{tab.label}</span>
                 </button>
               );

@@ -579,19 +579,19 @@ const LoginPage = () => {
                                 setSelectedRoleCode(role.roleCode);
                                 setError('');
                               }}
-                              className={`relative p-3.5 rounded-xl border text-left transition flex items-center sm:flex-col sm:items-start gap-3 sm:gap-2 ${isSelected
-                                ? 'text-slate-950 border-[#C68A2B] shadow-md'
-                                : 'bg-[#041221]/70 hover:bg-white/10 border-white/15 text-slate-200'
+                              className={`liquid-swap-item relative p-3.5 rounded-xl border text-left transition flex items-center sm:flex-col sm:items-start gap-3 sm:gap-2 ${isSelected
+                                ? 'text-[#fef3c7] border-transparent'
+                                : 'bg-[#041221]/70 hover:bg-white/10 border-white/15 text-slate-200 hover:border-[#38bdf8]/40'
                                 }`}
                             >
                               {isSelected && (
                                 <motion.span
                                   layoutId="login-role-pill"
-                                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                                  className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                                  transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                                  className="liquid-nav-pill absolute inset-0 rounded-xl pointer-events-none"
                                 />
                               )}
-                              <IconComp className={`relative z-10 w-4 h-4 shrink-0 ${isSelected ? 'text-slate-950' : 'text-slate-400'}`} />
+                              <IconComp className={`relative z-10 w-4 h-4 shrink-0 ${isSelected ? 'text-[#e0a648]' : 'text-slate-400'}`} />
                               <div className="relative z-10 text-xs font-bold">{role.label}</div>
                             </button>
                           );

@@ -291,13 +291,20 @@ const PortfolioPage = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setActiveFilter(f.id)}
-                    className={`relative px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                    className={`liquid-swap-item relative px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
                       active
-                        ? 'text-slate-950 border-[#C68A2B] bg-[#C68A2B]'
-                        : 'text-slate-300 border-white/15 bg-[#071c30]/70 hover:border-[#C68A2B]/50 hover:text-white'
+                        ? 'text-[#fef3c7] border-transparent'
+                        : 'text-slate-300 border-white/15 bg-[#071c30]/70 hover:border-[#38bdf8]/45 hover:text-white'
                     }`}
                   >
-                    {f.label}
+                    {active && (
+                      <motion.span
+                        layoutId="portfolio-filter-pill"
+                        transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                        className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">{f.label}</span>
                   </button>
                 );
               })}
@@ -422,22 +429,22 @@ const PortfolioPage = () => {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveWorkflow(stage.id)}
-                      className={`relative px-5 py-4 text-left transition-colors cursor-pointer ${
-                        isActive ? 'bg-[#0a233d]/85 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                      className={`liquid-swap-item relative px-5 py-4 text-left transition-colors cursor-pointer ${
+                        isActive ? 'bg-[#0a233d]/85 text-[#fef3c7]' : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isActive ? 'text-[#e0a648]' : 'text-slate-500'}`}>
+                        <span className={`text-[10px] font-mono font-bold uppercase tracking-wider ${isActive ? 'text-[#38bdf8]' : 'text-slate-500'}`}>
                           Step {stage.step} · {stage.role}
                         </span>
-                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#C68A2B]' : 'bg-white/15'}`} />
+                        <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-[#38bdf8] shadow-[0_0_8px_rgba(56,189,248,0.85)]' : 'bg-white/15'}`} />
                       </div>
                       <div className="text-sm font-bold mt-1">{stage.title}</div>
                       {isActive && (
                         <motion.span
                           layoutId="portfolio-workflow-underline"
-                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                          className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C68A2B]"
+                          transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                          className="liquid-tab-underline absolute bottom-0 left-0 right-0 h-[3px] rounded-full pointer-events-none"
                         />
                       )}
                     </button>

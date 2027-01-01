@@ -482,23 +482,23 @@ const LandingPage = () => {
                       role="tab"
                       aria-selected={selected}
                       onClick={() => handleFieldChange(idx)}
-                      className={`relative h-12 sm:h-14 px-1.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-colors cursor-pointer touch-manipulation ${
+                      className={`liquid-swap-item relative h-12 sm:h-14 px-1.5 sm:px-4 text-xs sm:text-sm font-semibold inline-flex items-center justify-center sm:justify-start gap-1.5 sm:gap-2 transition-colors cursor-pointer touch-manipulation ${
                         selected
-                          ? 'text-white'
+                          ? 'text-[#fef3c7]'
                           : 'text-slate-400 hover:text-slate-200'
                       }`}
                     >
                       <TabIcon
                         className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 hidden sm:block ${
-                          selected ? 'text-[#e0a648]' : 'text-slate-400'
+                          selected ? 'text-[#38bdf8]' : 'text-slate-400'
                         }`}
                       />
                       <span className="truncate">{field.label}</span>
                       {selected && (
                         <motion.span
                           layoutId="hero-field-underline"
-                          transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                          className="absolute bottom-0 left-2 right-2 sm:left-0 sm:right-auto sm:w-32 h-[2px] rounded-full bg-[#C68A2B]"
+                          transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                          className="liquid-tab-underline absolute bottom-0 left-2 right-2 sm:left-0 sm:right-auto sm:w-32 h-[3px] rounded-full pointer-events-none"
                         />
                       )}
                     </button>
@@ -811,9 +811,11 @@ const LandingPage = () => {
             ].map((item) => (
               <div
                 key={item.code}
-                className={`${item.span} rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 sm:p-6 space-y-2`}
+                className={`${item.span} rounded-2xl bg-[#071c30]/95 border border-white/10 border-t-2 ${
+                  item.code === '01' || item.code === '04' ? 'border-t-[#C68A2B]/80' : 'border-t-[#38bdf8]/70'
+                } hover:border-[#C68A2B]/50 transition-colors p-6 sm:p-7 space-y-2.5 shadow-xl shadow-black/30`}
               >
-                <span className="text-[11px] font-mono font-bold text-[#e0a648] tracking-wider">
+                <span className="inline-flex text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648] tracking-wider">
                   MODULE {item.code}
                 </span>
                 <h3 className="text-base sm:text-lg font-bold text-white">{item.title}</h3>
@@ -835,53 +837,62 @@ const LandingPage = () => {
       </section>
 
       {/* 7. COMPANY SNAPSHOT & ACADEMIC PARTNERSHIPS */}
-      <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-12 sm:py-16 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate bg-[#06182c]/75 text-white py-14 sm:py-20 border-t border-white/[0.08]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
             <motion.div
-              className="space-y-4"
+              className="lg:col-span-7 space-y-5 flex flex-col justify-between"
               initial={{ opacity: 0, y: 12 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.35, ease: MOTION_EASE }}
             >
-              <span className="text-xs font-semibold text-[#e0a648] uppercase tracking-wider">
-                Why Choose DIGIFOX
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
-                <WhipAndSnapText trigger="scroll">
-                  Engineering Standards and Delivery Practices
-                </WhipAndSnapText>
-              </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Six core practices that guide our software projects, client communication and training programs.
-              </p>
+              <div className="space-y-3">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10">
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#C68A2B]" />
+                  <span>Why Choose DIGIFOX</span>
+                </span>
+                <h2 className="text-2xl sm:text-4xl font-extrabold font-heading leading-tight">
+                  <WhipAndSnapText trigger="scroll">
+                    Engineering Standards and Delivery Practices
+                  </WhipAndSnapText>
+                </h2>
+                <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+                  Six practical commitments covering how we scope projects, verify quality, document handover and coordinate academic programs.
+                </p>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 {[
-                  { num: '01', title: 'Business-Oriented Engineering', desc: 'Decisions driven by operational fit and practical feasibility.' },
-                  { num: '02', title: 'Structured Project Governance', desc: 'Clear owners, milestones and review checkpoints.' },
-                  { num: '03', title: 'Maintainable Architecture', desc: 'Modular design and documentation for future updates.' },
-                  { num: '04', title: 'Quality & Reliability', desc: 'Testing aligned with functional and operational requirements.' },
-                  { num: '05', title: 'Transparent Communication', desc: 'Direct updates on progress, risks and timelines.' },
-                  { num: '06', title: 'Professional Skill Development', desc: 'Training built on code reviews and team workflows.' }
+                  { num: '01', accent: 'border-t-[#C68A2B]/80', title: 'Business-Oriented Engineering', desc: 'Requirements shaped around your workflow, budget and operational priorities.' },
+                  { num: '02', accent: 'border-t-[#38bdf8]/70', title: 'Clear Milestones & Ownership', desc: 'Named responsibilities, agreed review checkpoints and documented acceptance criteria.' },
+                  { num: '03', accent: 'border-t-[#38bdf8]/70', title: 'Maintainable Architecture', desc: 'Modular codebases, clean APIs and handover docs built for future updates.' },
+                  { num: '04', accent: 'border-t-[#C68A2B]/80', title: 'Tested Before Launch', desc: 'Critical workflows validated against scope before production deployment.' },
+                  { num: '05', accent: 'border-t-[#C68A2B]/80', title: 'Transparent Communication', desc: 'Direct updates on progress, dependencies, risks and delivery dates.' },
+                  { num: '06', accent: 'border-t-[#38bdf8]/70', title: 'Accountable Technical Training', desc: 'Programs backed by commit-linked work logs, attendance tracking and mentor reviews.' }
                 ].map((item) => (
-                  <div key={item.num} className="flex items-start gap-2.5 rounded-xl bg-[#081e34]/65 border border-white/[0.08] p-3">
-                    <span className="text-[11px] font-mono font-bold text-[#e0a648] mt-0.5 shrink-0">{item.num}</span>
-                    <div>
-                      <strong className="text-white text-xs block">{item.title}</strong>
-                      <span className="text-xs text-slate-300 leading-relaxed">{item.desc}</span>
+                  <div
+                    key={item.num}
+                    className={`rounded-xl bg-[#071c30]/95 border border-white/10 border-t-2 ${item.accent} hover:border-[#C68A2B]/45 transition-colors p-4 space-y-1.5 shadow-lg shadow-black/25`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-[#C68A2B]/15 border border-[#C68A2B]/35 text-[#e0a648]">
+                        {item.num}
+                      </span>
+                      <strong className="text-white text-xs sm:text-[13px] font-bold">{item.title}</strong>
                     </div>
+                    <p className="text-xs text-slate-300 leading-relaxed">{item.desc}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="pt-3 flex flex-col sm:flex-row gap-3">
+              <div className="pt-2 flex flex-col sm:flex-row gap-3">
                 <Link
-                  to="/internships"
-                  className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
+                  to="/academy"
+                  className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
                 >
-                  Explore Training
+                  <span>Explore Academy</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
                 <Link
                   to="/mous"
@@ -893,6 +904,7 @@ const LandingPage = () => {
             </motion.div>
 
             <motion.div
+              className="lg:col-span-5 flex"
               initial={{ opacity: 0, y: 14 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
@@ -900,44 +912,54 @@ const LandingPage = () => {
             >
               <DepthSurface3D
                 tiltStrength={3}
-                spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#081e34] text-white rounded-2xl p-6 sm:p-8 shadow-xl shadow-black/30 border border-white/10 hover:border-[#C68A2B]/45 transition-colors overflow-hidden"
+                spotlightColor="rgba(198, 138, 43, 0.06)"
+                className="w-full bg-[#071c30]/95 text-white rounded-2xl p-6 sm:p-8 shadow-2xl shadow-black/35 border border-white/10 hover:border-[#C68A2B]/45 transition-colors overflow-hidden flex flex-col justify-between"
               >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 mb-5">
-                <div className="min-w-0">
-                  <h3 className="font-bold text-white text-lg">Company Details</h3>
-                  <span className="text-xs text-slate-400">Registered Office &amp; Operations</span>
-                </div>
-                <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-400/25 shrink-0">
-                  Verified Entity
-                </span>
-              </div>
+                <div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4 mb-5">
+                    <div className="min-w-0">
+                      <h3 className="font-bold text-white text-lg">Company Details</h3>
+                      <span className="text-xs text-slate-400">Registered Office &amp; Operations</span>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 text-xs font-semibold border border-emerald-400/25 shrink-0">
+                      Verified Entity
+                    </span>
+                  </div>
 
-              <div className="space-y-3.5 text-sm">
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
-                  <span className="text-slate-400 font-medium shrink-0">Company Name</span>
-                  <span className="font-bold text-white sm:text-right break-words min-w-0">DIGIFOX NEO TECHNOLOGIES</span>
+                  <div className="space-y-3.5 text-sm">
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2.5 border-b border-white/[0.08] min-w-0">
+                      <span className="text-slate-400 font-medium shrink-0">Company Name</span>
+                      <span className="font-bold text-white sm:text-right break-words min-w-0">DIGIFOX NEO TECHNOLOGIES</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2.5 border-b border-white/[0.08] min-w-0">
+                      <span className="text-slate-400 font-medium shrink-0">Focus Areas</span>
+                      <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Software, Growth &amp; Academy</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2.5 border-b border-white/[0.08] min-w-0">
+                      <span className="text-slate-400 font-medium shrink-0">UDYAM Registration</span>
+                      <span className="font-semibold font-mono text-[#e0a648] sm:text-right break-all min-w-0">UDYAM-AP-10-0153227</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2.5 border-b border-white/[0.08] min-w-0">
+                      <span className="text-slate-400 font-medium shrink-0">Office Address</span>
+                      <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
+                    </div>
+                    <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-2">
+                      <span className="text-slate-400 font-medium">Academic Monitoring</span>
+                      <Link to="/evaluator/dashboard" className="text-[#e0a648] font-semibold hover:underline inline-flex items-center gap-1">
+                        <span>Evaluator Console</span>
+                        <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      </Link>
+                    </div>
+                  </div>
                 </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
-                  <span className="text-slate-400 font-medium shrink-0">Focus Areas</span>
-                  <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Software, Growth &amp; Training</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
-                  <span className="text-slate-400 font-medium shrink-0">UDYAM Registration</span>
-                  <span className="font-semibold font-mono text-[#e0a648] sm:text-right break-all min-w-0">UDYAM-AP-10-0153227</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1 py-2 border-b border-white/[0.07] min-w-0">
-                  <span className="text-slate-400 font-medium shrink-0">Office Address</span>
-                  <span className="font-semibold text-slate-200 sm:text-right break-words min-w-0">Sreemitra Heights, Block 1, RRV Puram, 530029</span>
-                </div>
-                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1 pt-1">
-                  <span className="text-slate-400 font-medium">College Oversight</span>
-                  <Link to="/evaluator/dashboard" className="text-[#e0a648] font-semibold hover:underline inline-flex items-center gap-1">
-                    <span>Evaluator Console</span>
-                    <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+
+                <div className="mt-6 pt-4 border-t border-white/10 text-xs text-slate-400 flex items-center justify-between gap-3">
+                  <span>Visakhapatnam, Andhra Pradesh, India</span>
+                  <Link to="/about" className="font-semibold text-[#e0a648] hover:text-[#f5d08a] inline-flex items-center gap-1 shrink-0">
+                    <span>About Us</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
-              </div>
               </DepthSurface3D>
             </motion.div>
           </div>
@@ -945,32 +967,32 @@ const LandingPage = () => {
       </section>
 
       {/* 8. FAQ ACCORDION: OPEN EDITORIAL DIVIDER ROWS */}
-      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041323]/80 border-t border-white/[0.08]">
+      <section className="relative z-10 isolate py-14 sm:py-20 bg-[#041323]/80 border-t border-white/[0.08]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center space-y-2 mb-8">
-            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider">
+          <div className="text-center space-y-2.5 mb-10">
+            <span className="inline-flex items-center text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10">
               Common Questions
             </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-heading text-white">
               Frequently Asked Questions
             </h2>
           </div>
 
-          <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
+          <div className="rounded-2xl bg-[#071c30]/95 border border-white/10 shadow-2xl shadow-black/35 overflow-hidden divide-y divide-white/[0.08]">
             {FAQS.map((faq, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
                 <div
                   key={idx}
                   className={`transition-colors duration-200 ${
-                    isOpen ? 'bg-white/[0.03]' : 'hover:bg-white/[0.02]'
+                    isOpen ? 'bg-white/[0.04]' : 'hover:bg-white/[0.025]'
                   }`}
                 >
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
                     aria-expanded={isOpen}
-                    className="w-full px-3 sm:px-4 py-5 text-left flex items-center justify-between gap-4 touch-manipulation"
+                    className="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 touch-manipulation"
                   >
                     <span className="text-sm sm:text-base font-bold text-white">{faq.q}</span>
                     <ChevronDown
@@ -988,7 +1010,7 @@ const LandingPage = () => {
                         transition={{ duration: 0.24, ease: MOTION_EASE }}
                         className="overflow-hidden"
                       >
-                        <div className="px-3 sm:px-4 pb-5 pt-1 text-sm text-slate-300 leading-relaxed">
+                        <div className="px-5 sm:px-6 pb-5 pt-0.5 text-sm text-slate-300 leading-relaxed">
                           {faq.a}
                         </div>
                       </motion.div>
@@ -1002,37 +1024,39 @@ const LandingPage = () => {
       </section>
 
       {/* 9. FINAL CALL TO ACTION */}
-      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041221]/90 border-t border-white/[0.08] text-white">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-            Let&apos;s Discuss Your Technology Requirements
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Planning a software project, process automation or college training partnership? Share your requirements to get started.
-          </p>
-          <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
-            <Link
-              to="/mous"
-              className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/50 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
-            >
-              Partner With Us
-            </Link>
-            <Link
-              to="/register"
-              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
-            >
-              Apply for Internship
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setEnquiryService(services[0]?.title || '');
-                setEnquiryOpen(true);
-              }}
-              className="h-11 px-5 rounded-xl bg-[#07192b]/90 hover:bg-[#102b44] border border-slate-400/50 text-slate-100 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
-            >
-              Enquire Now
-            </button>
+      <section className="relative z-10 isolate py-14 sm:py-20 bg-[#041221]/90 border-t border-white/[0.08] text-white">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-gradient-to-r from-[#071c30] via-[#0b2742] to-[#071c30] border border-[#C68A2B]/35 p-8 sm:p-12 text-center space-y-5 shadow-2xl shadow-black/40">
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-heading text-white">
+              Let&apos;s Discuss Your Technology Requirements
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto leading-relaxed">
+              Planning a software project, process automation or college training partnership? Share your requirements to get started.
+            </p>
+            <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
+              <Link
+                to="/mous"
+                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/50 text-white font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+              >
+                Partner With Us
+              </Link>
+              <Link
+                to="/register"
+                className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center transition shadow-md"
+              >
+                Apply for Internship
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setEnquiryService(services[0]?.title || '');
+                  setEnquiryOpen(true);
+                }}
+                className="h-11 px-5 rounded-xl bg-[#07192b]/95 hover:bg-[#102b44] border border-[#C68A2B]/45 hover:border-[#e0a648] text-slate-100 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+              >
+                Enquire Now
+              </button>
+            </div>
           </div>
         </div>
       </section>

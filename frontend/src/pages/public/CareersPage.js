@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
   Briefcase,
   MapPin,
@@ -135,13 +136,20 @@ const CareersPage = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilterType(tab.id)}
-                    className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase tracking-wider border transition-colors ${
+                    className={`liquid-swap-item relative px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider border transition-colors ${
                       active
-                        ? 'bg-[#C68A2B] border-[#C68A2B] text-slate-950'
-                        : 'bg-[#041221]/70 border-white/15 text-slate-300 hover:border-[#C68A2B]/50 hover:text-white'
+                        ? 'border-transparent text-[#fef3c7]'
+                        : 'bg-[#041221]/70 border-white/15 text-slate-300 hover:border-[#38bdf8]/45 hover:text-white'
                     }`}
                   >
-                    {tab.label}
+                    {active && (
+                      <motion.span
+                        layoutId="careers-filter-pill"
+                        transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                        className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
+                      />
+                    )}
+                    <span className="relative z-10">{tab.label}</span>
                   </button>
                 );
               })}

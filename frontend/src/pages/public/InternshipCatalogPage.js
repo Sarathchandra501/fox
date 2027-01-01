@@ -176,17 +176,17 @@ const InternshipCatalogPage = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setSelectedTech(tab.id)}
-                  className={`relative h-9 px-3.5 rounded-lg text-xs font-semibold transition-colors ${
+                  className={`liquid-swap-item relative h-9 px-3.5 rounded-full text-xs font-semibold transition-colors ${
                     selected
-                      ? 'text-slate-950 shadow-sm'
-                      : 'bg-white/10 text-slate-200 hover:bg-white/20'
+                      ? 'text-[#fef3c7]'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   {selected && (
                     <motion.span
                       layoutId="catalog-filter-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-[#C68A2B]"
+                      transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                      className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                     />
                   )}
                   <span className="relative z-10">{tab.label}</span>

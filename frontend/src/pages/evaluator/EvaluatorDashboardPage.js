@@ -409,15 +409,15 @@ const EvaluatorDashboardPage = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
-                  active ? 'text-slate-950' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                className={`liquid-swap-item relative px-4 py-2 rounded-full text-xs font-bold transition whitespace-nowrap ${
+                  active ? 'text-[#fef3c7]' : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="evaluator-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow"
+                    transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                    className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                   />
                 )}
                 <span className="relative z-10">{tab.label}</span>

@@ -113,7 +113,7 @@ const AboutPage = () => {
             {TRUST_FACTS.map((fact) => (
               <div
                 key={fact.label}
-                className="rounded-xl bg-[#071c30]/80 backdrop-blur-md border border-white/10 p-4 sm:p-5"
+                className="rounded-xl bg-[#071c30]/95 border border-white/10 border-t-2 border-t-[#C68A2B]/70 p-4 sm:p-5 shadow-lg shadow-black/25"
               >
                 <div className="font-heading text-2xl sm:text-3xl font-extrabold text-[#e0a648] tracking-tight">
                   {fact.value}
@@ -132,7 +132,7 @@ const AboutPage = () => {
           {/* Narrative + Corporate Profile */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             <div className="lg:col-span-7 space-y-6">
-              <div className="rounded-2xl bg-[#071c30]/90 border border-white/10 p-6 sm:p-8 space-y-4 shadow-xl shadow-black/25">
+              <div className="rounded-2xl bg-[#071c30]/95 border border-white/10 p-6 sm:p-8 space-y-4 shadow-2xl shadow-black/30">
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#e0a648] uppercase tracking-wider">
                   <Compass className="w-4 h-4 text-[#C68A2B]" />
                   <span>Who We Are</span>
@@ -166,7 +166,7 @@ const AboutPage = () => {
 
               {/* Two Integrated Divisions */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 space-y-3">
+                <div className="rounded-2xl bg-[#071c30]/95 border border-white/10 border-t-2 border-t-[#C68A2B]/80 hover:border-[#C68A2B]/50 transition-colors p-5 space-y-3 shadow-lg shadow-black/25">
                   <div className="w-10 h-10 rounded-xl bg-[#C68A2B]/15 border border-[#C68A2B]/35 flex items-center justify-center">
                     <Code2 className="w-5 h-5 text-[#e0a648]" />
                   </div>
@@ -180,7 +180,7 @@ const AboutPage = () => {
                   </Link>
                 </div>
 
-                <div className="rounded-2xl bg-[#081e34]/85 border border-white/10 hover:border-[#C68A2B]/40 transition-colors p-5 space-y-3">
+                <div className="rounded-2xl bg-[#071c30]/95 border border-white/10 border-t-2 border-t-[#38bdf8]/70 hover:border-[#C68A2B]/50 transition-colors p-5 space-y-3 shadow-lg shadow-black/25">
                   <div className="w-10 h-10 rounded-xl bg-sky-500/15 border border-sky-400/35 flex items-center justify-center">
                     <GraduationCap className="w-5 h-5 text-sky-300" />
                   </div>
@@ -201,7 +201,7 @@ const AboutPage = () => {
               <DepthSurface3D
                 tiltStrength={2.5}
                 spotlightColor="rgba(198,138,43,0.08)"
-                className="rounded-2xl bg-[#081e34]/95 border border-white/10 p-6 sm:p-7 space-y-5 shadow-xl shadow-black/30"
+                className="rounded-2xl bg-[#071c30]/95 border border-white/10 border-t-2 border-t-[#C68A2B]/80 p-6 sm:p-7 space-y-5 shadow-2xl shadow-black/35"
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-4">
                   <div className="flex items-center gap-2.5">

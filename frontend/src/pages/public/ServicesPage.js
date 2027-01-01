@@ -99,7 +99,11 @@ const ServicesPage = () => {
               <DepthSurface3D
                 tiltStrength={2}
                 spotlightColor="rgba(255, 255, 255, 0.04)"
-                className="bg-[#071c30]/95 backdrop-blur-md rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 shadow-xl shadow-black/35 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden"
+                className={`bg-[#071c30]/95 backdrop-blur-md rounded-2xl border border-white/10 border-t-2 ${
+                  service.number === '01' || service.number === '03' || service.number === '05'
+                    ? 'border-t-[#C68A2B]/80'
+                    : 'border-t-[#38bdf8]/70'
+                } hover:border-[#C68A2B]/50 shadow-xl shadow-black/35 transition-colors p-5 sm:p-8 scroll-mt-24 overflow-hidden`}
               >
                 <div id={service.id} className="scroll-mt-24 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
 
@@ -194,29 +198,31 @@ const ServicesPage = () => {
       </section>
 
       {/* 3. TRANSLUCENT CONSULTATION CTA BAND */}
-      <section className="bg-[#041221]/55 backdrop-blur-md text-white py-14 sm:py-16 border-t border-white/10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
-          <h2 className="text-2xl sm:text-3xl font-extrabold font-heading">
-            Need a tailored software, SEO, or automation scope?
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
-            Share your project requirements and our engineering team will review the scope and respond promptly.
-          </p>
-          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => openEnquiry(services[0]?.title || '')}
-              className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
-            >
-              <span>Enquire Now</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-            <Link
-              to="/mous"
-              className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
-            >
-              College Partnerships
-            </Link>
+      <section className="bg-[#041221]/85 text-white py-14 sm:py-18 border-t border-white/10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="rounded-2xl bg-gradient-to-r from-[#071c30] via-[#0b2742] to-[#071c30] border border-[#C68A2B]/35 p-8 sm:p-12 text-center space-y-5 shadow-2xl shadow-black/40">
+            <h2 className="text-2xl sm:text-3xl font-extrabold font-heading">
+              Need a tailored software, SEO, or automation scope?
+            </h2>
+            <p className="text-sm sm:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
+              Share your project requirements and our engineering team will review the scope and respond promptly.
+            </p>
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => openEnquiry(services[0]?.title || '')}
+                className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
+              >
+                <span>Enquire Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+              <Link
+                to="/mous"
+                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] text-white border border-slate-500/45 font-semibold text-sm inline-flex items-center justify-center transition shadow-sm"
+              >
+                College Partnerships
+              </Link>
+            </div>
           </div>
         </div>
       </section>

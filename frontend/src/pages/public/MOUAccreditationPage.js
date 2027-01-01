@@ -339,16 +339,16 @@ const MOUAccreditationPage = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setPreviewTab(tab.id)}
-                    className={`relative py-3 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                      active ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                    className={`liquid-swap-item relative py-3 text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
+                      active ? 'text-[#fef3c7]' : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {tab.label}
                     {active && (
                       <motion.span
                         layoutId="mou-preview-underline"
-                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                        className="absolute bottom-0 left-0 right-0 h-[2px] bg-[#C68A2B]"
+                        transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                        className="liquid-tab-underline absolute bottom-0 left-0 right-0 h-[3px] rounded-full pointer-events-none"
                       />
                     )}
                   </button>

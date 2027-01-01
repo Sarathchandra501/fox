@@ -335,17 +335,17 @@ const HowWeWork3DCarousel = ({
               key={p.number}
               type="button"
               onClick={() => selectCard(idx)}
-              className={`relative px-4 py-2 rounded-xl text-xs font-bold border transition ${
+              className={`liquid-swap-item relative px-4 py-2 rounded-full text-xs font-bold border transition ${
                 selected
-                  ? 'text-slate-950 border-[#C68A2B] shadow-md'
-                  : 'bg-[#081e34]/90 text-slate-300 border-white/10 hover:border-white/25 hover:text-white'
+                  ? 'text-[#fef3c7] border-transparent'
+                  : 'bg-[#081e34]/90 text-slate-300 border-white/10 hover:border-[#38bdf8]/40 hover:text-white'
               }`}
             >
               {selected && (
                 <motion.span
                   layoutId={layoutGroupId}
-                  transition={SPRING_ELASTIC}
-                  className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                  transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                  className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                 />
               )}
               <span className="relative z-10">{p.number}. {p.tag}</span>

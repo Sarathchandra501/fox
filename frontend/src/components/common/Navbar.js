@@ -44,6 +44,7 @@ const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hoveredNav, setHoveredNav] = useState(null);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -127,23 +128,36 @@ const Navbar = () => {
             </Link>
           </motion.div>
 
-          {/* Desktop Navigation Links with Sliding Active Pill */}
-          <div className="hidden lg:flex items-center gap-1 xl:gap-1.5">
+          {/* Desktop Navigation Links with Swapping Liquid Active Pill */}
+          <div
+            className="hidden lg:flex items-center gap-1 xl:gap-1.5"
+            onMouseLeave={() => setHoveredNav(null)}
+          >
             {visibleNavItems.map((item) => {
               const active = isActive(item.to);
+              const hovered = hoveredNav === item.to;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`relative whitespace-nowrap px-3.5 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
-                    active ? 'text-[#e0a648]' : 'text-slate-200 hover:text-white'
+                  onMouseEnter={() => setHoveredNav(item.to)}
+                  onFocus={() => setHoveredNav(item.to)}
+                  className={`nav-liquid-link relative whitespace-nowrap px-3.5 py-2 rounded-full text-sm font-medium transition-colors duration-200 ${
+                    active ? 'text-[#fef3c7] font-semibold' : 'text-slate-200 hover:text-white'
                   }`}
                 >
+                  {hovered && !active && (
+                    <motion.span
+                      layoutId="navbar-hover-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }}
+                      className="liquid-nav-hover-pill absolute inset-0 rounded-full pointer-events-none"
+                    />
+                  )}
                   {active && (
                     <motion.span
                       layoutId="navbar-active-pill"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-lg bg-white/10 border border-white/10"
+                      transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                      className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                     />
                   )}
                   <span className="relative z-10">{item.label}</span>

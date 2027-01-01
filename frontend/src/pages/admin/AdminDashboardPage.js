@@ -1262,21 +1262,21 @@ const AdminDashboardPage = () => {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative px-3.5 py-2.5 rounded-xl text-xs font-bold transition inline-flex items-center gap-2 whitespace-nowrap ${
-                  isActive ? 'text-slate-950' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                className={`liquid-swap-item relative px-3.5 py-2.5 rounded-full text-xs font-bold transition inline-flex items-center gap-2 whitespace-nowrap ${
+                  isActive ? 'text-[#fef3c7]' : 'text-slate-300 hover:text-white hover:bg-white/5'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="admin-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow"
+                    transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                    className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                   />
                 )}
-                <Icon className={`relative z-10 w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-[#e0a648]'}`} />
+                <Icon className={`relative z-10 w-3.5 h-3.5 ${isActive ? 'text-[#38bdf8]' : 'text-[#e0a648]'}`} />
                 <span className="relative z-10">{tab.label}</span>
-                <span className={`relative z-10 px-1.5 py-0.5 rounded-md text-[10px] font-mono ${
-                  isActive ? 'bg-slate-950/15 text-slate-950' : 'bg-white/10 text-slate-300'
+                <span className={`relative z-10 px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                  isActive ? 'bg-white/15 text-[#fef3c7]' : 'bg-white/10 text-slate-300'
                 }`}>
                   {getTabCount(tab.id)}
                 </span>

@@ -118,20 +118,20 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
+                  className={`liquid-swap-item relative inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                     selected
-                      ? 'text-slate-950'
-                      : 'bg-white/10 text-slate-200 hover:bg-white/20 hover:text-white'
+                      ? 'text-[#fef3c7]'
+                      : 'bg-white/10 text-slate-200 hover:bg-white/15 hover:text-white'
                   }`}
                 >
                   {selected && (
                     <motion.span
                       layoutId="course-modal-tab"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute inset-0 rounded-xl bg-[#C68A2B] shadow-md"
+                      transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                      className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                     />
                   )}
-                  <Icon className="relative z-10 w-3.5 h-3.5" />
+                  <Icon className={`relative z-10 w-3.5 h-3.5 ${selected ? 'text-[#e0a648]' : ''}`} />
                   <span className="relative z-10">{label}</span>
                 </button>
               );

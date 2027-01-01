@@ -509,17 +509,17 @@ const ServiceRolodexWheel = ({ services = [], onEnquire }) => {
                     key={svc.id}
                     type="button"
                     onClick={() => spinToServiceIndex(idx)}
-                    className={`relative px-0 sm:px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors text-center ${
+                    className={`liquid-swap-item relative px-0 sm:px-3 py-1.5 rounded-full text-xs font-bold border transition-colors text-center ${
                       isFrontSvc
-                        ? 'text-slate-950 border-[#C68A2B]'
-                        : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+                        ? 'text-[#fef3c7] border-transparent'
+                        : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-[#38bdf8]/40 hover:text-white'
                     }`}
                   >
                     {isFrontSvc && (
                       <motion.span
                         layoutId="rolodex-active-num"
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className="absolute inset-0 rounded-lg bg-[#C68A2B]"
+                        transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                        className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                       />
                     )}
                     <span className="relative z-10">{svc.number || `0${idx + 1}`}</span>

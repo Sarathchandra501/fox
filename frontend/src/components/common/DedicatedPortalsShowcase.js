@@ -121,17 +121,17 @@ const DedicatedPortalsShowcase = ({
                 type="button"
                 whileTap={{ scale: 0.96 }}
                 onClick={() => onSelectRole(role.id)}
-                className={`relative h-10 px-4 rounded-xl text-xs sm:text-sm font-semibold transition border touch-manipulation ${
+                className={`liquid-swap-item relative h-10 px-4 rounded-full text-xs sm:text-sm font-semibold transition border touch-manipulation ${
                   selected
-                    ? 'text-slate-950 border-[#C68A2B] shadow-md'
-                    : 'bg-[#0b2136]/90 text-slate-200 border-white/10 hover:border-white/25'
+                    ? 'text-[#fef3c7] border-transparent'
+                    : 'bg-[#0b2136]/90 text-slate-200 border-white/10 hover:border-[#38bdf8]/40 hover:text-white'
                 }`}
               >
                 {selected && (
                   <motion.span
                     layoutId="portal-role-pill"
-                    transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-[#C68A2B]"
+                    transition={{ type: 'spring', stiffness: 270, damping: 20, mass: 0.9 }}
+                    className="liquid-nav-pill absolute inset-0 rounded-full pointer-events-none"
                   />
                 )}
                 <span className="relative z-10">{role.label}</span>
