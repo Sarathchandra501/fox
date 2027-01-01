@@ -40,7 +40,7 @@ const DELIVERY_PHASES = [
 const SAMPLE_ATTENDANCE = [
   {
     name: 'Student A (Sample)',
-    track: 'Full Stack Java',
+    track: 'Enterprise Full Stack Java & Cloud Development',
     scheduled: 40,
     attended: 36,
     excused: 0,
@@ -52,7 +52,7 @@ const SAMPLE_ATTENDANCE = [
   },
   {
     name: 'Student B (Sample)',
-    track: 'Python & AI/ML',
+    track: 'Python Development & Applied AI/ML',
     scheduled: 40,
     attended: 28,
     excused: 2,
@@ -64,7 +64,7 @@ const SAMPLE_ATTENDANCE = [
   },
   {
     name: 'Student C (Sample)',
-    track: 'MERN Engineering',
+    track: 'MERN Stack & Modern Web Engineering',
     scheduled: 40,
     attended: 24,
     excused: 0,

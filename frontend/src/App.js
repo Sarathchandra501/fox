@@ -3,15 +3,13 @@ import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'r
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { AuthProvider, useAuth } from './context/AuthContext';
 
-// Common Components
-import Navbar from './components/common/Navbar';
-import Footer from './components/common/Footer';
+// Common Layouts & Components
+import CorporateLayout from './components/common/CorporateLayout';
+import AcademyLayout from './components/common/AcademyLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
 const FoxIntroOverlay = lazy(() => import('./components/common/FoxIntroOverlay'));
 import PageSkeleton from './components/common/PageSkeleton';
 import ErrorPageView from './components/common/ErrorPageView';
-import BreadcrumbNav from './components/common/BreadcrumbNav';
-import OfflineBanner from './components/common/OfflineBanner';
 import { initSearchConsoleMeta, trackPageView } from './utils/seoAnalytics';
 import { getServiceBySlug, getCourseBySlug } from './data/catalogData';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
@@ -20,6 +18,7 @@ const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBack
 
 // Public Pages (LandingPage eager for instant /, secondary routes lazy-loaded)
 import LandingPage from './pages/public/LandingPage';
+const AcademyPage = lazy(() => import('./pages/public/AcademyPage'));
 const AboutPage = lazy(() => import('./pages/public/AboutPage'));
 const PortfolioPage = lazy(() => import('./pages/public/PortfolioPage'));
 const ServicesPage = lazy(() => import('./pages/public/ServicesPage'));
@@ -35,7 +34,6 @@ const TermsOfServicePage = lazy(() => import('./pages/public/TermsOfServicePage'
 const PrivacyPolicyPage = lazy(() => import('./pages/public/PrivacyPolicyPage'));
 const CookiePolicyPage = lazy(() => import('./pages/public/CookiePolicyPage'));
 const NotFoundPage = lazy(() => import('./pages/public/NotFoundPage'));
-import CookieConsentBanner from './components/common/CookieConsentBanner';
 
 // Role-Based Dashboards (lazy-loaded)
 const StudentDashboardPage = lazy(() => import('./pages/student/StudentDashboardPage'));
@@ -86,6 +84,11 @@ const ROUTE_SEO_META = {
   '/portfolio': {
     title: 'Engineering Portfolio | DIGIFOX NEO TECHNOLOGIES',
     description: 'Explore the in-house platform modules engineered by DIGIFOX NEO TECHNOLOGIES across LMS, assessments, academic monitoring, and recruitment.',
+    robots: 'index, follow'
+  },
+  '/academy': {
+    title: 'DIGIFOX Academy | Technical Training, Internships & Institutions',
+    description: 'Centralized access to DIGIFOX Academy training programs, internship enrollment, college MOUs, academic monitoring, and portal sign-in.',
     robots: 'index, follow'
   },
   '/internships': {
@@ -330,6 +333,7 @@ function AnimatedRoutes() {
           {/* Public Routes (landing/auth pages redirect to dedicated dashboard while signed in) */}
           <Route path="/" element={<PublicOnlyRoute><LandingPage /></PublicOnlyRoute>} />
           <Route path="/about" element={<AboutPage />} />
+          <Route path="/academy" element={<AcademyPage />} />
           <Route path="/portfolio" element={<PortfolioPage />} />
           <Route path="/services" element={<ServicesPage />} />
           <Route path="/services/:slug/deliverables" element={<ServiceDeliverablesPage />} />
@@ -423,9 +427,22 @@ function markIntroSeenInSession() {
   } catch {}
 }
 
+function isAcademyRoute(pathname) {
+  const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
+  return (
+    clean === '/academy' ||
+    clean.startsWith('/academy/') ||
+    clean === '/internships' ||
+    clean.startsWith('/internships/') ||
+    clean === '/mous'
+  );
+}
+
 function AppShell() {
   const { featureLock } = useAuth();
+  const { pathname } = useLocation();
   const isIsolatedModule = Boolean(featureLock);
+  const Layout = isAcademyRoute(pathname) ? AcademyLayout : CorporateLayout;
   const [introSkipped] = React.useState(() => {
     const skipped = hasSeenIntroInSession();
     if (typeof window !== 'undefined') {
@@ -485,22 +502,9 @@ function AppShell() {
           revealShell ? 'opacity-100' : 'opacity-0 pointer-events-none'
         }`}
       >
-        {!isIsolatedModule && (
-          <a
-            href="#main-content"
-            className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[120] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#C68A2B] focus:text-slate-950 focus:text-xs focus:font-bold focus:shadow-lg"
-          >
-            Skip to main content
-          </a>
-        )}
-        {!isIsolatedModule && <OfflineBanner />}
-        {!isIsolatedModule && <Navbar />}
-        <main id="main-content" tabIndex={-1} className="flex-grow relative z-10 outline-none">
-          {!isIsolatedModule && <BreadcrumbNav />}
+        <Layout isIsolatedModule={isIsolatedModule}>
           <AnimatedRoutes />
-        </main>
-        {!isIsolatedModule && <Footer />}
-        {!isIsolatedModule && <CookieConsentBanner />}
+        </Layout>
       </div>
     </div>
   );

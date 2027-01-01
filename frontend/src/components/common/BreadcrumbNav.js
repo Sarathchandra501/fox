@@ -7,7 +7,11 @@ const PUBLIC_BREADCRUMB_MAP = {
   '/about': [{ label: 'About Us', to: '/about' }],
   '/portfolio': [{ label: 'Engineering Portfolio', to: '/portfolio' }],
   '/services': [{ label: 'Our Services', to: '/services' }],
-  '/internships': [{ label: 'Technical Training', to: '/internships' }],
+  '/academy': [{ label: 'DIGIFOX Academy', to: '/academy' }],
+  '/internships': [
+    { label: 'DIGIFOX Academy', to: '/academy' },
+    { label: 'Programs', to: '/internships' }
+  ],
   '/careers': [{ label: 'Careers', to: '/careers' }],
   '/careers/apply': [
     { label: 'Careers', to: '/careers' },

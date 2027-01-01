@@ -54,9 +54,9 @@ const COMMITMENTS = [
 ];
 
 const TRUST_FACTS = [
-  { value: 'UDYAM', label: 'Registered MSME Entity', sub: 'UDYAM-AP-10-0153227' },
+  { value: 'MSME', label: 'Registered Entity', sub: 'Visakhapatnam, Andhra Pradesh' },
   { value: 'PRIVACY', label: 'Data Protection', sub: 'Applicable Indian privacy laws' },
-  { value: '72 hrs', label: 'Grievance Response Time', sub: 'Tracked support ticket resolution' },
+  { value: '72 hrs', label: 'Grievance Response Time', sub: 'Acknowledgment target; track updates in portal' },
   { value: '4 Roles', label: 'Role-Based Access', sub: 'Student · Faculty · Evaluator · Admin' }
 ];
 
@@ -143,13 +143,24 @@ const AboutPage = () => {
                 <p className="text-sm text-slate-300 leading-relaxed">
                   Through our technical education division, we extend professional engineering practices into structured learning environments, providing students with practical exposure to software development methodologies, collaborative workflows and industry-relevant technologies.
                 </p>
-                <div className="pt-3 border-t border-white/10 space-y-2">
+                <div className="pt-3 border-t border-white/10 space-y-2.5">
                   <h2 className="text-xs font-bold uppercase tracking-wider text-[#e0a648]">
                     Leadership &amp; Engineering
                   </h2>
-                  <p className="text-sm text-white font-medium leading-relaxed">
-                    Our team develops business applications, connects existing systems and delivers technical training. We work with clients to define requirements, agree on delivery milestones and review the software before handover.
-                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    <div className="rounded-lg bg-[#041221]/75 border border-white/10 p-3">
+                      <strong className="text-white block">Engineering</strong>
+                      <span className="text-slate-300">Builds, integrates and tests applications.</span>
+                    </div>
+                    <div className="rounded-lg bg-[#041221]/75 border border-white/10 p-3">
+                      <strong className="text-white block">Client coordination</strong>
+                      <span className="text-slate-300">Confirms scope, coordinates reviews and shares delivery updates.</span>
+                    </div>
+                    <div className="rounded-lg bg-[#041221]/75 border border-white/10 p-3">
+                      <strong className="text-white block">Technical education</strong>
+                      <span className="text-slate-300">Plans programs, reviews assignments and tracks student progress.</span>
+                    </div>
+                  </div>
                 </div>
               </div>
 

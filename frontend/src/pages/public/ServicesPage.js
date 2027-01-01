@@ -53,11 +53,11 @@ const ServicesPage = () => {
             </div>
 
             <h1 className="text-3xl sm:text-5xl font-extrabold font-heading tracking-tight leading-tight drop-shadow-sm">
-              SOFTWARE, TECHNOLOGY AND DIGITAL SERVICES
+              Software Development &amp; Digital Services
             </h1>
 
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl mx-auto">
-              Our services address the technology, operational and digital requirements of businesses through custom application development, integrated business systems, digital marketing and process automation.
+              We build custom applications, connect business systems and automate routine work. Our marketing and design services help businesses reach customers through search, advertising and social media.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">
@@ -170,7 +170,7 @@ const ServicesPage = () => {
                           to={`/services/${service.id}/deliverables`}
                           className="h-10 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition shadow-sm"
                         >
-                          <span>Deliverables</span>
+                          <span>View Deliverables</span>
                           <ArrowRight className="w-3.5 h-3.5 text-[#e0a648]" />
                         </Link>
                         <button

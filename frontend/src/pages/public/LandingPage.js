@@ -397,7 +397,7 @@ const LandingPage = () => {
                 transition={{ ...SPRING_ELASTIC, delay: 0.22 }}
                 className="text-sm sm:text-base lg:text-[17px] text-slate-200/95 max-w-xl leading-relaxed"
               >
-                We build custom software, cloud applications and workflow integrations for businesses. Our engineering programs give students practical experience in developing, testing and reviewing software under technical supervision.
+                We design, build and integrate web applications, internal portals and automated business workflows — with clear scope, tested deliverables and structured handover. Through DIGIFOX Academy, students gain hands-on experience in development, code review and team delivery.
               </motion.p>
 
               {/* Hero CTA Buttons: Mobile 2-up + centered tertiary; Desktop single aligned row */}
@@ -424,7 +424,7 @@ const LandingPage = () => {
                     setEnquiryService(services[0]?.title || '');
                     setEnquiryOpen(true);
                   }}
-                  className="h-10 sm:h-11 px-3 text-slate-200 hover:text-[#e0a648] font-semibold text-sm transition inline-flex items-center justify-center gap-1.5 active:scale-[0.98] whitespace-nowrap"
+                  className="h-10 sm:h-11 px-4 rounded-xl bg-[#0b233a]/95 hover:bg-[#133352] border border-[#C68A2B]/45 hover:border-[#e0a648] text-slate-100 hover:text-white font-semibold text-sm transition inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] whitespace-nowrap"
                 >
                   <span>Enquire Now</span>
                   <ArrowUpRight className="w-4 h-4 text-[#e0a648]" />
@@ -833,179 +833,6 @@ const LandingPage = () => {
           </div>
         </div>
       </section>
-
-      {/* 4. TRAINING CENTRE TRACKS PREVIEW */}
-      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#041323]/80 border-t border-white/[0.08]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8"
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.3, ease: MOTION_EASE }}
-          >
-            <div className="max-w-2xl space-y-2.5">
-              <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] border border-white/10 px-3 py-1 rounded-full inline-flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4 text-[#C68A2B]" />
-                Training Center
-              </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-                <WhipAndSnapText trigger="scroll">
-                  Industry-Aligned Technical Education &amp; Professional Development
-                </WhipAndSnapText>
-              </h2>
-              <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-                Five structured tracks combining guided implementation, collaborative Git workflows and evaluated project work.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 self-start md:self-auto shrink-0">
-              <Link
-                to="/internships"
-                className="btn-sheen h-11 px-5 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm transition shadow-sm inline-flex items-center justify-center gap-2"
-              >
-                <span>Enroll Now</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link
-                to="/internships"
-                className="h-11 px-5 rounded-xl bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-sm transition shadow-sm inline-flex items-center justify-center gap-2"
-              >
-                <span>View All Courses</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-          </motion.div>
-
-          <StaggerGrid className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {internships.map((track, idx) => {
-              const overview = getCourseOverview(track);
-              const moduleCount = overview?.curriculum?.length || 6;
-
-              return (
-                <StaggerItem
-                  key={track.id}
-                  className={idx === 4 && internships.length === 5 ? 'md:col-span-2 h-full' : 'h-full'}
-                >
-                <PerspectiveCard3D
-                  className="h-full bg-[#081e34] hover:bg-[#0b253f] rounded-2xl border border-white/10 hover:border-[#C68A2B]/45 p-6 shadow-xl shadow-black/30 transition-colors space-y-5 overflow-hidden"
-                >
-                  <div className="space-y-3 min-w-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-xs font-medium px-2.5 py-1 rounded-md bg-[#0f2942] border border-white/10 text-slate-200 break-words max-w-full">
-                        {track.technology}
-                      </span>
-                      <span className="text-xs font-mono font-medium text-slate-400">
-                        {track.curriculumCode || overview?.curriculumCode || `DFX-INT-0${track.id}`}
-                      </span>
-                    </div>
-
-                    <h3 className="text-lg sm:text-xl font-bold text-white break-words">{track.title}</h3>
-                    <p className="text-sm text-slate-300 leading-relaxed line-clamp-2 break-words">{track.description}</p>
-                  </div>
-
-                  <div className="pt-4 border-t border-white/[0.08] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mt-auto">
-                    <div className="flex flex-wrap items-center gap-4 text-slate-300">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Clock className="w-4 h-4 text-[#C68A2B]" />
-                        <strong>Est. {track.duration}</strong>
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <BookOpen className="w-4 h-4 text-slate-400" />
-                        <strong>{moduleCount} Modules</strong>
-                      </span>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setOverviewCourse(track)}
-                        className="h-10 sm:h-9 px-4 rounded-lg bg-[#102b44] hover:bg-[#163858] border border-slate-500/45 text-white font-semibold text-xs inline-flex items-center justify-center gap-1.5 transition shadow-sm"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-[#e0a648]" />
-                        <span>Course Overview</span>
-                      </button>
-                      <Link
-                        to="/internships"
-                        className="btn-sheen h-10 sm:h-9 px-4 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs inline-flex items-center justify-center gap-1 transition shadow-sm"
-                      >
-                        <span>Enroll Now</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                </PerspectiveCard3D>
-                </StaggerItem>
-              );
-            })}
-          </StaggerGrid>
-        </div>
-      </section>
-
-      {/* 5. HOW TRAINING WORKS */}
-      <section className="relative z-10 isolate py-12 sm:py-16 bg-[#06182c]/70 border-t border-white/[0.08]">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            className="text-center max-w-3xl mx-auto mb-8 space-y-2.5"
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 'some' }}
-            transition={{ duration: 0.45, ease: MOTION_EASE }}
-          >
-            <span className="text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10 inline-block">
-              How It Works
-            </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-white">
-              <WhipAndSnapText trigger="scroll">
-                From onboarding to verified completion
-              </WhipAndSnapText>
-            </h2>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
-              className="text-sm sm:text-base text-slate-300 leading-relaxed"
-            >
-              A five-stage training workflow backed by daily commits, attendance tracking, and structured mentor feedback.
-            </motion.p>
-          </motion.div>
-
-          <Suspense fallback={<div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10 animate-pulse" />}>
-            {heroFoxReady ? (
-              <HowWeWork3DCarousel
-                layoutGroupId="how-it-works-pill"
-                autoPlayMs={5000}
-                pillars={LIFECYCLE_STEPS.map((item) => ({
-                  number: item.step,
-                  tag: item.title,
-                  title: `${item.step}. ${item.title}`,
-                  description: item.desc,
-                  points: [],
-                  footerLabel: item.meta,
-                  to: '/internships',
-                  cta: 'Explore Training',
-                  icon: (
-                    <span className="text-base font-extrabold font-heading text-[#e0a648]">
-                      {item.step}
-                    </span>
-                  )
-                }))}
-              />
-            ) : (
-              <div className="h-[340px] rounded-2xl bg-[#071c30]/50 border border-white/10" />
-            )}
-          </Suspense>
-        </div>
-      </section>
-
-      {/* 6. ROLE-BASED WORKSPACE PREVIEW */}
-      <DedicatedPortalsShowcase
-        roles={PORTAL_ROLES}
-        activeRoleTab={activeRoleTab}
-        onSelectRole={setActiveRoleTab}
-        onSwipeRole={handleRoleSwipe}
-      />
 
       {/* 7. COMPANY SNAPSHOT & ACADEMIC PARTNERSHIPS */}
       <section className="relative z-10 isolate bg-[#06182c]/70 text-white py-12 sm:py-16 border-t border-white/[0.08]">

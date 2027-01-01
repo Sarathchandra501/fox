@@ -512,6 +512,13 @@ function buildRoutes() {
   // 6. Other public indexable pages
   const staticPages = [
     {
+      route: '/academy',
+      title: 'DIGIFOX Academy | Technical Training, Internships & Institutions',
+      description: 'Centralized access to DIGIFOX Academy training programs, internship enrollment, college MOUs, academic monitoring, and portal sign-in.',
+      h1: 'DIGIFOX Academy',
+      body: '<p>Centralized access to DIGIFOX training programs, internship enrollment, institutional partnerships, academic monitoring, and portal sign-in.</p><p>Only students can self-register. Teacher, evaluator, and administrator accounts are created and managed exclusively by authorized DIGIFOX administrators.</p>'
+    },
+    {
       route: '/about',
       title: 'About Us | DIGIFOX NEO TECHNOLOGIES',
       description: 'Learn about DIGIFOX NEO TECHNOLOGIES — software engineering, application development, business automation, and technical education in Visakhapatnam.',

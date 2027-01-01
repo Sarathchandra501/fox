@@ -96,14 +96,16 @@ const CareersPage = () => {
                 <span>Apply for a Position</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
-              <button
-                type="button"
-                onClick={fetchCareers}
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-semibold text-xs transition-colors"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                <span>Refresh</span>
-              </button>
+              {!loadError && (
+                <button
+                  type="button"
+                  onClick={fetchCareers}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-semibold text-xs transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -111,12 +113,19 @@ const CareersPage = () => {
           <div className="mt-4 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter career openings">
               {[
-                { id: 'ALL', label: `All (${openings.length})` },
+                { id: 'ALL', label: !loading && !loadError ? `All (${openings.length})` : 'All' },
                 {
                   id: 'INTERNSHIP',
-                  label: `Internships (${openings.filter((o) => o.type === 'INTERNSHIP').length})`
+                  label: !loading && !loadError
+                    ? `Internships (${openings.filter((o) => o.type === 'INTERNSHIP').length})`
+                    : 'Internships'
                 },
-                { id: 'JOB', label: `Jobs (${openings.filter((o) => o.type === 'JOB').length})` }
+                {
+                  id: 'JOB',
+                  label: !loading && !loadError
+                    ? `Jobs (${openings.filter((o) => o.type === 'JOB').length})`
+                    : 'Jobs'
+                }
               ].map((tab) => {
                 const active = filterType === tab.id;
                 return (
@@ -140,9 +149,7 @@ const CareersPage = () => {
             <div className="text-[11px] text-slate-400">
               {loading ? (
                 <span>Loading roles...</span>
-              ) : loadError ? (
-                <span className="text-red-300">Openings temporarily unavailable</span>
-              ) : (
+              ) : loadError ? null : (
                 <>
                   Showing <strong className="text-white">{filteredOpenings.length}</strong> open{' '}
                   {filteredOpenings.length === 1 ? 'role' : 'roles'}
@@ -175,8 +182,8 @@ const CareersPage = () => {
             <div className="flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 text-red-300 shrink-0 mt-0.5" />
               <div>
-                <h2 className="text-xs font-bold text-red-200">Unable to load openings</h2>
-                <p className="text-[11px] text-red-100/80 mt-0.5">{loadError}</p>
+                <h2 className="text-xs font-bold text-red-200">Openings Temporarily Unavailable</h2>
+                <p className="text-[11px] text-red-100/80 mt-0.5">We couldn&apos;t retrieve current openings. Please try again shortly.</p>
               </div>
             </div>
             <button
@@ -193,10 +200,9 @@ const CareersPage = () => {
         {!loading && !loadError && filteredOpenings.length === 0 && (
           <div className="rounded-xl bg-[#071c30]/75 border border-white/10 p-8 text-center space-y-3">
             <Briefcase className="w-8 h-8 text-[#e0a648]/80 mx-auto" />
-            <h2 className="text-base font-bold text-white">No open positions listed in this category yet</h2>
+            <h2 className="text-base font-bold text-white">No Current Openings</h2>
             <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed">
-              Submit your profile to our talent pool — auto-fill with your resume or enter details
-              manually and we will contact you when a matching role opens.
+              We have no open positions at this time. New opportunities will appear here.
             </p>
             <div className="pt-1">
               <Link

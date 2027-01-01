@@ -5,9 +5,32 @@ import { X, Send, CheckCircle2, Phone, Mail, AlertCircle, Copy, Check } from 'lu
 import { Link } from 'react-router-dom';
 import api from '../../services/api';
 import { DEFAULT_SERVICES, DEFAULT_COURSES } from '../../data/catalogData';
+import { SERVICE_DETAILS } from '../../data/serviceDetails';
 import { useModalLock } from './useModalLock';
 import { useUnsavedChangesWarning } from './useUnsavedChangesWarning';
 import { MOTION_EASE } from './MotionPrimitives';
+
+const SERVICE_PLACEHOLDERS = {
+  'Web & Software Development': 'Describe the features, users and systems to connect.',
+  'Digital Marketing': 'Share your campaign goals and target audience.',
+  'SEO & Search Visibility': 'Enter your website URL and the services or locations to target.',
+  'Branding & Graphic Design': 'List the designs, formats and brand guidelines you need.',
+  'Social Media Management': 'List your channels and the content you need us to manage.',
+  'Business Automation & Integration': 'Describe the manual task and the applications involved.',
+  'Technical Training': 'Tell us your preferred program and current experience.',
+  'Institutional Partnership / College MOU': 'Share the institution, department, expected student count and proposed collaboration.'
+};
+
+const getServicePromptForTitle = (title) => {
+  if (title === 'Institutional Partnership / College MOU') {
+    return 'Share the institution, department, expected student count and proposed collaboration.';
+  }
+  if (title === 'Technical Training') {
+    return 'Which program are you interested in, and what is your current experience level?';
+  }
+  const svc = DEFAULT_SERVICES.find((s) => s.title === title);
+  return svc ? (SERVICE_DETAILS[svc.id]?.inquiryPrompt || '') : '';
+};
 
 const ENQUIRY_DRAFT_KEY = 'digifox_enquiry_draft';
 
@@ -231,7 +254,7 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', helperPromp
               <p className="text-sm text-slate-300 mt-1">
                 {isTraining
                   ? 'Ask about training tracks, batch schedules, mentorship, or college cohorts.'
-                  : 'Share your requirements and our team will get back to you within 24 hours.'}
+                  : 'We aim to respond within one business day to discuss your requirements.'}
               </p>
             </div>
 
@@ -294,25 +317,36 @@ const ServiceEnquiryModal = ({ isOpen, onClose, initialService = '', helperPromp
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-200 mb-1">
-                {isTraining ? 'Training Enquiry / Questions *' : 'Project Requirements *'}
-              </label>
-              {helperPrompt && !isTraining && (
-                <p className="text-[11px] text-[#e0a648]/90 mb-1.5 leading-relaxed">
-                  {helperPrompt}
-                </p>
-              )}
-              <textarea
-                rows={3}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder={
-                  isTraining
-                    ? 'Tell us which training track, batch schedule, or institutional cohort details you need...'
-                    : 'Tell us about your website, software, marketing, or automation goals...'
-                }
-                className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
-              />
+              {(() => {
+                const isCollegeMou = form.serviceTitle === 'Institutional Partnership / College MOU';
+                const dynamicPrompt = !isTraining ? (getServicePromptForTitle(form.serviceTitle) || helperPrompt) : '';
+                const dynamicPlaceholder = isTraining
+                  ? 'Tell us which training track, batch schedule, or institutional cohort details you need...'
+                  : (SERVICE_PLACEHOLDERS[form.serviceTitle] || 'Describe your requirements and expected outcomes.');
+                return (
+                  <>
+                    <label className="block text-xs font-bold text-slate-200 mb-1">
+                      {isTraining
+                        ? 'Training Enquiry / Questions *'
+                        : isCollegeMou
+                          ? 'Partnership Requirements *'
+                          : 'Project Requirements *'}
+                    </label>
+                    {dynamicPrompt && (
+                      <p className="text-[11px] text-[#e0a648]/90 mb-1.5 leading-relaxed">
+                        {dynamicPrompt}
+                      </p>
+                    )}
+                    <textarea
+                      rows={3}
+                      value={form.message}
+                      onChange={(e) => setForm({ ...form, message: e.target.value })}
+                      placeholder={dynamicPlaceholder}
+                      className="w-full rounded-xl bg-[#041221]/85 border border-white/15 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#C68A2B]"
+                    />
+                  </>
+                );
+              })()}
             </div>
 
             {error && (

@@ -22,7 +22,7 @@ const TermsOfServicePage = () => {
                 Terms of Service
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
+                DIGIFOX NEO TECHNOLOGIES
               </p>
               <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
                 These Terms govern your use of the DIGIFOX NEO TECHNOLOGIES website, student portal and institutional workspaces, with due regard to applicable Indian data protection and information technology laws. They explain the conditions for accessing our services, participating in programs and using materials provided by DIGIFOX.

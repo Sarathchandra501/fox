@@ -25,7 +25,7 @@ const NAV_ITEMS = [
   { to: '/', label: 'Home' },
   { to: '/about', label: 'About Us' },
   { to: '/services', label: 'Services' },
-  { to: '/internships', label: 'Training' },
+  { to: '/academy', label: 'Academy' },
   { to: '/careers', label: 'Careers' },
   { to: '/portfolio', label: 'Portfolio' }
 ];
@@ -34,7 +34,7 @@ const MOBILE_BENTO_META = {
   '/': { icon: Home, subtitle: 'Overview & solutions', full: true },
   '/about': { icon: Building2, subtitle: 'Company profile', full: false },
   '/services': { icon: Code2, subtitle: '6 core practices', full: false },
-  '/internships': { icon: GraduationCap, subtitle: '5 tech tracks', full: false },
+  '/academy': { icon: GraduationCap, subtitle: '5 tech tracks', full: false },
   '/careers': { icon: Briefcase, subtitle: 'Jobs & remote', full: false },
   '/portfolio': { icon: Layers, subtitle: '4 platform modules', full: true }
 };

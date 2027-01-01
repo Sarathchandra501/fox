@@ -223,7 +223,7 @@ const PortfolioPage = () => {
                 </span>
               </h1>
               <p className="text-sm sm:text-base text-slate-200 max-w-2xl leading-relaxed">
-                Explore the architecture behind our integrated in-house platform — engineered to demonstrate maintainable full-stack systems, role-based access governance, automated workflows, and verifiable digital operations.
+                Explore the DIGIFOX platform for training, assessments, recruitment and academic administration. Follow a student&apos;s work log from submission through mentor review to the college evaluator&apos;s attendance and credit check.
               </p>
             </div>
 

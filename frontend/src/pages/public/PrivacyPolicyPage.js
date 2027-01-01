@@ -78,7 +78,7 @@ const PrivacyPolicyPage = () => {
                 Privacy Policy
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                DIGIFOX NEO TECHNOLOGIES (UDYAM-AP-10-0153227)
+                DIGIFOX NEO TECHNOLOGIES
               </p>
               <p className="text-xs sm:text-sm text-slate-300/85 leading-7 pt-1">
                 DIGIFOX NEO TECHNOLOGIES uses personal information to respond to enquiries, manage applications, operate learning programs and provide access to its portals. This notice explains what we collect, how we use it and how you can contact us about your information, with due regard to applicable Indian data protection and information technology laws.

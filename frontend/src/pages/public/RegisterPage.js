@@ -55,7 +55,7 @@ const REGISTRATION_ROLES = [
   {
     code: 'ROLE_STUDENT',
     label: 'Student Intern',
-    subtitle: 'Join training cohorts & log Git work (Teacher, Evaluator & Admin accounts are provisioned by Corporate Admin)',
+    subtitle: 'Access enrolled programs, submit assignments, record your work and track your academic progress.',
     icon: GraduationCap,
     orgLabel: 'College / University',
     orgPlaceholder: 'e.g., Andhra University',
@@ -418,7 +418,6 @@ const RegisterPage = () => {
 
             <div className="bg-[#071c30]/75 backdrop-blur-xl border border-white/15 rounded-xl p-4 text-xs space-y-1 shrink-0 shadow-lg">
               <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES</div>
-              <div className="text-[#e0a648] font-mono">UDYAM: UDYAM-AP-10-0153227</div>
               <div className="text-slate-300">RRV Puram, Visakhapatnam 530029</div>
             </div>
           </div>
@@ -700,7 +699,7 @@ const RegisterPage = () => {
                     <div>
                       <strong className="text-white block">Verify &amp; Unlock Access</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Enter your OTP to activate your role permissions and sign in immediately.
+                        Enter the six-digit code sent to your registered email address to activate your student account.
                       </span>
                     </div>
                   </div>
@@ -712,7 +711,7 @@ const RegisterPage = () => {
                   Account Security
                 </div>
                 <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  Your credentials are encrypted and gated by email OTP confirmation before login access is granted.
+                  Verify your email address to activate your account. Keep your password and verification codes private. DIGIFOX will never ask you to share them.
                 </p>
                 <div className="flex items-center gap-2 text-xs text-slate-200 pt-1">
                   <Clock className="w-3.5 h-3.5 text-[#C68A2B] shrink-0" />
