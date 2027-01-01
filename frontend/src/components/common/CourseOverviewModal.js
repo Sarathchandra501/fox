@@ -104,6 +104,9 @@ const CourseOverviewModal = ({ isOpen, onClose, program, onEnroll, isStudentAuth
           <h2 id="course-overview-modal-title" className="text-xl sm:text-2xl font-extrabold font-heading pr-8">
             {overview.codeNumber}. {overview.title}
           </h2>
+          <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">
+            The duration shown is an estimate. We will confirm the schedule during onboarding based on your selected program and institutional requirements.
+          </p>
 
           {/* Interactive Tab Switcher */}
           <div className="mt-4 flex flex-wrap gap-2">

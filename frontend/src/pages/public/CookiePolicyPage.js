@@ -53,6 +53,13 @@ const STORAGE_INVENTORY = [
     type: 'sessionStorage · Essential storage',
     purpose: 'Remembers the selected training track while redirecting a student through registration or sign-in.',
     removal: 'Cleared after enrollment or when the browser tab closes.'
+  },
+  {
+    name: 'dfx_layout_origin',
+    provider: 'DIGIFOX Web',
+    type: 'sessionStorage · Essential storage',
+    purpose: 'Remembers whether the current browser tab started in DIGIFOX Academy or the corporate website so shared pages (registration, sign-in and support) keep the matching navigation and footer.',
+    removal: 'Cleared automatically when the browser tab closes.'
   }
 ];
 

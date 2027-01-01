@@ -3,24 +3,24 @@ import { Lock, FileCheck2, GitCommit, CalendarClock, Shield, FileSpreadsheet } f
 
 const PREVIEW_META = {
   student: {
-    route: '/student/dashboard',
+    route: 'Illustrative Student View',
     headerLabel: 'Student Learning Workspace',
-    pill: '86.4% Attendance'
+    pill: '86.4% Sample Attendance'
   },
   teacher: {
-    route: '/teacher/dashboard',
+    route: 'Illustrative Teacher View',
     headerLabel: 'Faculty & Cohort Console',
-    pill: 'Cohort Batch A'
+    pill: 'Sample Batch A'
   },
   evaluator: {
-    route: '/evaluator/dashboard',
+    route: 'Illustrative Evaluator View',
     headerLabel: 'College Evaluator Desk',
     pill: 'College Scoped'
   },
   admin: {
-    route: '/admin/dashboard',
+    route: 'Illustrative Admin View',
     headerLabel: 'Corporate Admin Console',
-    pill: 'Audit Active'
+    pill: 'Sample Audit'
   }
 };
 
@@ -129,8 +129,8 @@ const PortalPreviewMockup = ({ roleId = 'student' }) => {
                 <div className="flex items-center gap-2 min-w-0">
                   <GitCommit className="w-4 h-4 text-[#38bdf8] shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
-                    <div className="font-semibold text-slate-100 truncate">Auth &amp; Role Guard API</div>
-                    <div className="text-[11px] text-slate-400 font-mono truncate">git: a84f2c1 · 4.5 hrs logged</div>
+                    <div className="font-semibold text-slate-100 truncate">Build sign-in and access controls (Example)</div>
+                    <div className="text-[11px] text-slate-400 font-mono truncate">sample commit · 4.5 hrs (illustrative)</div>
                   </div>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">
@@ -255,7 +255,7 @@ const PortalPreviewMockup = ({ roleId = 'student' }) => {
                   <FileSpreadsheet className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
                   <div className="min-w-0">
                     <div className="font-semibold text-white truncate">Cohort Roster (.xlsx Import)</div>
-                    <div className="text-[11px] text-slate-400 truncate">42 students verified · OOXML sanitized</div>
+                    <div className="text-[11px] text-slate-400 truncate">Roster imported · 42 sample students</div>
                   </div>
                 </div>
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 shrink-0">

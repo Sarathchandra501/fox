@@ -33,10 +33,10 @@ const NAV_ITEMS = [
 const MOBILE_BENTO_META = {
   '/': { icon: Home, subtitle: 'Overview & solutions', full: true },
   '/about': { icon: Building2, subtitle: 'Company profile', full: false },
-  '/services': { icon: Code2, subtitle: '6 core practices', full: false },
-  '/academy': { icon: GraduationCap, subtitle: '5 tech tracks', full: false },
+  '/services': { icon: Code2, subtitle: 'Core engineering practices', full: false },
+  '/academy': { icon: GraduationCap, subtitle: 'Specialized tech tracks', full: false },
   '/careers': { icon: Briefcase, subtitle: 'Jobs & remote', full: false },
-  '/portfolio': { icon: Layers, subtitle: '4 platform modules', full: true }
+  '/portfolio': { icon: Layers, subtitle: 'Integrated platform suite', full: true }
 };
 
 const Navbar = () => {

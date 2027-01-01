@@ -1,10 +1,9 @@
 import React, { useState, lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   GraduationCap,
   BookOpen,
-  School,
   ShieldAlert,
   ArrowRight,
   ClipboardCheck,
@@ -12,7 +11,8 @@ import {
   CheckCircle2,
   GitCommit,
   Clock,
-  ShieldCheck
+  ShieldCheck,
+  ChevronDown
 } from 'lucide-react';
 import DedicatedPortalsShowcase from '../../components/common/DedicatedPortalsShowcase';
 import { WhipAndSnapText, DepthSurface3D, MOTION_EASE } from '../../components/common/MotionPrimitives';
@@ -20,10 +20,10 @@ import { WhipAndSnapText, DepthSurface3D, MOTION_EASE } from '../../components/c
 const HowWeWork3DCarousel = lazy(() => import('../../components/common/HowWeWork3DCarousel'));
 
 const ACADEMY_HIGHLIGHTS = [
-  { icon: BookOpen, value: '5 Tracks', label: 'Structured Engineering Programs' },
-  { icon: Clock, value: '75%+', label: 'Attendance Tracking Standard' },
-  { icon: GitCommit, value: 'Daily Logs', label: 'Commit-Linked Mentor Reviews' },
-  { icon: ShieldCheck, value: '4 Consoles', label: 'Student · Faculty · Evaluator · Admin' }
+  { icon: BookOpen, value: 'Specialized Engineering Tracks', label: 'Focused full-stack, AI & cloud paths' },
+  { icon: GitCommit, value: 'Hands-On Projects', label: 'Build features in structured stages' },
+  { icon: Clock, value: 'Mentor Code Reviews', label: 'Actionable feedback on your work' },
+  { icon: ShieldCheck, value: 'Documented Progress', label: 'Hours, logs & evaluation records' }
 ];
 
 const LIFECYCLE_STEPS = [
@@ -54,8 +54,8 @@ const LIFECYCLE_STEPS = [
   {
     step: '05',
     title: 'Complete',
-    desc: 'Present your final capstone project and receive verified hours and evaluation records for university credit.',
-    meta: 'Credit Ready'
+    desc: 'Present your final project and receive a record of completed internship hours and evaluations for submission to your institution. Your institution determines whether to award academic credit.',
+    meta: 'Completion'
   }
 ];
 
@@ -67,7 +67,7 @@ const PORTAL_ROLES = [
     title: 'Daily Work Logs, Attendance & Mentor Feedback',
     summary: 'Access program resources, manage assignments, submit development logs and monitor individual academic progress.',
     highlights: [
-      'Live attendance indicator aligned with the 75% college standard',
+      'Track your attendance against the requirement set for your program.',
       'Fast daily log form for hours, tasks, and Git commit links',
       'Clear status updates from mentors (Approved or Needs Revision)',
       'Direct support access through the Grievance Cell'
@@ -80,7 +80,7 @@ const PORTAL_ROLES = [
     label: 'Teachers & Faculty',
     badge: 'Faculty Workspace',
     title: 'Assigned Courses, Lectures & Student Progress',
-    summary: 'Manage learning materials, coordinate technical assignments, maintain attendance records and review student performance.',
+    summary: 'Mentors and faculty use Teacher accounts to manage learning materials, coordinate technical assignments, maintain attendance records and review student performance.',
     highlights: [
       'Edit assigned courses and add/update/remove course videos',
       'Track student enrollments, module progress, and student profiles',
@@ -95,12 +95,12 @@ const PORTAL_ROLES = [
     label: 'College Evaluators',
     badge: 'Evaluator Console',
     title: 'Live Oversight for Deans & Faculty Coordinators',
-    summary: 'Review student participation, approved internship hours, academic progress and program evaluation records.',
+    summary: 'College evaluators can review records for their own students, including participation, approved internship hours and evaluation summaries.',
     highlights: [
       'Live summary of enrolled students and active tracks',
       'Quick search by college, student name, or technology',
-      'Verified attendance percentages and mentor-approved hours',
-      'Print-ready audit reports for university credit reviews'
+      'Attendance percentages and mentor-approved hours',
+      'Print-ready audit reports for institutional review'
     ],
     ctaText: 'Open Evaluator Console',
     ctaLink: '/evaluator/dashboard'
@@ -124,19 +124,19 @@ const PORTAL_ROLES = [
 
 const ACADEMY_RESOURCES = [
   {
-    icon: School,
-    eyebrow: 'For Institutions',
-    title: 'College MOUs & Partnerships',
-    description: 'Explore institutional partnerships, the 9-stage program delivery process, and the interactive dashboard preview.',
-    to: '/mous',
-    cta: 'View Institutions',
+    icon: BookOpen,
+    eyebrow: 'Explore Tracks',
+    title: 'Training Programs & Syllabi',
+    description: 'Compare available engineering tracks, review module outlines, check prerequisites, and see estimated durations before you apply.',
+    to: '/internships',
+    cta: 'Browse Programs',
     accent: 'border-t-[#38bdf8]/70'
   },
   {
     icon: ClipboardCheck,
     eyebrow: 'Interactive Demo',
-    title: 'Academic Workflow Preview',
-    description: 'Inspect how a fictional student work log moves through mentor review and institutional monitoring.',
+    title: 'See How Student Work Is Reviewed',
+    description: 'Walk through an illustrative student work log from daily submission and code review feedback to final evaluation.',
     to: '/portfolio',
     cta: 'Explore Workflow',
     accent: 'border-t-[#C68A2B]/80'
@@ -144,22 +144,59 @@ const ACADEMY_RESOURCES = [
   {
     icon: ShieldAlert,
     eyebrow: 'Member Support',
-    title: 'Academic Support & Grievance Cell',
-    description: 'Authenticated support ticket tracking for enrolled students, faculty, and institutional portal members.',
+    title: 'Student Support & Grievance Cell',
+    description: 'Submit and track support requests securely through the authenticated portal for enrolled students and faculty.',
     to: '/grievance',
     cta: 'Open Grievance Cell',
     accent: 'border-t-emerald-400/70'
   }
 ];
 
+const ACADEMY_FAQS = [
+  {
+    q: '01. Who is eligible for DIGIFOX training programs and can beginners join?',
+    a: 'Engineering, BCA, MCA, and B.Sc. (CS/IT) students as well as recent graduates are eligible. Beginners can start with the 12-week Foundation MERN Stack & Modern Web Engineering track, while intermediate and advanced tracks publish exact prerequisites directly on each course card.'
+  },
+  {
+    q: '02. What technologies, durations, and evaluations are included in training?',
+    a: 'Our five tracks span 12 to 16 weeks across Java, Spring Boot, React.js, Node.js, Python, Django, TensorFlow, FastAPI, Docker, Kubernetes, Jenkins, and AWS. Delivery combines mentor-led sessions, recorded lectures, study materials, daily Git-evidenced work logs, PR reviews, and a 75% attendance requirement.'
+  },
+  {
+    q: '03. Are completion certificates verifiable, and do you guarantee job placement?',
+    a: 'Participants who meet the 75% attendance standard and complete a mentor-approved capstone receive a digital certificate carrying a unique SHA-256 hash record for authenticity verification. We do not guarantee job placement; instead, we focus on reviewed repositories, capstone proof, resume reviews, and interview preparation.'
+  },
+  {
+    q: '04. How can colleges initiate an academic partnership or MOU?',
+    a: 'Deans, HoDs, or placement representatives can visit the College MOUs page to review our proposed collaboration framework and initiate a discussion. Partner institutions gain access to the dedicated Evaluator Console to monitor live attendance percentages, approved hours, and evaluation remarks.'
+  },
+  {
+    q: '05. How does combined course and internship registration work?',
+    a: 'Create your student account, verify your email with the six-digit code, and sign in to access your program and internship enrollment in one workflow. If you select a track before registering, your choice carries forward automatically through sign-in.'
+  },
+  {
+    q: '06. Are program durations fixed, and how is my cohort schedule confirmed?',
+    a: 'Published durations are estimates. Final cohort start dates, weekly pacing, and milestone schedules are confirmed during onboarding based on your selected program and any institutional calendar requirements.'
+  },
+  {
+    q: '07. How are daily work logs, attendance, and academic credit handled?',
+    a: 'Students submit daily tasks, hours, and repository links through their portal for mentor review, and track attendance against the requirement set for their program (typically 75% unless an institutional agreement specifies otherwise). DIGIFOX provides records of completed hours and evaluations; your institution determines whether to award academic credit.'
+  },
+  {
+    q: '08. Can teachers, evaluators, or administrators self-register for accounts?',
+    a: 'No. Only students can self-register through the public registration page. Teacher, college evaluator, and administrator accounts are created and managed exclusively by authorized DIGIFOX administrators to protect institutional data isolation.'
+  }
+];
+
 const AcademyPage = () => {
-  const [activeRoleTab, setActiveRoleTab] = useState(0);
+  const [activeRoleTab, setActiveRoleTab] = useState('student');
+  const [openFaqIdx, setOpenFaqIdx] = useState(0);
 
   const handleRoleSwipe = (_event, info) => {
-    if (info.offset.x < -50 && activeRoleTab < PORTAL_ROLES.length - 1) {
-      setActiveRoleTab((prev) => prev + 1);
-    } else if (info.offset.x > 50 && activeRoleTab > 0) {
-      setActiveRoleTab((prev) => prev - 1);
+    const idx = Math.max(0, PORTAL_ROLES.findIndex((r) => r.id === activeRoleTab));
+    if (info.offset.x < -50 && idx < PORTAL_ROLES.length - 1) {
+      setActiveRoleTab(PORTAL_ROLES[idx + 1].id);
+    } else if (info.offset.x > 50 && idx > 0) {
+      setActiveRoleTab(PORTAL_ROLES[idx - 1].id);
     }
   };
 
@@ -177,23 +214,24 @@ const AcademyPage = () => {
             >
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 text-[#e0a648] text-xs font-bold uppercase tracking-wider backdrop-blur-md">
                 <GraduationCap className="w-4 h-4 text-[#C68A2B]" />
-                <span>DIGIFOX Academy · Technical Education</span>
+                <span>DIGIFOX Academy · Practical Engineering Education</span>
               </div>
 
               <h1 className="font-heading text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.1] text-white">
-                Structured Engineering Training.{' '}
+                Learn Engineering by{' '}
                 <span className="bg-gradient-to-r from-[#e0a648] via-[#f5d08a] to-[#C68A2B] bg-clip-text text-transparent">
-                  Built for Accountability.
+                  Building Real Software
                 </span>
               </h1>
 
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
-                Centralized access to DIGIFOX training programs, internship enrollment, institutional partnerships, academic monitoring, and role-based portal workspaces.
+                Develop practical programming skills through guided engineering projects, daily development logs, and technical mentor feedback. Finish with documented project work, approved hours, and evaluation records you can share with your college or future employers.
               </p>
 
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <Link
                   to="/register"
+                  state={{ fromAcademy: true }}
                   className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center gap-2 transition shadow-lg shadow-[#C68A2B]/20"
                 >
                   <UserPlus className="w-4 h-4" />
@@ -223,20 +261,17 @@ const AcademyPage = () => {
               >
                 <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
                   <div>
-                    <h2 className="text-sm font-bold text-white uppercase tracking-wider">Academy Standard</h2>
-                    <span className="text-[11px] text-slate-400">Mentor-Led Technical Execution</span>
+                    <h2 className="text-sm font-bold text-white uppercase tracking-wider">What You&apos;ll Experience</h2>
+                    <span className="text-[11px] text-slate-400">Hands-On Engineering Tracks</span>
                   </div>
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-                    Verified Flow
-                  </span>
                 </div>
 
                 <ul className="space-y-3 text-xs sm:text-sm text-slate-200">
                   {[
-                    'Combined course and internship enrollment in one workflow',
-                    'Daily commit-linked work logs with mentor approvals',
-                    'Institution-scoped monitoring for college evaluators',
-                    'Only students self-register; staff accounts are admin-managed'
+                    'Apply for both course training and internship in one step',
+                    'Build software incrementally with Git-linked daily work logs',
+                    'Receive structured code reviews and practical mentor guidance',
+                    'Track attendance, project milestones, and completed hours'
                   ].map((line) => (
                     <li key={line} className="flex items-start gap-2.5 leading-relaxed">
                       <CheckCircle2 aria-hidden="true" className="w-4 h-4 text-[#C68A2B] shrink-0 mt-0.5" />
@@ -246,9 +281,9 @@ const AcademyPage = () => {
                 </ul>
 
                 <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs">
-                  <span className="text-slate-400">Partnering as a college?</span>
+                  <span className="text-slate-400">For colleges &amp; coordinators</span>
                   <Link to="/mous" className="font-bold text-[#e0a648] hover:text-[#f5d08a] inline-flex items-center gap-1">
-                    <span>Explore MOUs</span>
+                    <span>Institutional Partnerships</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -307,7 +342,7 @@ const AcademyPage = () => {
               transition={{ duration: 0.45, delay: 0.14, ease: MOTION_EASE }}
               className="text-sm sm:text-base text-slate-300 leading-relaxed"
             >
-              A five-stage training workflow backed by daily commits, attendance tracking, and structured mentor feedback.
+              A structured, step-by-step training workflow backed by daily commits, attendance tracking, and practical mentor feedback.
             </motion.p>
           </motion.div>
 
@@ -335,15 +370,7 @@ const AcademyPage = () => {
         </div>
       </section>
 
-      {/* Dedicated Portals (copied from Home page) */}
-      <DedicatedPortalsShowcase
-        roles={PORTAL_ROLES}
-        activeRoleTab={activeRoleTab}
-        onSelectRole={setActiveRoleTab}
-        onSwipeRole={handleRoleSwipe}
-      />
-
-      {/* Institutions, Academic Demo & Support */}
+      {/* Academy Resources (swapped above Dedicated Portals) */}
       <section className="bg-[#041323]/80 border-t border-white/10 py-12 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-2xl mx-auto space-y-2">
@@ -351,7 +378,7 @@ const AcademyPage = () => {
               Academy Resources
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
-              Institutions, Previews &amp; Member Support
+              Programs, Project Previews &amp; Student Support
             </h2>
           </div>
 
@@ -388,20 +415,90 @@ const AcademyPage = () => {
               );
             })}
           </div>
+        </div>
+      </section>
 
-          {/* Closing CTA Band */}
+      {/* Dedicated Portals (copied from Home page) */}
+      <DedicatedPortalsShowcase
+        roles={PORTAL_ROLES}
+        activeRoleTab={activeRoleTab}
+        onSelectRole={setActiveRoleTab}
+        onSwipeRole={handleRoleSwipe}
+      />
+
+      {/* Academy Frequently Asked Questions */}
+      <section className="relative z-10 isolate py-14 sm:py-20 bg-[#041323]/80 border-t border-white/[0.08]">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center space-y-2.5 mb-10">
+            <span className="inline-flex items-center text-xs font-bold text-[#e0a648] uppercase tracking-wider bg-white/[0.05] px-3.5 py-1 rounded-full border border-white/10">
+              Common Questions
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold font-heading text-white">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="rounded-2xl bg-[#071c30]/95 border border-white/10 shadow-2xl shadow-black/35 overflow-hidden divide-y divide-white/[0.08]">
+            {ACADEMY_FAQS.map((faq, idx) => {
+              const isOpen = openFaqIdx === idx;
+              return (
+                <div
+                  key={faq.q}
+                  className={`transition-colors duration-200 ${
+                    isOpen ? 'bg-white/[0.04]' : 'hover:bg-white/[0.025]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaqIdx(isOpen ? -1 : idx)}
+                    aria-expanded={isOpen}
+                    className="w-full px-5 sm:px-6 py-5 text-left flex items-center justify-between gap-4 touch-manipulation"
+                  >
+                    <span className="text-sm sm:text-base font-bold text-white">{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-[#C68A2B] shrink-0 transition-transform duration-300 ease-out ${
+                        isOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.24, ease: MOTION_EASE }}
+                        className="overflow-hidden"
+                      >
+                        <div className="px-5 sm:px-6 pb-5 pt-0.5 text-sm text-slate-300 leading-relaxed">
+                          {faq.a}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Closing CTA Band */}
+      <section className="bg-[#041323]/80 border-t border-white/10 py-12 sm:py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="rounded-2xl bg-gradient-to-r from-[#071c30] via-[#0b2742] to-[#071c30] border border-[#C68A2B]/35 p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 shadow-2xl shadow-black/30">
             <div className="space-y-2 max-w-2xl">
               <h2 className="font-heading text-xl sm:text-2xl font-extrabold text-white">
-                Ready to start a structured engineering track?
+                Ready to build real projects with mentor feedback?
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Explore available programs or submit your student registration to join an upcoming mentor-reviewed cohort.
+                Explore the engineering tracks to find the right fit, or apply for an upcoming cohort to start writing, reviewing, and documenting production-style code.
               </p>
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link
                 to="/register"
+                state={{ fromAcademy: true }}
                 className="btn-sheen h-11 px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-md"
               >
                 <span>Apply for Internship</span>

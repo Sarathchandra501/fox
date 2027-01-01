@@ -402,11 +402,6 @@ const LoginPage = () => {
                 Choose your role and sign in with your verified email and password.
               </p>
             </div>
-
-            <div className="bg-[#071c30]/75 backdrop-blur-xl border border-white/[0.08] rounded-xl p-4 text-xs space-y-1 shrink-0 shadow-lg">
-              <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES</div>
-              <div className="text-slate-300">RRV Puram, Visakhapatnam 530029</div>
-            </div>
           </div>
         </div>
       </section>

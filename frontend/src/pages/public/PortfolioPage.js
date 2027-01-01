@@ -243,15 +243,21 @@ const PortfolioPage = () => {
                 <span>Our Services</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
+              <Link
+                to="/academy"
+                className="h-11 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[#e0a648] font-semibold text-xs uppercase tracking-wider inline-flex items-center gap-2 transition"
+              >
+                <span>Return to Academy</span>
+              </Link>
             </div>
           </motion.div>
 
           {/* Verified Architecture Metrics Strip */}
           <div className="mt-8 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             {[
-              { value: '04', label: 'Integrated Platform Modules', sub: 'Unified single-platform design' },
-              { value: '04', label: 'Dedicated Role Portals', sub: 'Student · Faculty · Evaluator · Admin' },
-              { value: '05', label: 'Technical Training Tracks', sub: 'Structured 12–16 week curricula' },
+              { value: 'Unified', label: 'Integrated Platform Modules', sub: 'Single-platform engineering design' },
+              { value: 'Dedicated', label: 'Role-Based Portals', sub: 'Student · Faculty · Evaluator · Admin' },
+              { value: 'Specialized', label: 'Technical Training Tracks', sub: 'Structured, mentor-guided curricula' },
               { value: 'SHA-256', label: 'Verifiable Certificates', sub: 'Tamper-evident hash records' }
             ].map((stat) => (
               <div

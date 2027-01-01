@@ -57,7 +57,7 @@ const ServicesPage = () => {
             </h1>
 
             <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl mx-auto">
-              We build custom applications, connect business systems and automate routine work. Our marketing and design services help businesses reach customers through search, advertising and social media.
+              We build websites, internal portals and integrations, automate repetitive tasks and manage digital campaigns. Select a service to review its scope, deliverables and handover arrangements.
             </p>
 
             <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3">

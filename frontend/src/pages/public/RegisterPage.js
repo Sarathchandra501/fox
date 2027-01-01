@@ -124,10 +124,6 @@ const RegisterPage = () => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [degreeProgram, setDegreeProgram] = useState('');
   const [academicYear, setAcademicYear] = useState('');
-  const [preferredTrack, setPreferredTrack] = useState(() =>
-    resolveInitialTrack(DEFAULT_TRACKS, pendingEnrollCourse)
-  );
-  const [availableTracks, setAvailableTracks] = useState(DEFAULT_TRACKS);
 
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -150,24 +146,6 @@ const RegisterPage = () => {
   const [resendingOtp, setResendingOtp] = useState(false);
 
   const activeRoleMeta = REGISTRATION_ROLES.find((r) => r.code === selectedRole) || REGISTRATION_ROLES[0];
-
-  useEffect(() => {
-    api.get('/internships/catalog')
-      .then((res) => {
-        const list = dedupeCourses(res.data?.data);
-        if (list.length > 0) {
-          const formatted = list.map((t) => `${t.title} (${t.duration})`);
-          setAvailableTracks(formatted);
-          const matched = resolveInitialTrack(formatted, pendingEnrollCourse);
-          if (pendingEnrollCourse) {
-            setPreferredTrack(matched);
-          } else {
-            setPreferredTrack((prev) => (formatted.includes(prev) ? prev : formatted[0]));
-          }
-        }
-      })
-      .catch(() => { });
-  }, []);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -415,11 +393,6 @@ const RegisterPage = () => {
                 Register for DIGIFOX engineering programs using your personal and academic details. A six-digit verification code will be sent to your email address to confirm your registration and activate your student account.
               </p>
             </div>
-
-            <div className="bg-[#071c30]/75 backdrop-blur-xl border border-white/15 rounded-xl p-4 text-xs space-y-1 shrink-0 shadow-lg">
-              <div className="font-bold text-white">DIGIFOX NEO TECHNOLOGIES</div>
-              <div className="text-slate-300">RRV Puram, Visakhapatnam 530029</div>
-            </div>
           </div>
         </div>
       </section>
@@ -442,7 +415,7 @@ const RegisterPage = () => {
                     Step 2 of 2 • Identity Verification
                   </span>
                   <h2 className="text-xl font-extrabold text-white">
-                    Verify Your Email OTP
+                    Verify Your Email
                   </h2>
                 </div>
               </div>
@@ -592,10 +565,10 @@ const RegisterPage = () => {
                   <span className="text-slate-400 block text-xs">{activeRoleMeta.idLabel}</span>
                   <strong className="font-mono text-[#e0a648] print:text-[#0a3d62] break-all block">{formData.enrollmentNumber.toUpperCase()}</strong>
                 </div>
-                {selectedRole === 'ROLE_STUDENT' && (
+                {selectedRole === 'ROLE_STUDENT' && pendingEnrollCourse?.title && (
                   <div className="min-w-0">
-                    <span className="text-slate-400 block text-xs">Preferred Track</span>
-                    <strong className="text-[#e0a648] print:text-[#1F4E5F] break-words block">{preferredTrack}</strong>
+                    <span className="text-slate-400 block text-xs">Selected Program</span>
+                    <strong className="text-[#e0a648] print:text-[#1F4E5F] break-words block">{pendingEnrollCourse.title}</strong>
                   </div>
                 )}
               </div>
@@ -673,9 +646,9 @@ const RegisterPage = () => {
                       1
                     </span>
                     <div>
-                      <strong className="text-white block">Student Account Registration</strong>
+                      <strong className="text-white block">Create Your Account</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Create your student account using your personal and academic details. Verify your registered email address using the six-digit verification code to activate your account.
+                        Enter your personal and academic details and select your engineering program.
                       </span>
                     </div>
                   </div>
@@ -685,9 +658,9 @@ const RegisterPage = () => {
                       2
                     </span>
                     <div>
-                      <strong className="text-white block">Administrative Access</strong>
+                      <strong className="text-white block">Verify Your Email</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Teacher, evaluator and administrator accounts are created and managed exclusively by authorized DIGIFOX administrators.
+                        Enter the six-digit code sent to your registered email address to activate your account.
                       </span>
                     </div>
                   </div>
@@ -697,13 +670,17 @@ const RegisterPage = () => {
                       3
                     </span>
                     <div>
-                      <strong className="text-white block">Verify &amp; Unlock Access</strong>
+                      <strong className="text-white block">Access Your Portal</strong>
                       <span className="text-slate-300 text-xs leading-relaxed">
-                        Enter the six-digit code sent to your registered email address to activate your student account.
+                        Sign in to review your enrollment status and available program resources.
                       </span>
                     </div>
                   </div>
                 </div>
+
+                <p className="pt-3 border-t border-white/[0.08] text-xs text-slate-300 leading-relaxed">
+                  Only students can register here. DIGIFOX administrators create teacher, evaluator and administrator accounts.
+                </p>
               </div>
 
               <div className="bg-[#071c30]/85 backdrop-blur-xl text-white rounded-2xl p-6 shadow-xl border border-white/[0.08] space-y-3">
@@ -946,56 +923,39 @@ const RegisterPage = () => {
                     </div>
 
                     {selectedRole === 'ROLE_STUDENT' && (
-                      <>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                          <div>
-                            <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
-                              Degree &amp; Branch <span className="text-red-400">*</span>
-                            </label>
-                            <select
-                              value={degreeProgram}
-                              onChange={(e) => setDegreeProgram(e.target.value)}
-                              className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
-                            >
-                              <option className="bg-[#061e33] text-slate-400" value="">Select your degree and branch</option>
-                              {DEGREE_OPTIONS.map((deg) => (
-                                <option className="bg-[#061e33] text-white" key={deg} value={deg}>{deg}</option>
-                              ))}
-                            </select>
-                          </div>
-
-                          <div>
-                            <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
-                              Academic Year <span className="text-red-400">*</span>
-                            </label>
-                            <select
-                              value={academicYear}
-                              onChange={(e) => setAcademicYear(e.target.value)}
-                              className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
-                            >
-                              <option className="bg-[#061e33] text-slate-400" value="">Select your academic year</option>
-                              {ACADEMIC_YEAR_OPTIONS.map((yr) => (
-                                <option className="bg-[#061e33] text-white" key={yr} value={yr}>{yr}</option>
-                              ))}
-                            </select>
-                          </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
+                            Degree &amp; Branch <span className="text-red-400">*</span>
+                          </label>
+                          <select
+                            value={degreeProgram}
+                            onChange={(e) => setDegreeProgram(e.target.value)}
+                            className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
+                          >
+                            <option className="bg-[#061e33] text-slate-400" value="">Select your degree and branch</option>
+                            {DEGREE_OPTIONS.map((deg) => (
+                              <option className="bg-[#061e33] text-white" key={deg} value={deg}>{deg}</option>
+                            ))}
+                          </select>
                         </div>
 
                         <div>
                           <label className="block text-xs font-bold text-slate-200 uppercase tracking-wider mb-1.5">
-                            Preferred Internship Track
+                            Academic Year <span className="text-red-400">*</span>
                           </label>
                           <select
-                            value={preferredTrack}
-                            onChange={(e) => setPreferredTrack(e.target.value)}
+                            value={academicYear}
+                            onChange={(e) => setAcademicYear(e.target.value)}
                             className="w-full h-11 px-3 border border-white/15 rounded-xl text-sm text-white bg-[#041221]/80 focus:outline-none focus:border-[#C68A2B]"
                           >
-                            {availableTracks.map((track) => (
-                              <option className="bg-[#061e33] text-white" key={track} value={track}>{track}</option>
+                            <option className="bg-[#061e33] text-slate-400" value="">Select your academic year</option>
+                            {ACADEMIC_YEAR_OPTIONS.map((yr) => (
+                              <option className="bg-[#061e33] text-white" key={yr} value={yr}>{yr}</option>
                             ))}
                           </select>
                         </div>
-                      </>
+                      </div>
                     )}
                   </div>
 

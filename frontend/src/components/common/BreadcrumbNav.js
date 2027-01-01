@@ -7,9 +7,9 @@ const PUBLIC_BREADCRUMB_MAP = {
   '/about': [{ label: 'About Us', to: '/about' }],
   '/portfolio': [{ label: 'Engineering Portfolio', to: '/portfolio' }],
   '/services': [{ label: 'Our Services', to: '/services' }],
-  '/academy': [{ label: 'DIGIFOX Academy', to: '/academy' }],
+  '/academy': [{ label: 'Academy Home', to: '/academy' }],
   '/internships': [
-    { label: 'DIGIFOX Academy', to: '/academy' },
+    { label: 'Academy Home', to: '/academy' },
     { label: 'Programs', to: '/internships' }
   ],
   '/careers': [{ label: 'Careers', to: '/careers' }],
@@ -17,7 +17,10 @@ const PUBLIC_BREADCRUMB_MAP = {
     { label: 'Careers', to: '/careers' },
     { label: 'Apply for a Position', to: '/careers/apply' }
   ],
-  '/mous': [{ label: 'College MOUs', to: '/mous' }],
+  '/mous': [
+    { label: 'Academy Home', to: '/academy' },
+    { label: 'Institutions', to: '/mous' }
+  ],
   '/grievance': [{ label: 'Grievance Redressal', to: '/grievance' }],
   '/privacy': [{ label: 'Privacy Policy', to: '/privacy' }],
   '/terms': [{ label: 'Terms of Service', to: '/terms' }],
@@ -33,6 +36,14 @@ const BreadcrumbNav = () => {
   const normalizedPath = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
   const trail = PUBLIC_BREADCRUMB_MAP[normalizedPath];
 
+  const isAcademyBreadcrumb =
+    normalizedPath === '/academy' ||
+    normalizedPath.startsWith('/academy/') ||
+    normalizedPath === '/internships' ||
+    normalizedPath.startsWith('/internships/') ||
+    normalizedPath === '/mous';
+  const rootLabel = isAcademyBreadcrumb ? 'Corporate Home' : 'Home';
+
   useEffect(() => {
     const existing = document.getElementById(SCHEMA_SCRIPT_ID);
     if (!trail || isAuthenticated) {
@@ -41,7 +52,7 @@ const BreadcrumbNav = () => {
     }
 
     const items = [
-      { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 1, name: rootLabel, item: `${SITE_ORIGIN}/` },
       ...trail.map((step, idx) => ({
         '@type': 'ListItem',
         position: idx + 2,
@@ -64,7 +75,7 @@ const BreadcrumbNav = () => {
       const node = document.getElementById(SCHEMA_SCRIPT_ID);
       if (node) node.remove();
     };
-  }, [pathname, trail, isAuthenticated]);
+  }, [pathname, trail, isAuthenticated, rootLabel]);
 
   if (!trail || isAuthenticated) return null;
 
@@ -76,7 +87,7 @@ const BreadcrumbNav = () => {
           className="inline-flex items-center gap-1 text-slate-300 hover:text-[#e0a648] transition-colors font-medium"
         >
           <Home className="w-3.5 h-3.5" />
-          <span>Home</span>
+          <span>{rootLabel}</span>
         </Link>
         {trail.map((step, idx) => {
           const isLast = idx === trail.length - 1;

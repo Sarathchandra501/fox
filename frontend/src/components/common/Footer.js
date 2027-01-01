@@ -14,8 +14,9 @@ import {
 import Reveal3DSection from './Reveal3DSection';
 import { useAuth } from '../../context/AuthContext';
 
-const Footer = () => {
+const Footer = ({ variant = 'corporate' }) => {
   const { isAuthenticated, isAdmin, isTeacher, isEvaluator } = useAuth();
+  const isAcademy = variant === 'academy';
   const dashboardPath = isAdmin
     ? '/admin/dashboard'
     : isTeacher
@@ -26,7 +27,7 @@ const Footer = () => {
   return (
     <footer className="relative z-10 bg-[#061e33]/95 backdrop-blur-md text-slate-300 pt-14 pb-10 border-t-4 border-[#C68A2B] print:hidden">
       <Reveal3DSection className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 sm:gap-10 pb-10 border-b border-slate-700/60">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 ${isAcademy && !isAuthenticated ? 'lg:grid-cols-3' : 'lg:grid-cols-4'} gap-8 sm:gap-10 pb-10 border-b border-slate-700/60`}>
 
           {/* Column 1: Company Info */}
           <div className="space-y-4">
@@ -73,8 +74,42 @@ const Footer = () => {
             )}
           </div>
 
-          {/* Column 2: Services (public view) / Workspace (authenticated view) */}
+          {/* Column 2: Academy Links or Commercial Services (public view) / Workspace (authenticated view) */}
           {!isAuthenticated ? (
+            isAcademy ? (
+              <div>
+                <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
+                  DIGIFOX Academy
+                </h3>
+                <ul className="space-y-2.5 text-sm">
+                  <li>
+                    <Link to="/internships" className="hover:text-[#e0a648] transition-colors">
+                      Programs
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/register" state={{ fromAcademy: true }} className="hover:text-[#e0a648] transition-colors">
+                      Apply for Internship
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/login" state={{ fromAcademy: true }} className="hover:text-[#e0a648] transition-colors">
+                      Sign In
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/mous" className="hover:text-[#e0a648] transition-colors">
+                      Institutions
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/grievance" state={{ fromAcademy: true }} className="hover:text-[#e0a648] transition-colors text-[#e0a648] font-medium">
+                      Grievance Cell
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            ) : (
             <div>
               <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Our Services
@@ -112,6 +147,7 @@ const Footer = () => {
                 </li>
               </ul>
             </div>
+            )
           ) : (
             <div>
               <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
@@ -132,8 +168,9 @@ const Footer = () => {
             </div>
           )}
 
-          {/* Column 3: Training & Portals */}
+          {/* Column 3: Training & Portals (Corporate only; Academy omits duplicate Corporate Website link) */}
           {!isAuthenticated ? (
+            !isAcademy && (
             <div>
               <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">
                 Training &amp; Portals
@@ -173,6 +210,7 @@ const Footer = () => {
                 </li>
               </ul>
             </div>
+            )
           ) : (
             <div>
               <h3 className="font-heading text-sm font-bold text-white uppercase tracking-wider mb-4 border-l-2 border-[#C68A2B] pl-2.5">

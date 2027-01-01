@@ -21,7 +21,7 @@ const AcademyLayout = ({ isIsolatedModule = false, children }) => (
       {!isIsolatedModule && <BreadcrumbNav />}
       {children}
     </main>
-    {!isIsolatedModule && <Footer />}
+    {!isIsolatedModule && <Footer variant="academy" />}
     {!isIsolatedModule && <CookieConsentBanner />}
   </>
 );

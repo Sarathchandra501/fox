@@ -204,24 +204,24 @@ const FAQS = [
     a: 'Yes. Using Python, REST APIs, Apache Kafka, Docker, and third-party integration platforms, we connect CRMs, ERPs, booking/enquiry pipelines, and internal tools to eliminate repetitive manual handoffs and improve data consistency across your operations.'
   },
   {
-    q: '05. Who is eligible for DIGIFOX training programs and can beginners join?',
-    a: 'Engineering, BCA, MCA, and B.Sc. (CS/IT) students as well as recent graduates are eligible. Beginners can start with the 12-week Foundation MERN Stack & Modern Web Engineering track, while intermediate and advanced tracks publish exact prerequisites directly on each course card.'
-  },
-  {
-    q: '06. What technologies, durations, and evaluations are included in training?',
-    a: 'Our five tracks span 12 to 16 weeks across Java, Spring Boot, React.js, Node.js, Python, Django, TensorFlow, FastAPI, Docker, Kubernetes, Jenkins, and AWS. Delivery combines mentor-led sessions, recorded lectures, study materials, daily Git-evidenced work logs, PR reviews, and a 75% attendance requirement.'
-  },
-  {
-    q: '07. Are completion certificates verifiable, and do you guarantee job placement?',
-    a: 'Participants who meet the 75% attendance standard and complete a mentor-approved capstone receive a digital certificate carrying a unique SHA-256 hash record for authenticity verification. We do not guarantee job placement; instead, we focus on reviewed repositories, capstone proof, resume reviews, and interview preparation.'
-  },
-  {
-    q: '08. How can colleges initiate an academic partnership or MOU?',
-    a: 'Deans, HoDs, or placement representatives can visit the College MOUs page to review our proposed collaboration framework and initiate a discussion. Partner institutions gain access to the dedicated Evaluator Console to monitor live attendance percentages, approved hours, and evaluation remarks.'
-  },
-  {
-    q: '09. How are support issues resolved and where are open roles published?',
+    q: '05. How are support issues resolved and where are open roles published?',
     a: 'Signed-in portal members can file tracked tickets (DFX-TKT-XXXX) in the Grievance Redressal Cell with a documented 72-hour resolution SLA. Current job openings (Remote, Hybrid, On-Site) and remote-only student internships are published on our Careers page with automatic deadline closing.'
+  },
+  {
+    q: '06. Does submitting an enquiry commit my business to a project or cost?',
+    a: 'No. Submitting a project brief via Enquire Now or our Services page initiates a requirements discussion only — it does not authorize delivery or create a payment obligation. Scope, deliverables, timelines, fees, and support terms are confirmed in a written agreement before work begins.'
+  },
+  {
+    q: '07. Who owns the source code, designs, and deliverables after project handover?',
+    a: 'Commercial clients retain ownership of their pre-existing codebases, content, and systems. Ownership and licensing terms for newly built applications, integrations, and creative deliverables are governed by the signed project agreement and clarified prior to kickoff.'
+  },
+  {
+    q: '08. Can businesses engage DIGIFOX for ongoing marketing, SEO, or branding support?',
+    a: 'Yes. Beyond software development and automation, we provide technical SEO, paid campaign management, social media management, and branding/graphic design. Each service page includes a View Deliverables breakdown outlining scope, review stages, and handover arrangements.'
+  },
+  {
+    q: '09. How does DIGIFOX protect client data and confidential business information?',
+    a: 'Non-public business architectures, source code, and operational data shared during consultations are treated as confidential. We apply HTTPS/TLS transport, role-based access controls, validated data handling, and category-based retention as described in our Privacy Policy.'
   }
 ];
 
@@ -400,31 +400,22 @@ const LandingPage = () => {
                 We design, build and integrate web applications, internal portals and automated business workflows — with clear scope, tested deliverables and structured handover. Through DIGIFOX Academy, students gain hands-on experience in development, code review and team delivery.
               </motion.p>
 
-              {/* Hero CTA Buttons: Mobile 2-up + centered tertiary; Desktop single aligned row */}
-              <div className="pt-1 flex flex-col sm:flex-row sm:flex-wrap items-center gap-3 sm:gap-4">
-                <div className="grid grid-cols-2 sm:flex items-center gap-3 w-full sm:w-auto">
-                  <Link
-                    to="/services"
-                    className="btn-sheen h-11 px-4 sm:px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg inline-flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98] whitespace-nowrap"
-                  >
-                    <span>Explore Services</span>
-                    <ArrowRight className="w-4 h-4 shrink-0" />
-                  </Link>
-                  <Link
-                    to="/internships"
-                    className="h-11 px-4 sm:px-6 rounded-xl bg-[#07192b]/70 hover:bg-[#102b44] text-white border border-slate-400/40 font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-sm active:scale-[0.98] whitespace-nowrap"
-                  >
-                    <GraduationCap className="w-4 h-4 text-[#e0a648] shrink-0" />
-                    <span>Training Center</span>
-                  </Link>
-                </div>
+              {/* Hero CTA Buttons */}
+              <div className="pt-1 flex flex-wrap items-center gap-3 sm:gap-4">
+                <Link
+                  to="/services"
+                  className="btn-sheen h-11 px-5 sm:px-6 rounded-xl bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg inline-flex items-center justify-center gap-1.5 sm:gap-2 active:scale-[0.98] whitespace-nowrap"
+                >
+                  <span>Explore Services</span>
+                  <ArrowRight className="w-4 h-4 shrink-0" />
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
                     setEnquiryService(services[0]?.title || '');
                     setEnquiryOpen(true);
                   }}
-                  className="h-10 sm:h-11 px-4 rounded-xl bg-[#0b233a]/95 hover:bg-[#133352] border border-[#C68A2B]/45 hover:border-[#e0a648] text-slate-100 hover:text-white font-semibold text-sm transition inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] whitespace-nowrap"
+                  className="h-11 px-5 rounded-xl bg-[#0b233a]/95 hover:bg-[#133352] border border-[#C68A2B]/45 hover:border-[#e0a648] text-slate-100 hover:text-white font-semibold text-xs sm:text-sm transition inline-flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] whitespace-nowrap"
                 >
                   <span>Enquire Now</span>
                   <ArrowUpRight className="w-4 h-4 text-[#e0a648]" />

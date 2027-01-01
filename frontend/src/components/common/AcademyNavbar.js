@@ -5,7 +5,7 @@ import { ArrowLeft, LogIn, LogOut, Menu, X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const ACADEMY_NAV_ITEMS = [
-  { to: '/academy', label: 'Home' },
+  { to: '/academy', label: 'Academy Home' },
   { to: '/internships', label: 'Programs' },
   { to: '/mous', label: 'Institutions' }
 ];
@@ -143,6 +143,7 @@ const AcademyNavbar = () => {
               <div className="flex items-center gap-2">
                 <Link
                   to="/login"
+                  state={{ fromAcademy: true }}
                   className="h-9 px-3.5 rounded-lg text-xs font-semibold text-slate-100 hover:text-white hover:bg-white/10 border border-white/15 inline-flex items-center gap-1.5 transition whitespace-nowrap"
                 >
                   <LogIn className="w-3.5 h-3.5" />
@@ -150,6 +151,7 @@ const AcademyNavbar = () => {
                 </Link>
                 <Link
                   to="/register"
+                  state={{ fromAcademy: true }}
                   className="h-9 px-3.5 rounded-lg bg-[#C68A2B] hover:bg-[#d89935] text-slate-950 text-xs font-bold inline-flex items-center justify-center transition shadow-sm whitespace-nowrap"
                 >
                   Apply for Internship
@@ -217,6 +219,7 @@ const AcademyNavbar = () => {
                     <>
                       <Link
                         to="/login"
+                        state={{ fromAcademy: true }}
                         onClick={() => setIsOpen(false)}
                         className="h-10 rounded-xl border border-white/20 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5"
                       >
@@ -225,6 +228,7 @@ const AcademyNavbar = () => {
                       </Link>
                       <Link
                         to="/register"
+                        state={{ fromAcademy: true }}
                         onClick={() => setIsOpen(false)}
                         className="h-10 rounded-xl bg-[#C68A2B] text-slate-950 text-sm font-bold inline-flex items-center justify-center"
                       >

@@ -13,6 +13,12 @@ import ErrorPageView from './components/common/ErrorPageView';
 import { initSearchConsoleMeta, trackPageView } from './utils/seoAnalytics';
 import { getServiceBySlug, getCourseBySlug } from './data/catalogData';
 import { PageTransition, ScrollProgressBar } from './components/common/MotionPrimitives';
+import {
+  isAcademyPrimaryRoute,
+  isCorporatePrimaryRoute,
+  setLayoutOrigin,
+  shouldUseAcademyLayout
+} from './utils/academyContext';
 
 const Ambient3DBackground = lazy(() => import('./components/common/Ambient3DBackground'));
 
@@ -427,22 +433,23 @@ function markIntroSeenInSession() {
   } catch {}
 }
 
-function isAcademyRoute(pathname) {
-  const clean = pathname === '/' ? '/' : pathname.replace(/\/+$/, '') || '/';
-  return (
-    clean === '/academy' ||
-    clean.startsWith('/academy/') ||
-    clean === '/internships' ||
-    clean.startsWith('/internships/') ||
-    clean === '/mous'
-  );
-}
-
 function AppShell() {
   const { featureLock } = useAuth();
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname, search, state } = location;
   const isIsolatedModule = Boolean(featureLock);
-  const Layout = isAcademyRoute(pathname) ? AcademyLayout : CorporateLayout;
+  const useAcademy = shouldUseAcademyLayout(location);
+  const Layout = useAcademy ? AcademyLayout : CorporateLayout;
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(search || '');
+    const fromParam = params.get('from');
+    if (isAcademyPrimaryRoute(pathname) || fromParam === 'academy' || state?.fromAcademy === true) {
+      setLayoutOrigin('academy');
+    } else if (isCorporatePrimaryRoute(pathname) || fromParam === 'corporate' || state?.fromAcademy === false) {
+      setLayoutOrigin('corporate');
+    }
+  }, [pathname, search, state]);
   const [introSkipped] = React.useState(() => {
     const skipped = hasSeenIntroInSession();
     if (typeof window !== 'undefined') {
